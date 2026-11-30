@@ -128,6 +128,11 @@ def _rating(
     state = state_of(s)
     shift = level - reference  # from the skill's own scale to the level's
     low, high = s.theta - K.Z90 * s.se, s.theta + K.Z90 * s.se
+    reason = Message("irt_untested", {"skill": app, "maps": maps})
+    if state == "not_enough_data" and s.items > 0 and math.isfinite(s.tested) and s.theta >= reference:
+        # too unsure to place, but above the level: the low end of its likely range is a lower bound (decision 32)
+        state, bound = "untested", low  # under the hardest notes held, as theta is
+        reason = Message("irt_floor", {"skill": app, "maps": maps})
     if s.modes is not None:
         low, high = min(low, s.modes[0] - K.Z90 * s.se), max(high, s.modes[1] + K.Z90 * s.se)
     common = dict(
@@ -154,7 +159,7 @@ def _rating(
         return SkillRating(
             score=score,
             at_least=score,
-            reason=Message("irt_untested", {"skill": app, "maps": maps}),
+            reason=reason,
             needs=Message("irt_play_harder", {"skill": app, "level": level + 1}),
             state="untested",
             stars=round(bound + shift, 2),
@@ -245,7 +250,8 @@ class IrtEngine:
 
     def playlist_level(self, skills: Mapping[str, SkillRating], skill: str, comfort: float) -> float | None:
         """The comfort level moved toward the skill's own star level: as far as the skill is likely at least at (the
-        low end of its likely range; an untested one's lower bound), and :data:`PLAYLIST_REACH` at most (None: no
+        low end of its likely range; an untested one's lower bound, never under the comfort level), and
+        :data:`PLAYLIST_REACH` at most (None: no
         level, or not on the star scale, like consistency). A map of the skill's own level asks as much of every other
         skill: around it, a tapping level 1★ above the comfort level put the warm-up 0.6★ above it (decision 28)."""
         row = skills.get(skill)
@@ -254,6 +260,8 @@ class IrtEngine:
         low = row.stars_low if row.stars_low is not None else row.measured
         if low is None or not math.isfinite(low):
             return None
+        if row.state == "untested":  # a lower bound under the comfort level says nothing against it (decision 32)
+            low = max(low, comfort)
         return comfort + max(-PLAYLIST_REACH, min(PLAYLIST_REACH, low - comfort))
 
     def goal_values(self, skills: Mapping[str, SkillRating]) -> dict[str, tuple[float, str]]:

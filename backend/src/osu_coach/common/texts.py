@@ -226,6 +226,11 @@ def message(m: Message | None) -> str | None:
         case "irt_untested":
             maps = f" (up to {v['maps']:.1f}★)" if v.get("maps") else ""
             return f"You almost never fail {_IRT_TESTS[v['skill']]} on the maps you played{maps}"
+        case "irt_floor":
+            return (
+                f"How often you miss barely changes with how hard the {_IRT_TESTS[v['skill']]} get, so only a lower "
+                "bound can be measured so far"
+            )
         case "irt_not_enough":
             return "Not enough notes near your limit to measure it yet"
         case "irt_failed":

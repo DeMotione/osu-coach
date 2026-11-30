@@ -2,13 +2,21 @@
 
 import dataclasses
 import datetime as dt
+import math
 
 import numpy as np
 import pytest
 
 from osu_coach.domain.analysis.models import ReplayMeta
 from osu_coach.domain.player.engines.irt import constants as K
-from osu_coach.domain.player.engines.irt.engine import PLAYLIST_REACH, IrtEngine, adapter, prior_centre, state_of
+from osu_coach.domain.player.engines.irt.engine import (
+    PLAYLIST_REACH,
+    IrtEngine,
+    _rating,
+    adapter,
+    prior_centre,
+    state_of,
+)
 from osu_coach.domain.player.engines.irt.fit import SkillFit
 from tests.domain.player.engines.irt.helpers import simulate
 
@@ -207,3 +215,16 @@ def test_goals_follow_the_star_levels():
         assert values["consistency"] == (rated.skills["consistency"].score, "score")  # not on the star scale
     comfort = make_engine(COMFORT).goal_values(rated.skills)
     assert comfort["aim"] == (aim.score, "score")
+
+
+def test_a_skill_too_unsure_to_place_above_the_level_shows_its_likely_low_end():
+    # decision 32: misses that barely rise with difficulty leave a wide range around an estimate above the level
+    wide = SkillFit(8.1, 0.8, 500, 11.0)
+    assert state_of(wide) == "not_enough_data"
+    row = _rating("tap", wide, 6.6, 7.1, math.nan, 7.4)
+    low = 8.1 - K.Z90 * 0.8
+    assert row.state == "untested" and row.stars == row.stars_low == pytest.approx(low + 6.6 - 7.1, abs=0.01)
+    assert row.score == row.at_least == adapter(low, 7.1) and row.reason.code == "irt_floor"
+    assert _rating("tap", SkillFit(6.9, 0.8, 500, 11.0), 6.6, 7.1, math.nan).state == "not_enough_data"  # below
+    # a lower bound under the comfort level leaves its playlist there
+    assert IrtEngine().playlist_level({"speed": row}, "speed", 6.6) == 6.6

@@ -79,8 +79,8 @@ real player's library (154 lazer plays, comfort level ~6★). "Unfitted" means a
     a 1★ move of the prior centre moves the answer. *Why:* notes of one play aren't independent; treated so, the
     ranges were 3–6× too narrow ("likely between 88 and 92" while one half of the plays said 76 and the other 96).
 15. **States.** `measured` (SE ≤ 0.35★), `provisional` (SE ≤ 0.75★, or two answers fit about as well), `untested`
-    (above everything tested: a lower bound, decision 3), `not_enough_data` (SE > 0.75★), `failed` (the solver didn't
-    converge: no number, never a clamp).
+    (above everything tested: a lower bound, decision 3; or above the level with SE > 0.75★, decision 32),
+    `not_enough_data` (SE > 0.75★), `failed` (the solver didn't converge: no number, never a clamp).
 16. **Solver.** numpy quasi-Newton (Levenberg–Marquardt on a BFGS-updated curvature, started from and reset to the
     exact finite-difference Hessian of the exact analytic gradient); a step is taken only if the posterior rises;
     four starts (L, L ± 2, each skill at its notes' median difficulty); answers within 2 log-posterior units but
@@ -182,6 +182,16 @@ real player's library (154 lazer plays, comfort level ~6★). "Unfitted" means a
     and rolling days. A fit costs about 0.1 s (0.01 s a Comfort Score period), so a year of daily play is a minute
     once after an update and under a second a new play. The levels come from every saved play of the period, also
     with only some replays analysed: a star level is about the period's plays, not the Overview's selection.
+32. **A skill too unsure to place but above the level shows the low end of its range, as a lower bound**
+    (`engine._rating`, state `untested`, reason `irt_floor`): when the SE is over 0.75★ but θ is at or above the
+    skill's reference, the skill gets θ − 1.645·SE as "at least" (decision 3's lower bound, with its rules: never a
+    weakness, no goal, an "N★+ · limit not found yet" bar), not "not enough data". A lower bound is never a weakness
+    in any engine (`ranking`), and one under the comfort level leaves the skill's playlist at the comfort level
+    (`playlist_level`). *Why:* on the test player's library (795 plays, 122k tapping notes) tapping came out at
+    7.6★ ±0.78 and was hidden, though only jumps and reading had more data. Their misses barely rise with tapping
+    difficulty (2–7% of notes from 3★ to 9.5★, 9–21% only above 10★), so the fit only knows tapping is well above
+    their other skills. The model's own SE was 0.03★; the play-clustered one 0.55★ (×√2 for `D_CLUSTER`), 90% of it
+    from 10 of 762 plays, but leaving the two largest out (51% and 62% accuracy) still left 0.74★. Shown: "6.3★+".
 
 ## Validation status
 
