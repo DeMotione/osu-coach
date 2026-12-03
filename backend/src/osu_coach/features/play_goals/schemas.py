@@ -25,14 +25,23 @@ class PlayGoalRequest(Request):
     beatmap: str | None = Field(None, max_length=500, description="An osu.ppy.sh difficulty link.")
     mods: GoalMods = "NM"
     rate: float | None = Field(None, description="FC a map: " + _SPEED)
-    client: GoalClient = "stable"
+    client: GoalClient | None = Field(
+        None,
+        description="The client the maps are played on (their stars and pp, and which plays count as evidence); null = "
+        "the player's own: the client setting, else the one most of their analysed replays are from.",
+    )
     training_mod: TrainingMods = "HD"
     training_rate: float | None = Field(None, description="Improve a mod: " + _SPEED)
     farm_mods: list[GoalMods] = Field(
         default_factory=lambda: ["NM", "HD", "HR", "DT", "HDDT"], min_length=1, max_length=8
     )
     online: bool | None = Field(None, description="Download missing beatmaps; null = the download_maps setting.")
-    min_pp: float | None = Field(None, ge=0, le=5000, description="Hide maps whose FC scenario gives less PP.")
+    min_pp: float | None = Field(
+        None,
+        ge=0,
+        le=5000,
+        description="Farm PP only: hide maps whose FC scenario gives less PP (other goals ignore it).",
+    )
 
     @model_validator(mode="after")
     def target_required(self):

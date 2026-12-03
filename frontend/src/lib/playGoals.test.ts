@@ -17,11 +17,16 @@ function recommendation(mods: Schemas["GoalMap"]["mods"], rate = mods.includes("
 describe("play goals", () => {
   it("uses explicit configuration defaults and preserves remembered inputs", () => {
     const request = goalRequest("fc");
-    expect(request.client).toBe("lazer");
+    expect(request.client).toBeNull(); // the server finds the maps for the player's own client (#170)
     expect(request.mods).toBe("NM");
     expect(goalRequest("mod", { ...request, training_mod: "DT", client: "stable" })).toMatchObject({
-      goal: "mod", training_mod: "DT", client: "lazer",
+      goal: "mod", training_mod: "DT", client: null,
     });
+    // Farm PP's minimum PP stays with Farm PP: on another goal it hid every map (#170)
+    const farm = goalRequest("farm", { ...request, goal: "farm", min_pp: 300 });
+    expect(farm.min_pp).toBe(300);
+    expect(goalRequest("mod", farm).min_pp).toBeNull();
+    expect(goalRequest("fc", farm).min_pp).toBeNull();
     expect(GOAL_MODS).toHaveLength(8);
   });
 
