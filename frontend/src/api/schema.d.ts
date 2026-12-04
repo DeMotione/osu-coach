@@ -2617,10 +2617,9 @@ export interface components {
             rate?: number | null;
             /**
              * Client
-             * @default stable
-             * @enum {string}
+             * @description The client the maps are played on (their stars and pp, and which plays count as evidence); null = the player's own: the client setting, else the one most of their analysed replays are from.
              */
-            client: "stable" | "lazer";
+            client?: ("stable" | "lazer") | null;
             /**
              * Training Mod
              * @default HD
@@ -2641,7 +2640,7 @@ export interface components {
             online?: boolean | null;
             /**
              * Min Pp
-             * @description Hide maps whose FC scenario gives less PP.
+             * @description Farm PP only: hide maps whose FC scenario gives less PP (other goals ignore it).
              */
             min_pp?: number | null;
         };
