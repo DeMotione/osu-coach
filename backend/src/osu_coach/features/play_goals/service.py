@@ -277,7 +277,8 @@ def evaluate(ws: Workspace, request: PlayGoalRequest, report: Reporter) -> PlayG
     player = selected_player(ws)
     evidence_revision = revision(ws)
     plays = list(ws.plays)
-    target, replay_path, client = None, None, request.client
+    # the player's own client unless one is asked for: their plays on it are the evidence (#170)
+    target, replay_path, client = None, None, request.client or ws.preferred_client()
     warnings = [f"Maps come from the {len(pool):,} ranked maps of the bundled pool."]
     if request.goal == "farm":
         warnings.append(
@@ -335,7 +336,7 @@ def evaluate(ws: Workspace, request: PlayGoalRequest, report: Reporter) -> PlayG
     report.note("Finishing your play goals")
     return PlayGoalResult.model_validate(
         {
-            "request": request,
+            "request": request.model_copy(update={"client": client}),  # the client the maps were found for
             "evidence_revision": evidence_revision,
             "player": player,
             "status": "insufficient_evidence"

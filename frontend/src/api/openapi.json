@@ -7562,13 +7562,20 @@
             "description": "FC a map: The speed with DT, a hundredth from 1.10 to 2.00 (lazer's custom speeds); null = DT's 1.5."
           },
           "client": {
-            "type": "string",
-            "enum": [
-              "stable",
-              "lazer"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stable",
+                  "lazer"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Client",
-            "default": "stable"
+            "description": "The client the maps are played on (their stars and pp, and which plays count as evidence); null = the player's own: the client setting, else the one most of their analysed replays are from."
           },
           "training_mod": {
             "type": "string",
@@ -7639,7 +7646,7 @@
               }
             ],
             "title": "Min Pp",
-            "description": "Hide maps whose FC scenario gives less PP."
+            "description": "Farm PP only: hide maps whose FC scenario gives less PP (other goals ignore it)."
           }
         },
         "additionalProperties": false,
