@@ -74,6 +74,9 @@ export function matchesMap(map: string, search: string): boolean {
   return search.toLowerCase().split(/\s+/).every((word) => name.includes(word));
 }
 
+/** A goal's request, starting from the one sent last (any goal's): its maps, mods and speeds stay. Not its client: the
+ * server finds the maps for the player's own unless one is asked for. And a minimum PP only for Farm PP, the only goal
+ * that shows (and uses) it: kept for another goal, it hid every map there (#170). */
 export function goalRequest(goal: Request["goal"], remembered?: Request | null): Request {
   return {
     goal,
@@ -81,12 +84,12 @@ export function goalRequest(goal: Request["goal"], remembered?: Request | null):
     beatmap: remembered?.beatmap ?? null,
     mods: remembered?.mods ?? "NM",
     rate: remembered?.rate ?? null,
-    client: "lazer",
+    client: null,
     training_mod: remembered?.training_mod ?? "HD",
     training_rate: remembered?.training_rate ?? null,
     farm_mods: remembered?.farm_mods ?? ["NM", "HD", "HR", "DT", "HDDT"],
     online: null, // missing maps are downloaded as Settings say
-    min_pp: remembered?.min_pp ?? null,
+    min_pp: goal === "farm" ? (remembered?.min_pp ?? null) : null,
   };
 }
 

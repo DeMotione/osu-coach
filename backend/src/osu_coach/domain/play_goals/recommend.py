@@ -122,7 +122,8 @@ def recommend(
         estimates = estimate(peers)
         practice = _practice_accuracy(row, delta, mod_rows, complete, peers if estimates else None)
         scenario = sampled_pp(row, practice)
-        if min_pp and (scenario is None or scenario[0] < min_pp):
+        # a minimum PP is Farm PP's: training and FC maps are about the level, not the pp (#170)
+        if goal == "farm" and min_pp and (scenario is None or scenario[0] < min_pp):
             continue
         clean_peers = len(peers) >= MIN_PLAYS and sum(bool(r.fc) for r in peers) / len(peers) >= 0.7
         ss = sampled_pp(row, 1.0)
