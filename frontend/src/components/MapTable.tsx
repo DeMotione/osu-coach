@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useMeta } from "../api/queries";
@@ -12,17 +12,59 @@ import { EmptyState } from "./states";
 
 type MapRow = Schemas["MapRow"];
 
-/** A map's F(m); clicking it shows how it adds up, its terms as a short list. */
+/** A map's F(m); clicking it shows how it adds up, its terms as a short list. Where the table lays the list over the
+ * rows (a wide table), it opens in the top layer, under the value (above it without room below) and following it as
+ * the page scrolls: an absolutely placed list stayed inside its card, under the next card (#167). In a narrow card
+ * it opens in place. */
 function Score({ map }: { map: MapRow }) {
   const meta = useMeta();
   const label = (key: string) => meta.data?.skills.find((s) => s.key === key)?.label ?? key;
   const lines = breakdownLines(map.breakdown, map.stars, map.skill_demand, label);
   const score = fmt(map.formula_score, 4);
+  const details = useRef<HTMLDetailsElement>(null);
+  const list = useRef<HTMLDListElement>(null);
+  const [floating, setFloating] = useState(false);
+  const place = useCallback(() => {
+    const at = details.current?.querySelector("summary")?.getBoundingClientRect();
+    const l = list.current;
+    if (!at || !l) return;
+    const below = at.bottom + 4;
+    const above = at.top - l.offsetHeight - 4;
+    l.style.top = `${below + l.offsetHeight > window.innerHeight - 8 && above >= 8 ? above : below}px`;
+    l.style.left = `${Math.max(8, Math.min(at.right - l.offsetWidth, window.innerWidth - l.offsetWidth - 8))}px`;
+  }, []);
+  const toggle = () => {
+    const d = details.current;
+    const l = list.current;
+    if (!d || !l || typeof l.showPopover !== "function") return;
+    if (d.open) {
+      // only where the table floats it over the rows; in a narrow card it is part of the card
+      if (getComputedStyle(l).position !== "absolute") return;
+      l.setAttribute("popover", "manual");
+      l.showPopover();
+      place();
+      setFloating(true);
+    } else if (l.hasAttribute("popover")) {
+      if (l.matches(":popover-open")) l.hidePopover();
+      l.removeAttribute("popover");
+      l.style.top = l.style.left = "";
+      setFloating(false);
+    }
+  };
+  useEffect(() => {
+    if (!floating) return;
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [floating, place]);
   if (!lines.length) return score;
   return (
-    <details className="map-breakdown">
+    <details ref={details} className="map-breakdown" onToggle={toggle}>
       <summary title="How it adds up">{score}</summary>
-      <dl>
+      <dl ref={list}>
         {lines.map((line) => (
           <div key={line.label}>
             <dt>{line.label}</dt>

@@ -377,6 +377,27 @@ test.describe("after the setup", () => {
     }
   });
 
+  test("F(m)'s calculation opens on top of everything, also below the last map of a stage (#167)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/skills?tab=playlist");
+    const stage = page.locator(".card").filter({ has: page.locator(".map-breakdown") }).first();
+    await expect(stage).toBeVisible({ timeout: 60_000 });
+    const last = stage.locator(".map-breakdown").last();
+    await last.scrollIntoViewIfNeeded();
+    await last.locator("summary").click();
+    const list = last.locator("dl");
+    await expect(list).toBeVisible();
+    // where the next card is too: the calculation, not the card, is what's under the pointer at its bottom edge
+    const onTop = await list.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+      return !!hit && el.contains(hit);
+    });
+    expect(onTop).toBe(true);
+    await last.locator("summary").click();
+    await expect(list).toBeHidden();
+  });
+
   test("Where your clicks land: how to read it is in its hint; plays by star rating and by days with plays", async ({ page }) => {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 });
