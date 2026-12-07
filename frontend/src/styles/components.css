@@ -1351,6 +1351,14 @@ input[type="range"] {
     box-shadow: var(--elev-4);
     text-align: left;
   }
+  /* open: in the top layer, above every card, placed by Score in the window's coordinates (#167) */
+  .map-table:not(.map-table--compact) .map-breakdown dl:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    color: var(--text);
+  }
 }
 
 /* in a table every set of mods starts at the same place, packed from the left (DT with its rate, then HD, then HR):
