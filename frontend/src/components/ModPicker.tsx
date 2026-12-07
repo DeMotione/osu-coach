@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { Schemas } from "../api/client";
 import { MAX_RATE, MIN_RATE, MOD_PARTS, modsText, toggleMods } from "../lib/playGoals";
 
@@ -5,13 +7,15 @@ type Mods = NonNullable<Schemas["PlayGoalRequest"]["mods"]>;
 
 /** Toggle buttons that build one mod combination; with allowNone, no button on means NM. With ``onRate``, DT has a
  * speed (lazer's custom speeds; empty: DT's own 1.50×), which goes when DT does. */
-export function ModPicker({ label, value, onChange, allowNone = false, rate, onRate }: {
+export function ModPicker({ label, value, onChange, allowNone = false, rate, onRate, action }: {
   label: string;
   value: Mods;
   onChange: (value: Mods) => void;
   allowNone?: boolean;
   rate?: number | null;
   onRate?: (rate: number | null) => void;
+  /** a button acting on the combination built (Farm PP's Add), at the end of the mods' row, at their height (#169) */
+  action?: ReactNode;
 }) {
   return (
     <div className="field">
@@ -40,6 +44,7 @@ export function ModPicker({ label, value, onChange, allowNone = false, rate, onR
           </label>
         )}
         <span className="modpicker__result">{value === "NM" ? "No mods" : modsText(value, rate)}</span>
+        {action}
       </div>
     </div>
   );

@@ -154,11 +154,10 @@ function FarmMods({ value, onChange }: { value: NonNullable<Request["farm_mods"]
         ))}
         {!value.length && <span className="muted">Add at least one combination.</span>}
       </div>
-      <div className="modpicker">
-        <ModPicker label="Build a combination" allowNone value={draft} onChange={setDraft} />
-        <button type="button" className="btn btn--sm" disabled={value.includes(draft) || value.length >= GOAL_MODS.length}
+      <ModPicker label="Build a combination" allowNone value={draft} onChange={setDraft} action={
+        <button type="button" className="btn btn--primary modpicker__action" disabled={value.includes(draft) || value.length >= GOAL_MODS.length}
           onClick={() => onChange([...value, draft])}>Add</button>
-      </div>
+      } />
     </div>
   );
 }
