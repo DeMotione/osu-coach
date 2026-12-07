@@ -208,6 +208,9 @@
   font-size: var(--t-sm);
 }
 
+/* the action on the combination built (Farm PP's Add): in the chips' row, as tall as they are */
+.modpicker__action { height: var(--control-h); }
+
 /* DT's speed next to the mod chips: a short number field */
 .modpicker__speed {
   display: inline-flex;
