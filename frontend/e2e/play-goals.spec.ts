@@ -85,3 +85,16 @@ test("a map URL without a chosen difficulty is an actionable error", async ({ pa
   await page.getByRole("button", { name: "Assess my FC goal" }).click();
   await expect(page.getByText("Choose a specific osu!standard difficulty, not just a beatmapset.")).toBeVisible();
 });
+
+test("Farm PP: Add sits in the mods' row, as tall as the mod buttons, in the action colour (#169)", async ({ page }) => {
+  await page.goto("/play-goals?tab=farm");
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  const chip = page.getByRole("group", { name: "Build a combination" }).getByRole("button", { name: "HR", exact: true });
+  await expect(add).toBeVisible({ timeout: 60_000 }); // the first page load starts the server's session
+  const [a, c] = [await add.boundingBox(), await chip.boundingBox()];
+  expect(Math.abs(a!.y - c!.y), "Add's top").toBeLessThanOrEqual(1);
+  expect(Math.abs(a!.height - c!.height), "Add's height").toBeLessThanOrEqual(1);
+  // the primary action's colour, as Find maps has it
+  const colour = (name: string) => page.getByRole("button", { name, exact: true }).evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await colour("Add")).toBe(await colour("Find maps"));
+});
