@@ -947,6 +947,14 @@
   border-top: 1px solid var(--border);
 }
 
+/* side by side (.split), the next section isn't below: no dividing line on top of it (#168) */
+@media (min-width: 761px) {
+  .split > .section + .section {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
 .section__title {
   font-size: var(--t-sm);
   font-weight: 650;
