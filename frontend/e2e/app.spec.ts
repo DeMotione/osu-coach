@@ -359,6 +359,24 @@ test.describe("after the setup", () => {
     }
   });
 
+  test("Get the playlist into osu!: lazer is one step, and no stray line tops a column beside another (#168)", async ({ page }) => {
+    for (const path of ["/skills?tab=playlist", "/maps"]) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(path);
+      const panel = page.locator(".card").filter({ has: page.getByRole("heading", { name: /^Get .* into osu!/ }) });
+      await expect(panel).toBeVisible({ timeout: 60_000 });
+      await panel.getByRole("tab", { name: "osu!lazer" }).click();
+      // "Send the maps to lazer" does it all: no manual steps beside it
+      await expect(panel.getByRole("button", { name: /Send the maps to lazer/ })).toBeVisible();
+      await expect(panel.getByText("Then, in lazer")).toHaveCount(0);
+      // side by side (osu!stable's two columns), a section has no dividing line on top: it isn't below the other
+      await panel.getByRole("tab", { name: "osu!stable" }).click();
+      const borders = await panel.locator(".section").evaluateAll((els) => els.map((e) => getComputedStyle(e).borderTopWidth));
+      expect(borders.length, path).toBeGreaterThan(1);
+      expect(borders.every((b) => b === "0px"), `${path}: ${borders.join(", ")}`).toBe(true);
+    }
+  });
+
   test("Where your clicks land: how to read it is in its hint; plays by star rating and by days with plays", async ({ page }) => {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 });

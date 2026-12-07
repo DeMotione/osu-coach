@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { api, downloadFile, saveBlob, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { useExportPreview, useMergeStable, useMeta } from "../api/queries";
-import { IconDownload, IconList, IconPlay } from "./icons";
+import { IconDownload, IconList } from "./icons";
 import { JobStatus } from "./states";
 import { Alert, Card, Field, Section, Tabs } from "./ui";
 
@@ -83,8 +83,9 @@ function LazerTab({ body, preview }: {
       : `${preview.lazer_sets} of ${preview.total_sets} beatmap sets will be downloaded` +
         (preview.lazer_sets < preview.total_sets ? " (you already have the others)" : ""))
     : "…";
+  // one step: "Send the maps to lazer" does it all (#168); each map opens in lazer from its "in lazer" button in the list
   return (
-    <div className="split">
+    <div>
       <Section title="The maps, straight into lazer">
         <p className="muted">
           osu! coach downloads the maps you don't have and hands them to lazer, which imports them and deletes the
@@ -127,18 +128,6 @@ function LazerTab({ body, preview }: {
             ) : null
           }
         />
-      </Section>
-      <Section title="Then, in lazer">
-        <ol className="list list--steps">
-          <li>
-            Press <IconPlay width={12} height={12} /> <strong>in lazer</strong> next to a map in the list: lazer shows that
-            map with its difficulty picked.
-          </li>
-          <li>
-            Press lazer's <strong>Go to beatmap</strong> button (») there: the map opens in song select.
-          </li>
-          <li>Set the mods and speed shown in the list, then play.</li>
-        </ol>
       </Section>
     </div>
   );
