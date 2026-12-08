@@ -115,10 +115,16 @@ def _pool(ws: Workspace) -> pd.DataFrame:
     return pool
 
 
+def offered(p: Profile | None) -> tuple[str, ...]:
+    """The skills a playlist for a skill is made for: the rating engine's (Star Levels: the skills on the star scale,
+    not consistency, #166)."""
+    return make_engine(p.engine).skills if p else tuple(SKILLS)
+
+
 def default_skill(p: Profile | None, abilities: dict[str, float]) -> str:
     """The skill a playlist opens on: the first weakness with a rating (a skill without one has no maps to offer,
-    e.g. consistency before 8 maps around the comfort level are played), else aim."""
-    return next((k for k in (p.weaknesses if p else []) if k in SKILLS and k in abilities), "aim")
+    e.g. consistency before 8 maps around the comfort level are played) that a playlist is made for, else aim."""
+    return next((k for k in (p.weaknesses if p else []) if k in offered(p) and k in abilities), "aim")
 
 
 def _comfort_of(p: Profile | None) -> float:
@@ -199,6 +205,10 @@ def _options(
     target = skill or default_skill(p, abilities)
     if target not in SKILLS:
         raise Invalid(f"Unknown skill {target}.", "unknown_skill")
+    if target not in offered(p):
+        # a skill this engine makes no playlist for (consistency under Star Levels, a choice kept from Comfort
+        # Score: the engine can be switched any time): the one a playlist opens on, its skills to assess afresh (#166)
+        target, assessed = default_skill(p, abilities), None
     level = skill_levels(p, theta).get(target) if around_skill and comfort is None else None
     if level is not None:
         theta, kappa, source = level, 0.0, f"Comfort level moved toward your {skill_label(target)} level"
@@ -228,7 +238,8 @@ def suggestions(
     _, _, abilities, theta, source, _ = _options(p, None, None, None, None, kappa, min_relevance, around_skill=False)
     # Use the same measured <=45 scores and three-skill limit as Overview; a map is checked on every rated skill.
     weak = sorted(
-        (key for key in SKILLS if abilities.get(key, 101) <= 45), key=lambda key: (abilities[key], SKILLS.index(key))
+        (key for key in offered(p) if abilities.get(key, 101) <= 45),
+        key=lambda key: (abilities[key], SKILLS.index(key)),
     )[:3]
     t = targets_from_profile(p) if p else Targets(comfort=theta)
     t.comfort = theta
@@ -279,7 +290,7 @@ def suggestions(
         collection_name=f"osu-coach: Skill Development ({theta:.1f}★)",
         preferred_client=ws.preferred_client(),
         has_profile=p is not None,
-        unmeasured_skills=[skill_label(key) for key in SKILLS if key not in abilities],
+        unmeasured_skills=[skill_label(key) for key in offered(p) if key not in abilities],
     )
 
 
@@ -352,7 +363,7 @@ def playlist(
         )
         for stage, data in ranked.goals.items()
     ]
-    skills = [PlaylistSkill(key=k, label=skill_label(k, t), score=abilities.get(k)) for k in SKILLS]
+    skills = [PlaylistSkill(key=k, label=skill_label(k, t), score=abilities.get(k)) for k in offered(p)]
     return Playlist(
         skill=target,
         skills=skills,
@@ -659,7 +670,7 @@ def search(ws: Workspace, req: PlaylistSearchRequest, report) -> Playlist:
     ]
     return Playlist(
         skill=target,
-        skills=[PlaylistSkill(key=k, label=skill_label(k, t), score=abilities.get(k)) for k in SKILLS],
+        skills=[PlaylistSkill(key=k, label=skill_label(k, t), score=abilities.get(k)) for k in offered(p)],
         default_skill=default_skill(p, abilities),
         has_profile=p is not None,
         comfort=theta,
