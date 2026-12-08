@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useMeta } from "../api/queries";
@@ -33,24 +33,36 @@ function Score({ map }: { map: MapRow }) {
     l.style.top = `${below + l.offsetHeight > window.innerHeight - 8 && above >= 8 ? above : below}px`;
     l.style.left = `${Math.max(8, Math.min(at.right - l.offsetWidth, window.innerWidth - l.offsetWidth - 8))}px`;
   }, []);
-  const toggle = () => {
-    const d = details.current;
+  // where the table floats it over the rows, the calculation goes to the top layer, above the next card (#167);
+  // in a narrow card it is part of the card
+  const float = () => {
     const l = list.current;
-    if (!d || !l || typeof l.showPopover !== "function") return;
-    if (d.open) {
-      // only where the table floats it over the rows; in a narrow card it is part of the card
-      if (getComputedStyle(l).position !== "absolute") return;
-      l.setAttribute("popover", "manual");
-      l.showPopover();
-      place();
-      setFloating(true);
-    } else if (l.hasAttribute("popover")) {
-      if (l.matches(":popover-open")) l.hidePopover();
-      l.removeAttribute("popover");
-      l.style.top = l.style.left = "";
-      setFloating(false);
-    }
+    if (!l || typeof l.showPopover !== "function" || l.matches(":popover-open")) return;
+    if (getComputedStyle(l).position !== "absolute") return;
+    l.setAttribute("popover", "manual");
+    l.showPopover();
+    place();
+    setFloating(true);
   };
+  const sink = () => {
+    const l = list.current;
+    if (!l?.hasAttribute("popover")) return;
+    if (l.matches(":popover-open")) l.hidePopover();
+    l.removeAttribute("popover");
+    l.style.top = l.style.left = "";
+    setFloating(false);
+  };
+  // opened by a click (or Enter / Space): on top in the same moment, not a frame later in the toggle event (#167)
+  const click = (event: MouseEvent<HTMLElement>) => {
+    const d = details.current;
+    if (!d) return;
+    event.preventDefault();
+    d.open = !d.open;
+    if (d.open) float();
+    else sink();
+  };
+  // opened or closed any other way (find in page, ...)
+  const toggle = () => (details.current?.open ? float() : sink());
   useEffect(() => {
     if (!floating) return;
     window.addEventListener("scroll", place, true);
@@ -63,7 +75,7 @@ function Score({ map }: { map: MapRow }) {
   if (!lines.length) return score;
   return (
     <details ref={details} className="map-breakdown" onToggle={toggle}>
-      <summary title="How it adds up">{score}</summary>
+      <summary title="How it adds up" onClick={click}>{score}</summary>
       <dl ref={list}>
         {lines.map((line) => (
           <div key={line.label}>
