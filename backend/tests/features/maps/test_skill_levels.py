@@ -61,7 +61,7 @@ def test_every_rated_skill_is_assessed_unless_others_are_chosen():
 
 
 def test_without_a_level_the_comfort_level_and_kappa_stay():
-    _, _, abilities, theta, _, kappa = _options(profile(), "consistency", None, None, None, 0.8, 0.3)
+    _, _, abilities, theta, _, kappa = _options(profile(), "stamina", None, None, None, 0.8, 0.3)  # not rated
     assert (theta, kappa) == (LEVEL, 0.8)
     assert abilities["aim"] == pytest.approx(adapter(7.1, LEVEL))
     _, _, _, theta, source, kappa = _options(profile(), "aim", None, None, 5.0, 0.8, 0.3)  # comfort given by hand
@@ -70,6 +70,13 @@ def test_without_a_level_the_comfort_level_and_kappa_stay():
     assert (theta, kappa) == (LEVEL, 0.8)
     _, _, _, theta, _, _ = _options(profile(), "aim", None, None, None, 0.8, 0.3, around_skill=False)
     assert theta == LEVEL
+
+
+def test_star_levels_make_no_consistency_playlist():
+    # it isn't on the star scale, so it has no level to make one around (#166): the playlist opens on its default
+    target, checked, *_ = _options(profile(), "consistency", "consistency,aim", None, None, 0.5, 0.3)
+    assert target == "aim" and checked[0] == "aim"
+    assert _options(profile("comfort"), "consistency", None, None, None, 0.5, 0.3)[0] == "consistency"
 
 
 def test_star_levels_leave_manual_ratings_out():

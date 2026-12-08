@@ -57,7 +57,10 @@ class PlaylistStage(BaseModel):
 
 class Playlist(BaseModel):
     skill: str
-    skills: list[PlaylistSkill]
+    skills: list[PlaylistSkill] = Field(
+        description="The skills a playlist can be made for: the rating engine's (Star Levels: not consistency, which "
+        "isn't on the star scale)."
+    )
     default_skill: str
     has_profile: bool
     comfort: float

@@ -230,8 +230,9 @@ def _paused_accuracy_goal(g: dict, low_comfort: bool) -> bool:
 
 def _set_with(g: dict, engine: str) -> bool:
     """Set with this engine: a goal is shown and followed only with the engine it was set with (its numbers are on
-    that engine's scale); the other engine's goals are kept for when it is back."""
-    return _engine_of(g) == engine
+    that engine's scale); the other engine's goals are kept for when it is back. A skill the engine doesn't rate
+    (consistency under Star Levels, #166) has none to show."""
+    return _engine_of(g) == engine and g.get("skill") in make_engine(engine).skills
 
 
 def _pause_reason(g: dict, low_comfort: bool, values: dict) -> str | None:

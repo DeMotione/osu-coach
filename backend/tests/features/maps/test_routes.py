@@ -94,9 +94,15 @@ def test_a_playlist_opens_on_a_weakness_with_a_rating():
 
     from osu_coach.features.maps.service import default_skill
 
-    p = SimpleNamespace(weaknesses=["consistency", "speed", "aim"])
+    p = SimpleNamespace(engine="comfort", weaknesses=["consistency", "speed", "aim"])
     assert default_skill(p, {"speed": 30.0, "aim": 40.0}) == "speed"
     assert default_skill(p, {}) == "aim" and default_skill(None, {}) == "aim"
+    # Star Levels makes no consistency playlist (#166): a rated consistency weakness is passed over
+    assert default_skill(p, {"consistency": 20.0, "speed": 30.0}) == "consistency"
+    assert (
+        default_skill(SimpleNamespace(engine="irt", weaknesses=p.weaknesses), {"consistency": 20.0, "speed": 30.0})
+        == "speed"
+    )
 
 
 def test_modified_playlist_starts_cancellable_job_and_validates_rate_range(client, monkeypatch):

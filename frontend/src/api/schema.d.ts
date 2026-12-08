@@ -2735,7 +2735,10 @@ export interface components {
         Playlist: {
             /** Skill */
             skill: string;
-            /** Skills */
+            /**
+             * Skills
+             * @description The skills a playlist can be made for: the rating engine's (Star Levels: not consistency, which isn't on the star scale).
+             */
             skills: components["schemas"]["PlaylistSkill"][];
             /** Default Skill */
             default_skill: string;

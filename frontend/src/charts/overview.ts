@@ -232,7 +232,7 @@ export function starLevelHover(s: Skill, help?: SkillMeta): string {
 
 /** Star Levels: each skill as a bar to the map star rating it holds up on (its likely range is in the hover). Each
  * skill is measured against the maps themselves, so nothing is compared with a star rating. Consistency isn't on this
- * scale and is left out. */
+ * scale (Star Levels doesn't rate it, #166) and is left out. */
 export function starLevels(skills: Skill[], t: ChartTheme, help: SkillMeta[] = []): Option {
   const helpOf = Object.fromEntries(help.map((h) => [h.key, h]));
   const rows = skills.filter((s) => s.key !== "consistency");

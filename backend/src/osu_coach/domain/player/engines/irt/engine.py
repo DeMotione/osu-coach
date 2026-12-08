@@ -13,7 +13,6 @@ import numpy as np
 
 from osu_coach.domain.analysis.models import ReplayMeta
 from osu_coach.domain.player.engines.base import IRT, SCORE, STARS, Rated, measured_scores
-from osu_coach.domain.player.engines.consistency import star_consistency
 from osu_coach.domain.player.engines.demand import log_demand
 from osu_coach.domain.player.engines.irt import constants as K
 from osu_coach.domain.player.engines.irt import tables
@@ -197,6 +196,9 @@ class IrtEngine:
 
     name = IRT
     uses_level = False  # each skill is measured against the maps themselves, not against a level
+    # the skills on the star scale; consistency (how steadily combo and accuracy hold from map to map) has no star
+    # level, so it isn't rated here (decision 23, #166)
+    skills = READINESS_SKILLS
 
     def fit(self, summaries: Sequence[PlaySummary], prior: float) -> IrtFit:
         return self.fit_merged(merge([(sm.meta, sm.irt) for sm in fitted(summaries)]), prior)
@@ -217,9 +219,7 @@ class IrtEngine:
             s = result.skills.get(key) if result.converged else None
             bound = held_bound(merged.groups, key)
             skills[K.APP_KEYS[key]] = _rating(key, s, level, references[key], bound, maps.get(key))
-        skills["consistency"] = star_consistency(replays, comfort, comfort=True)
-        order = ("aim", "flow_aim", "speed", "stamina", "accuracy", "sliders", "reading", "consistency")
-        skills = {k: skills[k] for k in order}
+        skills = {k: skills[k] for k in self.skills}
         strengths, weaknesses = strengths_and_weaknesses(skills)
         return Rated(
             engine=self.name,
@@ -246,7 +246,7 @@ class IrtEngine:
     def playlist_level(self, skills: Mapping[str, SkillRating], skill: str, comfort: float) -> float | None:
         """The comfort level moved toward the skill's own star level: as far as the skill is likely at least at (the
         low end of its likely range; an untested one's lower bound), and :data:`PLAYLIST_REACH` at most (None: no
-        level, or not on the star scale, like consistency). A map of the skill's own level asks as much of every other
+        level). A map of the skill's own level asks as much of every other
         skill: around it, a tapping level 1★ above the comfort level put the warm-up 0.6★ above it (decision 28)."""
         row = skills.get(skill)
         if row is None or row.state not in ("measured", "provisional", "untested") or not math.isfinite(comfort):
@@ -257,8 +257,8 @@ class IrtEngine:
         return comfort + max(-PLAYLIST_REACH, min(PLAYLIST_REACH, low - comfort))
 
     def goal_values(self, skills: Mapping[str, SkillRating]) -> dict[str, tuple[float, str]]:
-        """A skill's goal is the map star rating it holds up on (#129); one not on the star scale (consistency)
-        keeps its score. A lower bound (``untested``) is no measurement: no goal."""
+        """A skill's goal is the map star rating it holds up on (#129); one without a star level keeps its
+        score. A lower bound (``untested``) is no measurement: no goal."""
         out = {}
         for k, v in measured_scores(skills).items():
             row = skills[k]
@@ -271,7 +271,7 @@ class IrtEngine:
         return out
 
     def map_scores(self, skills: Mapping[str, SkillRating], theta: float) -> dict[str, float]:
-        # the scores against maps of theta ★, as compare_at gives them (consistency isn't on the star scale); an untested
+        # the scores against maps of theta ★, as compare_at gives them; an untested
         # skill by its lower bound: what it is at least, so a map isn't asked of it beyond that
         out = {
             k: adapter(row.measured, theta) if row.measured is not None else float(row.score)
