@@ -240,7 +240,8 @@ def overview(p: Profile) -> S.Overview:
             natural_unit=row.natural_unit,
         )
 
-    skills = [skill_row(k) for k in SKILL_LABELS]
+    # the skills the engine rates (Star Levels: not consistency, #166)
+    skills = [skill_row(k) for k in make_engine(p.engine).skills]
     few = [SKILL_LABELS.get(k, k) for k, v in p.skill_ratings.items() if v.score is None]
     stam = p.skill_ratings.get("stamina", UNRATED)
     stamina = []
@@ -327,7 +328,8 @@ def star_compare(p: Profile) -> S.StarCompare:
             else S.CompareSkill(key=k, score=None, change=None, demand=None, maps=None, needs=None)
             for k, v in c.skills.items()
         ]
-        skills.append(consistency_at(p, comfort, stars, at_comfort))
+        if "consistency" in make_engine(p.engine).skills:  # not rated under Star Levels (#166)
+            skills.append(consistency_at(p, comfort, stars, at_comfort))
         weakest = min((s for s in skills if s.score is not None), key=lambda s: s.score, default=None)
         out.append(
             S.CompareTarget(

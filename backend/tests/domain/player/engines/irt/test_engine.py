@@ -54,8 +54,8 @@ def test_the_engine_rates_every_skill_in_stars():
         "accuracy",
         "sliders",
         "reading",
-        "consistency",
-    ]
+    ]  # not consistency: it isn't on the star scale (#166)
+    assert tuple(rated.skills) == IrtEngine.skills
     aim = rated.skills["aim"]
     assert aim.state in ("measured", "provisional") and aim.score == adapter(aim.measured, 6.0)
     assert aim.stars_low < aim.stars < aim.stars_high and aim.natural_unit == "d/s"
@@ -203,7 +203,6 @@ def test_goals_follow_the_star_levels():
     for key, row in rated.skills.items():
         if row.state == "untested" or row.score is None:
             assert key not in values, key  # a lower bound or no number: no goal
-    if rated.skills["consistency"].score is not None:
-        assert values["consistency"] == (rated.skills["consistency"].score, "score")  # not on the star scale
+    assert "consistency" not in values  # not rated, so no goal (#166)
     comfort = make_engine(COMFORT).goal_values(rated.skills)
     assert comfort["aim"] == (aim.score, "score")

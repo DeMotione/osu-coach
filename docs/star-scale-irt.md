@@ -103,7 +103,11 @@ real player's library (154 lazer plays, comfort level ~6★). "Unfitted" means a
 22. **Goals remember their engine.** A goal set with one engine is shown only with it: under the other (its scores
     are on another scale) it is hidden, neither completed nor moved, and back when its engine is. Goals from before
     engines existed are Comfort-Based.
-23. **Consistency** stays the Comfort-Based measure (combo and accuracy held from map to map) in both engines.
+23. **Consistency isn't rated** (#166; `IrtEngine.skills`: the seven skills on the star scale). It was the
+    Comfort-Based measure (combo and accuracy held from map to map) on the 0–100 scale, shown beside the star levels:
+    with no star level it had no playlist to make around one, a score goal among star goals, a line under the chart,
+    and it could be the weakest skill a playlist opened on. Lapses are the fit's ε, not a skill of their own; the
+    miss-pattern tips (misses in chains, misses near the end) don't read a rating and stay.
 24. **Stored summaries are keyed by a fingerprint of the compiled domain code** (`infra/code_fingerprint.py`): any
     change to the code that makes them rebuilds them, with no version to bump by hand. `ANALYSIS_VERSION` stays
     explicit (re-analysis is expensive).
@@ -140,7 +144,7 @@ real player's library (154 lazer plays, comfort level ~6★). "Unfitted" means a
 27. **The Overview shows the star levels without comparing them with a star rating.** Each skill is already a star
     rating (the maps it holds up on), so colouring it green, blue or red against a picked star rating added nothing
     but a second scale. All bars are one colour, and the likely range is in the hover, not drawn as a faded bar
-    behind each one. Consistency, which isn't on the star scale, is still reported at the comfort level.
+    behind each one.
 28. **A skill's playlist is made around the comfort level moved toward the skill's own star level**
     (`playlist_level`): as far as the skill is likely at least at (the low end of its likely range; an untested
     skill's lower bound) and half a star at most (`PLAYLIST_REACH`, as far as Comfort Score's κ moves it), not by
@@ -155,14 +159,14 @@ real player's library (154 lazer plays, comfort level ~6★). "Unfitted" means a
     them; an untested one by its lower bound); every skill with a rating is assessed unless others are chosen, and a
     map that asks one for more than half a star beyond the rating plus the goal's margin is left out (`skillset.OVER`,
     in both engines). The comfort difficulty and κ are not offered under Star Levels, and the relevance threshold
-    keeps its default (0.3). Skills without a star level (consistency, or a skill not measured yet) keep the comfort
-    level. Nor is "Try other skill ratings" (#126): a skill is a star level here, and a 0–100 score typed in its place
+    keeps its default (0.3). Skills without a star level (a skill not measured yet) keep the comfort level.
+    Consistency has no playlist (decision 23). Nor is "Try other skill ratings" (#126): a skill is a star level here, and a 0–100 score typed in its place
     would mean a score against a level the engine doesn't rate by (`uses_level`); ratings still sent, from a
     selection kept from Comfort Score, are checked and left out.
 29. **A skill goal is in stars** (`goal_values`, #129): "Tapping speed 6.8★ → 7.3★", reached when the skill's star
     level gets there; the 4-week plan raises a weak skill by half a star (10 points at 20 points a star). The 0–100
     score is against the player's level, so it moves when the level does and says nothing a goal can hold on to.
-    Consistency, not on the star scale, keeps a score goal. A goal set with Star Levels as a score before this is
+    Consistency has no goal (decision 23). A goal set with Star Levels as a score before this is
     paused ("set as a score"). A goal in stars follows the saved rolling star levels day by day (decision 31).
 30. **Star ratings are osu!'s of 2026-07-03** (#128; `rosu_pp_2026`, built in `vendor/rosu-pp-2026`). rosu-pp 4
     (osu!'s star rating of October 2025) put a third of the pool's maps more than 0.1★ away from what osu! shows, up

@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 from osu_coach.domain.analysis.models import ReplayMeta
+from osu_coach.domain.player.constants import SKILLS
 from osu_coach.domain.player.engines.base import COMFORT, SCORE, Rated, measured_scores
 from osu_coach.domain.player.engines.comfort.ratings import combine_ratings
 from osu_coach.domain.player.engines.comfort.readiness import compare_at
@@ -22,6 +23,7 @@ class ComfortEngine:
 
     name = COMFORT
     uses_level = True
+    skills = SKILLS
 
     def rate(self, summaries: Sequence[PlaySummary], replays: Sequence[ReplayMeta], comfort: float | None) -> Rated:
         skills = combine_ratings([sm.ratings for sm in summaries], replays, comfort)

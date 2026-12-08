@@ -291,7 +291,8 @@ function PlaylistTab() {
   return (
     <>
       {lock}
-      {controlData && <RecommendationControls current={controlData.skill} measured={controlData.measured} comfort={controlData.comfort}
+      {controlData && <RecommendationControls current={controlData.skill} skills={(q.data ?? pl)?.skills?.map((s) => s.key)}
+        measured={controlData.measured} comfort={controlData.comfort}
         levels={(controlsOf(q.data ?? pl) ?? controlData).levels} levelAr={levelAr(q.data ?? pl)} initial={options} onApply={apply} />}
       {modified && <><JobStatus job={search.job} error={search.error} onCancel={search.cancel} />
         {pl ? <p className="small muted">Searched {pl.coverage_maps ?? 0} maps with verified data; {pl.unavailable_maps ?? 0} missing files; {pl.calculator_unavailable_maps ?? 0} without any supported calculation; {pl.unavailable_configurations ?? 0} individual configurations could not be calculated. Showing up to {pl.result_limit ?? 0} distinct maps per stage.</p>

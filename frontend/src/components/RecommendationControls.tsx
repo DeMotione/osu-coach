@@ -61,8 +61,11 @@ function ratingTexts(applied: string | undefined): Record<string, string> {
  * ``levels`` (Star Levels: the star rating each skill's playlist is made around, the comfort level moved toward the
  * skill's own level) there is no comfort difficulty, κₛ or relevance to set, and no other skill ratings to try: a skill
  * is a star level, not a 0–100 score (#126). */
-export function RecommendationControls({ current, measured, comfort, levels, levelAr = null, initial = {}, onApply }: {
+export function RecommendationControls({ current, skills, measured, comfort, levels, levelAr = null, initial = {}, onApply }: {
   current: string;
+  /** the skills a playlist can be made for (the rating engine's: Star Levels has no consistency playlist, #166);
+   * absent: every skill */
+  skills?: readonly string[];
   measured: Record<string, number>;
   comfort: number;
   levels?: Record<string, number>;
@@ -71,7 +74,10 @@ export function RecommendationControls({ current, measured, comfort, levels, lev
   initial?: RecommendationOptions;
   onApply: (options: RecommendationOptions) => void;
 }) {
-  const [skill, setSkill] = useState(initial.skill ?? current);
+  const offered = SKILLS.filter(([id]) => !skills?.length || skills.includes(id));
+  const [chosen, setSkill] = useState(initial.skill ?? current);
+  // a skill chosen under the other engine that this one makes no playlist for: the playlist's own, else the first
+  const skill = [chosen, current].find((id) => offered.some(([key]) => key === id)) ?? offered[0][0];
   const [panel, setPanel] = useState<"fine" | "ratings" | null>(null);
   const panelId = useId();
   const [assessed, setAssessed] = useState<string[] | null>(initial.assessed ? initial.assessed.split(",") : null);
@@ -129,7 +135,7 @@ export function RecommendationControls({ current, measured, comfort, levels, lev
             setAssessed((previous) => previous?.filter((id) => id !== skill) ?? null);
             setSkill(event.target.value);
           }}>
-            {SKILLS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {offered.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </Field>
         <button type="button" className="btn btn--primary" disabled={!valid} onClick={showMaps}>Show maps</button>

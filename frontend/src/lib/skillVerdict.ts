@@ -5,8 +5,8 @@ type Skill = Schemas["SkillScore"];
 /**
  * The strongest and the weakest measured skill, for the Overview's "Work on … first" (#151): every skill with a value
  * on the scale the chart shows. Under Comfort Score that is every skill's 0–100 score, consistency included; under
- * Star Levels the star rating each skill holds up on, which consistency has none of (it isn't on the star scale). A
- * skill only known to be at least something (untested) isn't measured. Null with fewer than two measured skills.
+ * Star Levels the star rating each skill holds up on (it doesn't rate consistency, #166). A skill only known to be at
+ * least something (untested) isn't measured. Null with fewer than two measured skills.
  */
 export function bestAndWorst(skills: Skill[], irt: boolean): { best: Skill; worst: Skill; value: (s: Skill) => number } | null {
   const value = (s: Skill) => (irt ? s.stars : s.score) as number;
