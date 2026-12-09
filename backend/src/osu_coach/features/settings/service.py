@@ -17,9 +17,18 @@ from osu_coach.infra import clock
 
 if TYPE_CHECKING:
     from osu_coach.app.workspace import Workspace
+    from osu_coach.infra.jobs import Reporter
     from osu_coach.infra.settings import UserSettings
 
 log = logging.getLogger("osu_coach.features.settings.service")
+
+
+def recalculate(ws: Workspace, report: Reporter) -> dict:
+    """The skills of the analysed replays with the rating engine chosen now: every page that shows them asks for
+    this profile, so once it is built they all have the new numbers (#157)."""
+    report.note("Recalculating your skills")
+    ws.profile()
+    return {"engine": ws.rating_engine()}
 
 
 def save_setup(ws: Workspace, values: dict) -> None:

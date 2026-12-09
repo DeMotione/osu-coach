@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router";
 
-import type { Schemas } from "../api/client";
+import { api, unwrap, type Schemas } from "../api/client";
+import { useJob } from "../api/jobs";
 import { useInstalls, useMeta, usePatchSettings, useSettings } from "../api/queries";
 import { IconCheck } from "../components/icons";
 import { QueryView } from "../components/states";
@@ -41,10 +43,17 @@ export default function SettingsPage() {
 
 function EngineCard({ settings }: { settings: Settings }) {
   const meta = useMeta();
-  const patch = usePatchSettings();
+  // the switch saves the engine and recalculates the skills in a job; the app is covered while it runs (#157)
+  const switching = useJob("ratings");
+  const [asked, setAsked] = useState<Engine | null>(null);
   const engines = meta.data?.rating_engines ?? [];
-  const chosen = (patch.isPending ? patch.variables?.rating_engine : undefined) ?? settings.rating_engine;
+  const chosen = asked ?? settings.rating_engine;
+  const job = switching.job?.kind === "ratings" ? switching.job : undefined;
   const about = ABOUT[chosen];
+  const choose = (engine: Engine) => {
+    setAsked(engine);
+    void switching.run(() => unwrap(api.POST("/api/settings/rating-engine", { body: { rating_engine: engine } })));
+  };
   return (
     <Card title="Skill measurement" hint="How your skills are measured. Every page that shows skills follows this choice.">
       <div className="stack" style={{ gap: 12 }}>
@@ -53,8 +62,8 @@ function EngineCard({ settings }: { settings: Settings }) {
             label="Skill measurement"
             block
             value={chosen}
-            onChange={(rating_engine) => patch.mutate({ rating_engine })}
-            options={engines.map((c) => ({ value: c.key as Engine, label: c.label, disabled: patch.isPending }))}
+            onChange={choose}
+            options={engines.map((c) => ({ value: c.key as Engine, label: c.label, disabled: switching.running }))}
           />
         </Field>
         {about && (
@@ -62,19 +71,20 @@ function EngineCard({ settings }: { settings: Settings }) {
             {about.what} {about.how}
           </p>
         )}
-        {patch.isPending && (
+        {switching.running && (
           <p className="apply-status" role="status">
             <span className="spinner" aria-hidden="true" />
             Recalculating your skills…
           </p>
         )}
-        {patch.isSuccess && !patch.isPending && (
+        {asked !== null && job?.status === "succeeded" && job.result?.engine === chosen && (
           <p className="apply-status apply-status--good" role="status">
             <IconCheck />
             Applied: every page now uses this engine.
           </p>
         )}
-        {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+        {job?.status === "failed" && <Alert tone="bad">{job.error ?? "The skills couldn't be recalculated."}</Alert>}
+        {switching.error && <Alert tone="bad">{switching.error.message}</Alert>}
       </div>
     </Card>
   );

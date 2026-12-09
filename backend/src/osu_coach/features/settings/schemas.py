@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from osu_coach.common.jobs import JobBase
 from osu_coach.common.schemas import Request
 from osu_coach.common.setup import SetupModel
 from osu_coach.domain.replays.selection import DateRange, Latest, SourceMode
@@ -66,3 +67,18 @@ class SettingsPatch(Request):
 
 class SetupUpdate(SetupModel, Request):
     pass
+
+
+class RatingEngineChoice(Request):
+    rating_engine: RatingEngine
+
+
+class RatingsResult(BaseModel):
+    engine: RatingEngine = Field(description="The engine the skills were recalculated with.")
+
+
+class RatingsJob(JobBase):
+    """The skills recalculated with the rating engine just chosen (#157)."""
+
+    kind: Literal["ratings"]
+    result: RatingsResult | None
