@@ -522,6 +522,15 @@ def _fall_behind(ws: Workspace, p: Profile) -> S.FallBehind:
     )
 
 
+def _key_group(shares: dict[str, float] | None, presses: int | None, hold_ms: float | None) -> S.KeyGroup:
+    shares = shares or {}
+    return S.KeyGroup(
+        presses=presses or 0,
+        shares=[S.KeyShare(key=str(k), share=float(shares[k])) for k in sorted(shares)],
+        hold_ms=num(hold_ms),
+    )
+
+
 def tapping(ws: Workspace, p: Profile) -> S.TappingPage:
     t = p.tapping
     kpis = S.TappingKpis(
@@ -554,11 +563,9 @@ def tapping(ws: Workspace, p: Profile) -> S.TappingPage:
             map=_stream_along(st["series"]["map"]),
             session=_stream_along(st["series"]["session"]),
         )
-    shares = t.key_share or {}
     keys = S.KeyUsage(
-        shares=[S.KeyShare(key=str(k), share=float(shares[k])) for k in sorted(shares)],
-        hold_ms=num(charts.key_hold_ms(p)),
-        press_ms_streams=num(t.press_ms_streams),
+        streams=_key_group(t.key_share_streams, t.presses_streams, t.press_ms_streams),
+        other=_key_group(t.key_share_other, t.presses_other, t.press_ms_other),
         chatter_per_1000=num(t.chatter_per_1000),
     )
     return S.TappingPage(

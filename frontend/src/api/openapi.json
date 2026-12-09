@@ -5826,6 +5826,43 @@
         ],
         "title": "InstallPath"
       },
+      "KeyGroup": {
+        "properties": {
+          "presses": {
+            "type": "integer",
+            "title": "Presses",
+            "description": "Presses counted (no weights)."
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/KeyShare"
+            },
+            "type": "array",
+            "title": "Shares",
+            "description": "Each key's share of these presses (0–1)."
+          },
+          "hold_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Ms",
+            "description": "Median press length, ms real time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "presses",
+          "shares",
+          "hold_ms"
+        ],
+        "title": "KeyGroup",
+        "description": "The presses on one kind of note: their keys and how long they are held."
+      },
       "KeyShare": {
         "properties": {
           "key": {
@@ -5846,34 +5883,11 @@
       },
       "KeyUsage": {
         "properties": {
-          "shares": {
-            "items": {
-              "$ref": "#/components/schemas/KeyShare"
-            },
-            "type": "array",
-            "title": "Shares"
+          "streams": {
+            "$ref": "#/components/schemas/KeyGroup"
           },
-          "hold_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hold Ms"
-          },
-          "press_ms_streams": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Press Ms Streams"
+          "other": {
+            "$ref": "#/components/schemas/KeyGroup"
           },
           "chatter_per_1000": {
             "anyOf": [
@@ -5889,12 +5903,12 @@
         },
         "type": "object",
         "required": [
-          "shares",
-          "hold_ms",
-          "press_ms_streams",
+          "streams",
+          "other",
           "chatter_per_1000"
         ],
-        "title": "KeyUsage"
+        "title": "KeyUsage",
+        "description": "Key presses on bursts and streams (3+ notes in a row) apart from the rest (#156): alternating matters only in\nstreams; elsewhere single tap, alternate or anything else is the player's choice."
       },
       "Latest": {
         "type": "integer",

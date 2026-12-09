@@ -119,16 +119,6 @@ def timing_histogram(p: Profile) -> dict:
     }
 
 
-def key_hold_ms(p: Profile) -> float:
-    """Median key hold in real time (ms), over all presses."""
-    Pr = frames.presses(p)
-    if Pr is None or not len(Pr):
-        return math.nan
-    rates = dict(zip(frames.replays(p)["key"], frames.replays(p)["rate"]))
-    dur = (Pr["duration"] / Pr["replay_key"].map(rates).fillna(1.0)).dropna()
-    return float(dur.median()) if len(dur) else math.nan
-
-
 STREAM_BAND = 20  # BPM per band in "streams over time"
 STREAM_BAND_MIN = 200  # notes a band needs to be offered
 STREAM_MIN_NOTES = 100  # stream notes needed for the chart at all

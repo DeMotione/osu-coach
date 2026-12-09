@@ -197,6 +197,15 @@ def test_profile_overview(real_profile):
     assert 0 <= ov.miss_rate < 0.2
 
 
+def test_key_presses_split_into_streams_and_the_rest(real_profile):
+    t = real_profile.tapping
+    assert t.presses_streams > 0 and t.presses_other > 0
+    assert t.presses_streams + t.presses_other == t.press_count
+    for shares in (t.key_share_streams, t.key_share_other):
+        assert sum(shares.values()) == pytest.approx(1.0)
+    assert 20 < t.press_ms_streams < 300 and 20 < t.press_ms_other < 300  # real time
+
+
 def test_profile_skill_ratings_in_range(real_profile):
     from osu_coach.common.texts import SKILL_LABELS
 
