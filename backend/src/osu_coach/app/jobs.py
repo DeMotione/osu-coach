@@ -13,11 +13,14 @@ from osu_coach.features.exports.schemas import LazerSendJob, OszJob
 from osu_coach.features.library.schemas import AnalysisJob, ScanJob
 from osu_coach.features.maps.schemas import PlaylistJob
 from osu_coach.features.play_goals.schemas import PlayGoalJob
+from osu_coach.features.settings.schemas import RatingsJob
 
 router = APIRouter(tags=["Jobs"])
 
 # The one place that knows every kind of job: ``kind`` picks the model (and so the type of ``result``).
-Job = Annotated[ScanJob | AnalysisJob | LazerSendJob | OszJob | PlayGoalJob | PlaylistJob, Field(discriminator="kind")]
+Job = Annotated[
+    ScanJob | AnalysisJob | LazerSendJob | OszJob | PlayGoalJob | PlaylistJob | RatingsJob, Field(discriminator="kind")
+]
 JOB_MODELS = {
     "scan": ScanJob,
     "analysis": AnalysisJob,
@@ -25,6 +28,7 @@ JOB_MODELS = {
     "osz_download": OszJob,
     "play_goal": PlayGoalJob,
     "playlist": PlaylistJob,
+    "ratings": RatingsJob,
 }
 
 

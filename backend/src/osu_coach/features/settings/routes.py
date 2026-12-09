@@ -4,9 +4,16 @@ from fastapi import APIRouter
 
 from osu_coach.app.deps import WorkspaceDep
 from osu_coach.common.errors import responses
+from osu_coach.common.jobs import job_view
 from osu_coach.common.setup import SetupModel, setup_model
-from osu_coach.features.settings.schemas import AppSettings, SettingsPatch, SetupUpdate
-from osu_coach.features.settings.service import NULLABLE, app_settings, save_setup
+from osu_coach.features.settings.schemas import (
+    AppSettings,
+    RatingEngineChoice,
+    RatingsJob,
+    SettingsPatch,
+    SetupUpdate,
+)
+from osu_coach.features.settings.service import NULLABLE, app_settings, recalculate, save_setup
 
 router = APIRouter(tags=["Settings"])
 
@@ -24,6 +31,20 @@ def patch_settings(patch: SettingsPatch, ws: WorkspaceDep) -> AppSettings:
     if changes:
         ws.update_settings(**changes)
     return app_settings(ws)
+
+
+@router.post(
+    "/settings/rating-engine",
+    summary="Switch the rating engine (background job: the skills recalculated with it)",
+    status_code=202,
+    responses=responses(422),
+)
+def switch_rating_engine(choice: RatingEngineChoice, ws: WorkspaceDep) -> RatingsJob:
+    """Saves the choice, then recalculates the skills with it; the job ends once every page has the new numbers.
+    Not exclusive: it neither waits for nor holds up a scan or an analysis."""
+    ws.update_settings(rating_engine=choice.rating_engine)
+    job = ws.jobs.start("ratings", "Recalculating your skills", lambda report: recalculate(ws, report), exclusive=False)
+    return job_view(RatingsJob, job)
 
 
 @router.get("/setup", summary="Your setup (aim device, keys)")
