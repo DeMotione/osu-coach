@@ -27,36 +27,32 @@ const RIGHT = new Set(["K2", "M2", "R"]);
 /** Chatter below this (per 1000 presses) is normal bounce. */
 const CHATTER = 5;
 
-/** Keys: chatter first (a hardware problem), then one finger doing most presses (the left keys K1 / M1 / L against the
- * right ones K2 / M2 / R: osu!stable and lazer name them differently), then streams not alternated. */
+/** Keys: chatter first (a hardware problem), then whether streams are alternated, with the left keys K1 / M1 / L
+ * against the right ones K2 / M2 / R in streams (osu!stable and lazer name them differently). How the other notes are
+ * tapped is the player's choice (single tap, alternate, ...): nothing is said about it (#156). */
 export function keysVerdict(keys: Schemas["KeyUsage"], alternation: number | null): Said | null {
-  if (!keys.shares.length) return null;
+  if (!keys.streams.presses && !keys.other.presses) return null;
   if (keys.chatter_per_1000 !== null && keys.chatter_per_1000 >= CHATTER)
     return {
       tone: "bad",
       text: `Your keys double-press: ${keys.chatter_per_1000.toFixed(1)} presses per 1000 come a few ms after the one before. Check the switch or raise the rapid-trigger / debounce setting.`,
     };
-  const left = keys.shares.filter((s) => LEFT.has(s.key)).reduce((sum, s) => sum + s.share, 0);
-  const right = keys.shares.filter((s) => RIGHT.has(s.key)).reduce((sum, s) => sum + s.share, 0);
-  const both = left + right;
-  if (both > 0) {
-    const lean = Math.max(left, right) / both;
-    if (lean >= 0.65)
-      return {
-        tone: "bad",
-        text: `You lean on one finger: your ${left > right ? "left" : "right"} key takes ${Math.round(lean * 100)}% of the presses. Alternate more in streams and bursts.`,
-      };
-  }
-  if (alternation !== null && alternation < 0.8)
+  if (alternation === null) return null;
+  if (alternation < 0.8)
     return {
       tone: "bad",
       text: `You alternate ${Math.round(alternation * 100)}% of stream notes: the rest you tap twice with one finger, which tires it out. Practise alternating from the first note.`,
     };
+  const shares = keys.streams.shares;
+  const left = shares.filter((s) => LEFT.has(s.key)).reduce((sum, s) => sum + s.share, 0);
+  const right = shares.filter((s) => RIGHT.has(s.key)).reduce((sum, s) => sum + s.share, 0);
+  const both = left + right;
+  const alternated = `${Math.round(alternation * 100)}% of stream notes alternated`;
   return {
     tone: "good",
     text: both > 0
-      ? `You use both fingers evenly: left ${Math.round((left / both) * 100)}% · right ${Math.round((right / both) * 100)}%${alternation !== null ? `, ${Math.round(alternation * 100)}% of stream notes alternated` : ""}.`
-      : "Your keys look fine.",
+      ? `In streams you use both fingers: left ${Math.round((left / both) * 100)}% · right ${Math.round((right / both) * 100)}%, ${alternated}.`
+      : `In streams you alternate: ${alternated}.`,
   };
 }
 

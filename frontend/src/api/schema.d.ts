@@ -1999,6 +1999,27 @@ export interface components {
              */
             path: string;
         };
+        /**
+         * KeyGroup
+         * @description The presses on one kind of note: their keys and how long they are held.
+         */
+        KeyGroup: {
+            /**
+             * Presses
+             * @description Presses counted (no weights).
+             */
+            presses: number;
+            /**
+             * Shares
+             * @description Each key's share of these presses (0–1).
+             */
+            shares: components["schemas"]["KeyShare"][];
+            /**
+             * Hold Ms
+             * @description Median press length, ms real time.
+             */
+            hold_ms: number | null;
+        };
         /** KeyShare */
         KeyShare: {
             /** Key */
@@ -2006,14 +2027,14 @@ export interface components {
             /** Share */
             share: number;
         };
-        /** KeyUsage */
+        /**
+         * KeyUsage
+         * @description Key presses on bursts and streams (3+ notes in a row) apart from the rest (#156): alternating matters only in
+         *     streams; elsewhere single tap, alternate or anything else is the player's choice.
+         */
         KeyUsage: {
-            /** Shares */
-            shares: components["schemas"]["KeyShare"][];
-            /** Hold Ms */
-            hold_ms: number | null;
-            /** Press Ms Streams */
-            press_ms_streams: number | null;
+            streams: components["schemas"]["KeyGroup"];
+            other: components["schemas"]["KeyGroup"];
             /** Chatter Per 1000 */
             chatter_per_1000: number | null;
         };

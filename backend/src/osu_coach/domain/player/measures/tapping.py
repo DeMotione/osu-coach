@@ -129,6 +129,7 @@ class PressSummary:
 
     presses: int
     keys: Mapping[str, int]
+    run_keys: Mapping[str, int]  # the presses aimed at notes of bursts and streams, by key
     in_run: int  # presses aimed at notes of bursts and streams
     in_run_alternated: int
     singles: int  # presses on jumps / singles less than 400 ms after the previous one
@@ -139,6 +140,7 @@ class PressSummary:
     played: int  # played notes (the base of ``extra``)
     durations: np.ndarray  # press length, ms real time
     run_durations: np.ndarray
+    other_durations: np.ndarray  # the presses not aimed at a burst or stream
     run_holds: np.ndarray  # hold ratio of presses in runs
 
 
@@ -153,10 +155,13 @@ def press_summary(notes: HitObjects, presses: KeyPresses, rate: float) -> PressS
     overlap = (presses.duration > next_gap) & in_run
     duration = presses.duration / rate
     keys: dict[str, int] = {}
-    for k in presses.key.tolist():
+    run_keys: dict[str, int] = {}
+    for k, run in zip(presses.key.tolist(), in_run.tolist(), strict=True):
         if k is None:
             continue
         keys[k] = keys.get(k, 0) + 1
+        if run:
+            run_keys[k] = run_keys.get(k, 0) + 1
     extra = 0
     objects = notes.take(notes.kind != "spinner")
     nothing = presses.time[np.fromiter((o == "none" for o in presses.outcome.tolist()), dtype=bool, count=len(presses))]
@@ -177,6 +182,7 @@ def press_summary(notes: HitObjects, presses: KeyPresses, rate: float) -> PressS
     return PressSummary(
         presses=len(presses),
         keys=keys,
+        run_keys=run_keys,
         in_run=int(in_run.sum()),
         in_run_alternated=int((in_run & alternated).sum()),
         singles=int(singles.sum()),
@@ -187,8 +193,15 @@ def press_summary(notes: HitObjects, presses: KeyPresses, rate: float) -> PressS
         played=int(objects.played.sum()),
         durations=duration,
         run_durations=duration[in_run],
+        other_durations=duration[~in_run],
         run_holds=presses.hold_ratio[in_run],
     )
+
+
+def shares(counts: Mapping[str, float]) -> dict[str, float]:
+    """Each key's share of the (weighted) presses counted; none counted: empty."""
+    total = sum(counts.values())
+    return {k: v / total for k, v in counts.items() if v > 0} if total > 0 else {}
 
 
 def press_metrics(parts: list[tuple[PressSummary, float]]) -> dict:
@@ -198,9 +211,14 @@ def press_metrics(parts: list[tuple[PressSummary, float]]) -> dict:
         return {}
     wtotal = sum(w * p.presses for p, w in parts)
     keys: dict[str, float] = {}
+    run_keys: dict[str, float] = {}
     for p, w in parts:
         for k, n in p.keys.items():
             keys[k] = keys.get(k, 0.0) + w * n
+        for k, n in p.run_keys.items():
+            run_keys[k] = run_keys.get(k, 0.0) + w * n
+    # the other presses by key: tapping outside streams is the player's own choice (single tap, alternate, ...)
+    other_keys = {k: v - run_keys.get(k, 0.0) for k, v in keys.items()}
     legacy_n = sum(n for p, _ in parts for k, n in p.keys.items() if k in LEGACY_KEYS)
     legacy_w = sum(w for k, w in keys.items() if k in LEGACY_KEYS)
     mouse_w = sum(w for k, w in keys.items() if k in ("M1", "M2"))
@@ -216,10 +234,15 @@ def press_metrics(parts: list[tuple[PressSummary, float]]) -> dict:
 
     durations, dw = joined("durations")
     run_durations, rdw = joined("run_durations")
+    other_durations, odw = joined("other_durations")
     holds, hw = joined("run_holds")
     played = sum(w * p.played for p, w in parts)
     return {
         "key_share": {k: v / wtotal for k, v in keys.items()} if wtotal > 0 else {},
+        "key_share_streams": shares(run_keys),
+        "key_share_other": shares(other_keys),
+        "presses_streams": in_run,
+        "presses_other": total - in_run,
         "mouse_button_share": mouse_w / legacy_w if legacy_n >= 200 and legacy_w > 0 else math.nan,
         "key_device_known_share": legacy_w / wtotal if wtotal > 0 else math.nan,
         "alternation_in_streams": sum(w * p.in_run_alternated for p, w in parts) / in_run_w
@@ -230,6 +253,7 @@ def press_metrics(parts: list[tuple[PressSummary, float]]) -> dict:
         else math.nan,
         "press_ms_median": weighted_quantile(durations, dw, 0.5),
         "press_ms_streams": weighted_quantile(run_durations, rdw, 0.5) if in_run else math.nan,
+        "press_ms_other": weighted_quantile(other_durations, odw, 0.5) if total > in_run else math.nan,
         "hold_ratio_streams": weighted_quantile(holds, hw, 0.5) if in_run > 30 else math.nan,
         "overlap_in_streams": sum(w * p.overlaps for p, w in parts) / in_run_w if in_run > 30 else math.nan,
         "chatter_per_1000": sum(w * p.chatter for p, w in parts) / max(wtotal, 1e-9) * 1000,

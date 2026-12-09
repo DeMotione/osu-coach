@@ -84,12 +84,17 @@ class Tapping:
     comfort_bpm: int | None  # the stream speed the player taps cleanly
     limit_bpm: int | None
     key_share: dict[str, float] | None = None  # presses by key (K1, K2, M1, M2, L, R)
+    key_share_streams: dict[str, float] | None = None  # the presses on bursts and streams, by key
+    key_share_other: dict[str, float] | None = None  # the other presses, by key
+    presses_streams: int | None = None
+    presses_other: int | None = None
     mouse_button_share: float | None = None
     key_device_known_share: float | None = None
     alternation_in_streams: float | None = None
     alternation_singles: float | None = None
     press_ms_median: float | None = None
     press_ms_streams: float | None = None
+    press_ms_other: float | None = None
     hold_ratio_streams: float | None = None
     overlap_in_streams: float | None = None
     chatter_per_1000: float | None = None
