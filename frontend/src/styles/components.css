@@ -2016,6 +2016,10 @@ input[type="range"] {
   border-bottom: 1px solid var(--border);
 }
 
+.calendar__ends--one {
+  grid-template-columns: 1fr;
+}
+
 .calendar__ends > div {
   display: flex;
   flex-direction: column;
@@ -2356,8 +2360,9 @@ details.disclosure > .disclosure__body {
   gap: var(--s-2);
 }
 
-.goal-dialog__dates .input {
-  width: auto;
+/* the deadline's calendar button, as tall as the week buttons beside it */
+.goal-dialog__dates .date-range__button {
+  height: 28px;
 }
 
 .goal-dialog__when {

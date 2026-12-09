@@ -5,6 +5,7 @@ import { useAddGoal } from "../api/queries";
 import { useModal } from "../lib/dialog";
 import { isoDay } from "../lib/format";
 import { blockedSkills, goalValue, nextTarget } from "../lib/goals";
+import { DatePicker } from "./DateRangePicker";
 import { IconPlus, IconX } from "./icons";
 import { Alert, Field } from "./ui";
 
@@ -111,8 +112,7 @@ function AddGoalDialog({ goals, onClose }: { goals: Goals; onClose: () => void }
                     {w} weeks
                   </button>
                 ))}
-                <input className="input" type="date" min={isoDay()} value={deadline} aria-label="Deadline"
-                  onChange={(e) => setDeadline(e.target.value)} />
+                <DatePicker label="Deadline" min={isoDay()} value={deadline} onChange={setDeadline} />
               </div>
             </div>
           </section>
