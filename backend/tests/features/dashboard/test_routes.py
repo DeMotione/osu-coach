@@ -149,7 +149,8 @@ def test_clicks_of_some_plays(analysed):
 def test_tapping_and_sliders_pages(analysed):
     t = analysed.get("/api/profile/tapping").json()
     assert len(t["timing"]["centers"]) == len(t["timing"]["n300"]) == 100
-    assert t["keys"]["shares"] and t["kpis"]["ur"] > 0
+    assert t["keys"]["streams"]["shares"] and t["keys"]["other"]["shares"] and t["kpis"]["ur"] > 0
+    assert t["keys"]["streams"]["presses"] > 0 and t["keys"]["other"]["hold_ms"] > 0
     s = analysed.get("/api/profile/sliders-reading").json()
     assert s["kpis"]["sliders"] > 0
     m = s["slider_misses"]

@@ -108,6 +108,48 @@
         }
       }
     },
+    "/api/settings/rating-engine": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Switch the rating engine (background job: the skills recalculated with it)",
+        "description": "Saves the choice, then recalculates the skills with it; the job ends once every page has the new numbers.\nNot exclusive: it neither waits for nor holds up a scan or an analysis.",
+        "operationId": "switch_rating_engine_api_settings_rating_engine_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingEngineChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/setup": {
       "get": {
         "tags": [
@@ -657,6 +699,9 @@
                       },
                       {
                         "$ref": "#/components/schemas/PlaylistJob"
+                      },
+                      {
+                        "$ref": "#/components/schemas/RatingsJob"
                       }
                     ],
                     "discriminator": {
@@ -667,7 +712,8 @@
                         "lazer_send": "#/components/schemas/LazerSendJob",
                         "osz_download": "#/components/schemas/OszJob",
                         "play_goal": "#/components/schemas/PlayGoalJob",
-                        "playlist": "#/components/schemas/PlaylistJob"
+                        "playlist": "#/components/schemas/PlaylistJob",
+                        "ratings": "#/components/schemas/RatingsJob"
                       }
                     }
                   },
@@ -731,6 +777,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PlaylistJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RatingsJob"
                     }
                   ],
                   "discriminator": {
@@ -741,7 +790,8 @@
                       "lazer_send": "#/components/schemas/LazerSendJob",
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
-                      "playlist": "#/components/schemas/PlaylistJob"
+                      "playlist": "#/components/schemas/PlaylistJob",
+                      "ratings": "#/components/schemas/RatingsJob"
                     }
                   },
                   "title": "Response Get Job Api Jobs  Job Id  Get"
@@ -815,6 +865,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PlaylistJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RatingsJob"
                     }
                   ],
                   "discriminator": {
@@ -825,7 +878,8 @@
                       "lazer_send": "#/components/schemas/LazerSendJob",
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
-                      "playlist": "#/components/schemas/PlaylistJob"
+                      "playlist": "#/components/schemas/PlaylistJob",
+                      "ratings": "#/components/schemas/RatingsJob"
                     }
                   },
                   "title": "Response Cancel Job Api Jobs  Job Id  Cancel Post"
@@ -5772,6 +5826,43 @@
         ],
         "title": "InstallPath"
       },
+      "KeyGroup": {
+        "properties": {
+          "presses": {
+            "type": "integer",
+            "title": "Presses",
+            "description": "Presses counted (no weights)."
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/KeyShare"
+            },
+            "type": "array",
+            "title": "Shares",
+            "description": "Each key's share of these presses (0–1)."
+          },
+          "hold_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Ms",
+            "description": "Median press length, ms real time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "presses",
+          "shares",
+          "hold_ms"
+        ],
+        "title": "KeyGroup",
+        "description": "The presses on one kind of note: their keys and how long they are held."
+      },
       "KeyShare": {
         "properties": {
           "key": {
@@ -5792,34 +5883,11 @@
       },
       "KeyUsage": {
         "properties": {
-          "shares": {
-            "items": {
-              "$ref": "#/components/schemas/KeyShare"
-            },
-            "type": "array",
-            "title": "Shares"
+          "streams": {
+            "$ref": "#/components/schemas/KeyGroup"
           },
-          "hold_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hold Ms"
-          },
-          "press_ms_streams": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Press Ms Streams"
+          "other": {
+            "$ref": "#/components/schemas/KeyGroup"
           },
           "chatter_per_1000": {
             "anyOf": [
@@ -5835,12 +5903,12 @@
         },
         "type": "object",
         "required": [
-          "shares",
-          "hold_ms",
-          "press_ms_streams",
+          "streams",
+          "other",
           "chatter_per_1000"
         ],
-        "title": "KeyUsage"
+        "title": "KeyUsage",
+        "description": "Key presses on bursts and streams (3+ notes in a row) apart from the rest (#156): alternating matters only in\nstreams; elsewhere single tap, alternate or anything else is the player's choice."
       },
       "Latest": {
         "type": "integer",
@@ -8808,6 +8876,151 @@
           "objects"
         ],
         "title": "QuadrantCell"
+      },
+      "RatingEngineChoice": {
+        "properties": {
+          "rating_engine": {
+            "type": "string",
+            "enum": [
+              "comfort",
+              "irt"
+            ],
+            "title": "Rating Engine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rating_engine"
+        ],
+        "title": "RatingEngineChoice"
+      },
+      "RatingsJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress",
+            "description": "0–1 when known."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "A failed job's error code (stable, like an error response's)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "cancellable": {
+            "type": "boolean",
+            "title": "Cancellable",
+            "description": "Whether POST /api/jobs/{id}/cancel can stop it."
+          },
+          "kind": {
+            "type": "string",
+            "const": "ratings",
+            "title": "Kind"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingsResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "message",
+          "error",
+          "created_at",
+          "finished_at",
+          "cancellable",
+          "kind",
+          "result"
+        ],
+        "title": "RatingsJob",
+        "description": "The skills recalculated with the rating engine just chosen (#157)."
+      },
+      "RatingsResult": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "comfort",
+              "irt"
+            ],
+            "title": "Engine",
+            "description": "The engine the skills were recalculated with."
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine"
+        ],
+        "title": "RatingsResult"
       },
       "ReadingKpis": {
         "properties": {

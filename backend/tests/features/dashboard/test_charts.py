@@ -155,10 +155,6 @@ def test_hits_by_ar_rows_add_up(prof):
     assert list(R["ar"]) == sorted(R["ar"]) and all(ar * 2 == int(ar * 2) for ar in R["ar"])
 
 
-def test_key_hold_is_in_real_time(prof):
-    assert 20 < insights.key_hold_ms(prof) < 300
-
-
 def test_play_timing(analyses):
     t = play_timing(analyses[0])
     n = len(t["time"])

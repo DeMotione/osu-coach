@@ -254,18 +254,38 @@ function StaminaSummary({ fb, bySpeed }: { fb: Schemas["FallBehind"]; bySpeed: b
   );
 }
 
-function KeysCard({ keys, alternation }: { keys: Schemas["KeyUsage"]; alternation: number | null }) {
+/** The presses on bursts and streams apart from the rest (#156): only stream tapping is judged. */
+export function KeysCard({ keys, alternation }: { keys: Schemas["KeyUsage"]; alternation: number | null }) {
   const said = keysVerdict(keys, alternation);
-  const shares = [...keys.shares].sort((a, b) => b.share - a.share);
+  const pressed = keys.streams.presses + keys.other.presses > 0;
   return (
-    <Card title="Keys" hint="Which keys you press and how cleanly: even shares between your two main keys = you use both fingers. K = keyboard, M = mouse / pen buttons, L / R = lazer's left / right (lazer replays don't say whether a key or a button was used).">
-      {said ? (
-        <Verdict tone={said.tone}>{said.text}</Verdict>
-      ) : (
-        <EmptyState title="No key presses recorded" />
+    <Card title="Keys" hint="Which keys you press and how cleanly, in streams and bursts (3 or more notes in a row) apart from the other notes. In streams even shares mean you alternate. The other notes you can tap however suits you: single tap, alternate or anything else. K = keyboard, M = mouse / pen buttons, L / R = lazer's left / right (lazer replays don't say whether a key or a button was used).">
+      {!pressed && <EmptyState title="No key presses recorded" />}
+      {said && <Verdict tone={said.tone}>{said.text}</Verdict>}
+      {pressed && (
+        <div className="split">
+          <KeyGroupShares title="Streams and bursts" group={keys.streams} empty="No streams or bursts in your replays yet." />
+          <KeyGroupShares title="Other notes" group={keys.other} empty="Only streams and bursts so far." />
+        </div>
       )}
-      {shares.length > 0 && (
-        <ul className="list key-shares" aria-label="Share of presses per key">
+      {pressed && (
+        <Tiles n={3}>
+          <Stat label="Hold in streams" value={fmt(keys.streams.hold_ms, 0, " ms")} hint="Median press length in streams and bursts, in real time." />
+          <Stat label="Hold on other notes" value={fmt(keys.other.hold_ms, 0, " ms")} hint="Median press length on the other notes, in real time." />
+          <Stat label="Chatter" value={fmt(keys.chatter_per_1000, 1)} note="per 1000 presses" hint="Double presses a few ms apart: a switch or rapid-trigger setting that bounces." />
+        </Tiles>
+      )}
+    </Card>
+  );
+}
+
+function KeyGroupShares({ title, group, empty }: { title: string; group: Schemas["KeyGroup"]; empty: string }) {
+  const shares = [...group.shares].sort((a, b) => b.share - a.share);
+  return (
+    <section className="section" aria-label={title}>
+      <h3 className="section__title">{title}</h3>
+      {shares.length ? (
+        <ul className="list key-shares" aria-label={`Share of presses per key: ${title.toLowerCase()}`}>
           {shares.map((s) => (
             <li key={s.key}>
               <span className="key-shares__key">{s.key}</span>
@@ -274,12 +294,9 @@ function KeysCard({ keys, alternation }: { keys: Schemas["KeyUsage"]; alternatio
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="small muted">{empty}</p>
       )}
-      <Tiles n={3}>
-        <Stat label="Typical key hold" value={fmt(keys.hold_ms, 0, " ms")} hint="Median of all presses, in real time." />
-        <Stat label="Hold in streams" value={fmt(keys.press_ms_streams, 0, " ms")} />
-        <Stat label="Chatter" value={fmt(keys.chatter_per_1000, 1)} note="per 1000 presses" hint="Double presses a few ms apart: a switch or rapid-trigger setting that bounces." />
-      </Tiles>
-    </Card>
+    </section>
   );
 }

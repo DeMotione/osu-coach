@@ -345,10 +345,20 @@ class KeyShare(BaseModel):
     share: float
 
 
+class KeyGroup(BaseModel):
+    """The presses on one kind of note: their keys and how long they are held."""
+
+    presses: int = Field(description="Presses counted (no weights).")
+    shares: list[KeyShare] = Field(description="Each key's share of these presses (0–1).")
+    hold_ms: float | None = Field(description="Median press length, ms real time.")
+
+
 class KeyUsage(BaseModel):
-    shares: list[KeyShare]
-    hold_ms: float | None
-    press_ms_streams: float | None
+    """Key presses on bursts and streams (3+ notes in a row) apart from the rest (#156): alternating matters only in
+    streams; elsewhere single tap, alternate or anything else is the player's choice."""
+
+    streams: KeyGroup
+    other: KeyGroup
     chatter_per_1000: float | None
 
 

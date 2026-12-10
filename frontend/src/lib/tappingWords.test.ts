@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../api/client";
 import { keysVerdict, lateInMap, timingVerdict } from "./tappingWords";
 
-const keys = (shares: [string, number][], chatter = 0): Schemas["KeyUsage"] => ({
+const group = (shares: [string, number][]): Schemas["KeyGroup"] => ({
+  presses: shares.length ? 1000 : 0,
   shares: shares.map(([key, share]) => ({ key, share })),
-  hold_ms: 80,
-  press_ms_streams: 50,
+  hold_ms: 60,
+});
+const keys = (streams: [string, number][], chatter = 0, other: [string, number][] = [["K1", 0.9], ["K2", 0.1]]): Schemas["KeyUsage"] => ({
+  streams: group(streams),
+  other: group(other),
   chatter_per_1000: chatter,
 });
 
@@ -20,17 +24,22 @@ describe("timingVerdict", () => {
 });
 
 describe("keysVerdict", () => {
-  it("puts chatter first, then leaning on one finger, then streams not alternated", () => {
+  it("puts chatter first, then streams not alternated", () => {
     expect(keysVerdict(keys([["K1", 0.5], ["K2", 0.5]], 6), 0.95)?.text).toMatch(/double-press/);
     expect(keysVerdict(keys([["K1", 0.5], ["K2", 0.5]], 2), 0.95)?.tone).toBe("good"); // normal bounce
-    expect(keysVerdict(keys([["K1", 0.75], ["K2", 0.25]]), 0.95)?.text).toMatch(/left key takes 75%/);
-    expect(keysVerdict(keys([["K1", 0.5], ["K2", 0.5]]), 0.6)?.text).toMatch(/alternate 60% of stream notes/);
+    expect(keysVerdict(keys([["K1", 0.7], ["K2", 0.3]]), 0.6)?.text).toMatch(/alternate 60% of stream notes/);
   });
 
-  it("adds up the left and the right keys of osu!stable and lazer", () => {
+  it("adds up the left and the right keys of osu!stable and lazer in streams", () => {
     const fine = keysVerdict(keys([["K1", 0.23], ["K2", 0.26], ["L", 0.24], ["R", 0.26], ["M1", 0.01]]), 0.97);
     expect(fine?.tone).toBe("good");
-    expect(fine?.text).toBe("You use both fingers evenly: left 48% · right 52%, 97% of stream notes alternated.");
+    expect(fine?.text).toBe("In streams you use both fingers: left 48% · right 52%, 97% of stream notes alternated.");
+  });
+
+  it("says nothing without streams, and nothing without presses", () => {
+    expect(keysVerdict(keys([], 0, [["K1", 1]]), null)).toBeNull();
+    expect(keysVerdict(keys([], 0, []), null)).toBeNull();
+    expect(keysVerdict(keys([], 9, [["K1", 1]]), null)?.text).toMatch(/double-press/);
   });
 });
 

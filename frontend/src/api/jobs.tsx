@@ -50,6 +50,11 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         void invalidateLibrary(qc);
         void invalidateResults(qc);
       }
+      if (job.kind === "ratings") {
+        // the engine was saved before the job started: the pages follow it, however the recalculation ended (#157)
+        void qc.invalidateQueries({ queryKey: ["settings"] });
+        void invalidateResults(qc);
+      }
       if (job.status !== "succeeded") return;
       if (job.kind === "analysis") {
         void invalidateResults(qc);

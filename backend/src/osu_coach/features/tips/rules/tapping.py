@@ -160,20 +160,8 @@ def key_usage_tips(p: Profile, s: Setup):
                 ["Tap with keyboard keys (e.g. Z/X) — they are faster and don't move the cursor.", where],
             )
         )
-    shares = t.key_share or {}
-    kb = {k: v for k, v in shares.items() if k in ("K1", "K2")} or {k: v for k, v in shares.items() if k in ("L", "R")}
-    if len(kb) == 2 and max(kb.values()) / max(sum(kb.values()), 1e-9) > 0.75 and (t.press_count or 0) > 500:
-        k, v = max(kb.items(), key=lambda kv: kv[1])
-        label = {"L": "the left key", "R": "the right key"}.get(k, k)
-        tips.append(
-            Tip(
-                "Tapping",
-                "You rely mostly on one key",
-                1,
-                f"{label} gets {v / sum(kb.values()):.0%} of presses.",
-                ["Alternate on 1/2 rhythms too (or at least in every burst) so both fingers get trained."],
-            )
-        )
+    # no tip about one key taking most presses (#156): outside streams single tap, alternate or anything else is the
+    # player's choice, and in streams the alternation tip above says it
     ex = t.extra_presses_per_100
     if not is_nan(ex) and ex >= 3:
         tips.append(
