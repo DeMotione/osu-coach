@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/skill-profile.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
+  <img src="docs/skill-profile-1.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
 </p>
 
 In this sample profile, **Tapping speed** has a Comfort Score of **41/100**. Maps at this level typically ask for 50, so try a tapping playlist first.
@@ -27,11 +27,11 @@ Both players gained ground in the global rankings. Here’s where they stood whe
 
 **goodfy** · `#41,096` worldwide · `#117` in Latvia · 6,944 pp
 
-![goodfy’s osu! profile showing a series of gains in global rank and 6,944 pp](docs/goodfy.png)
+![goodfy’s osu! profile showing a series of gains in global rank and 6,944 pp](docs/README-player_success_example_goodfy.png)
 
 **Mot1one** · `#36,707` worldwide · `#103` in Latvia · 7,158 pp
 
-![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/mot1one.png)
+![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/README-player_success_example_mot1one.png)
 
 ## Make your first playlist
 
@@ -56,5 +56,3 @@ Your replays are analysed on your computer. The app can go online to fetch missi
   </picture>
 </a>
 </p>
-
-[Explore the interactive chart](https://www.star-history.com/?repos=DeMotione%2Fosu-coach&type=date&legend=top-left)
