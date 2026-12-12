@@ -19,7 +19,7 @@
   <img src="docs/skill-profile-1.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
 </p>
 
-In this sample profile, **Tapping speed** has a Comfort Score of **41/100**. Maps at this level typically ask for 50, so try a tapping playlist first.
+FIX!!! In this sample profile, **Tapping speed** has a Comfort Score of **41/100**. Maps at this level typically ask for 50, so try a tapping playlist first.
 
 ## Player progress
 
@@ -34,7 +34,7 @@ Both players gained ground in the global rankings. Here’s where they stood whe
 ![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/README-player_success_example_mot1one.png)
 
 ## Make your first playlist
-
+ADD SOMETHING ELSE!!!
 1. **Find your replays.** Open osu! coach and follow the setup guide. [Missing replays?](docs/guide.md#find-your-replays)
 2. **Pick a skill.** Open **Overview** and look under **Strengths & weaknesses → Work on**. If nothing stands out, pick a skill you enjoy.
 3. **Find maps.** Open **Goals & Training → Playlist for a skill**. Choose **Tapping speed** or another **Target skill** and select **Show maps**.
@@ -44,8 +44,6 @@ Try a warm-up map, then check **Progress** each week to see how your playing cha
 Your replays are analysed on your computer. The app can go online to fetch missing beatmaps and download practice maps.
 
 [Installation help](docs/guide.md#install) · [Report a problem](https://github.com/DeMotione/osu-coach/issues) · [For developers](docs/technical.md) · [MIT licence](LICENSE)
-
-## GitHub star history
 
 <p align="center">
 <a href="https://www.star-history.com/?repos=DeMotione%2Fosu-coach&amp;type=date&amp;legend=top-left">
