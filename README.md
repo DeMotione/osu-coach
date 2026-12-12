@@ -19,23 +19,23 @@
   <img src="docs/skill-profile-2.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
 </p>
 
-In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and the either focus on your strongest skillset or the next weakest one on the same star rate.
+In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and then either focus on your strongest skillset or the next weakest one on the same star rate.
 
 ## Player progress
 
 Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
 
-**goodfy** · `#41,096` worldwide · 6,944 pp
+**goodfy** · `#41,096` global ranking · 6,944 pp
 
 ![goodfy’s osu! profile showing a series of gains in global rank and 6,944 pp](docs/README-player_success_example_goodfy.png)
 
-**Mot1one** · `#36,707` worldwide · 7,158 pp
+**Mot1one** · `#36,707` global ranking · 7,158 pp
 
 ![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/README-player_success_example_mot1one.png)
 
 ## Why osu-coach?
 
-If you hit a wall and feel lost on what to do next and a simple advice as "just play more" stops working then **osu-coach** might actually help. This is an in-depth replay analyser that uses an algorithm to give you scores in a point-based system; then, from a pre-calculated beatmap pool, you will get suggestions specifically that are made for you as warm-up, comfort and push categories.
+If you’ve hit a wall, don’t know what to work on, and **“just play more”** isn’t helping, **osu-coach** might. This is an in-depth replay analyser that uses an algorithm to give you scores in a point-based system; then, from a pre-calculated beatmap pool, you will get suggestions specifically that are made for you as warm-up, comfort and push categories.
 
 NOTE: We recommend using osu! coach to improve your raw skillsets rather than focusing solely on farming pp!! 
 
