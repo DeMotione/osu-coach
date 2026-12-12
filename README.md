@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong><a href="https://github.com/DeMotione/osu-coach/releases/latest">Download for Windows or Linux</a></strong>
-  · <a href="#docs/guide.md#install">Installation help</a>
+  · <a href="docs/guide.md/install">Installation help</a>
   · <a href="docs/guide.md">Player guide</a>
 </p>
 
@@ -21,6 +21,9 @@
 
 In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and then either focus on your strongest skillset or the next weakest one on the same star rate.
 
+<p align="center">
+  <img src="docs/panorama-osu.png" width="740" alt="Web design preview">
+</p>
 ## Player progress
 
 Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
