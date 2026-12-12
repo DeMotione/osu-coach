@@ -22,9 +22,8 @@
 In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and then either focus on your strongest skillset or the next weakest one on the same star rate.
 
 <p align="center">
-  <img src="docs/panorama-osu.png" width="740" alt="Web design preview">
+  <img src="docs/panorama-osu.png" width="1106" alt="Web design preview">
 </p>
-![Web design preview](docs/panorama-osu.png)
 ## Player progress
 
 Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
