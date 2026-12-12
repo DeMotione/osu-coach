@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong><a href="https://github.com/DeMotione/osu-coach/releases/latest">Download for Windows or Linux</a></strong>
-  · <a href="#make-your-first-playlist">First playlist</a>
+  · [Installation help](docs/guide.md#install)
   · <a href="docs/guide.md">Player guide</a>
 </p>
 
