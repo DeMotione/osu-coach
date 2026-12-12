@@ -3460,6 +3460,22 @@
             "description": "osu! installs found on this computer whose replays aren't read (folders).",
             "default": []
           },
+          "client": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "lazer"
+            ],
+            "title": "Client",
+            "description": "The osu! version the player plays (#189): its installs are scanned, the map exports open on it and the keys are named as it records them. Until chosen (client_chosen false): what the replays / installs say.",
+            "default": "stable"
+          },
+          "client_chosen": {
+            "type": "boolean",
+            "title": "Client Chosen",
+            "description": "The osu! version was chosen (here, in the guide or the setup).",
+            "default": false
+          },
           "download_maps": {
             "type": "boolean",
             "title": "Download Maps",
@@ -9235,7 +9251,7 @@
               }
             ],
             "title": "Installs",
-            "description": "Roots of the installs to scan; null = all found but the skipped_installs setting's."
+            "description": "Roots of the installs to scan; null = those of the osu! version played (all when none of it is found) but the skipped_installs setting's."
           },
           "folders": {
             "items": {
@@ -9645,6 +9661,21 @@
               }
             ],
             "title": "Download Maps"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stable",
+                  "lazer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
           }
         },
         "additionalProperties": false,

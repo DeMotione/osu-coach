@@ -12,6 +12,7 @@ from osu_coach.domain.replays.selection import DateRange, Latest, SourceMode
 
 ReplaySet = Literal["all", "best"]
 RatingEngine = Literal["comfort", "irt"]
+Client = Literal["stable", "lazer"]
 
 
 class AppSettings(BaseModel):
@@ -38,6 +39,12 @@ class AppSettings(BaseModel):
     skipped_installs: list[str] = Field(
         [], description="osu! installs found on this computer whose replays aren't read (folders)."
     )
+    client: Client = Field(
+        "stable",
+        description="The osu! version the player plays (#189): its installs are scanned, the map exports open on it and "
+        "the keys are named as it records them. Until chosen (client_chosen false): what the replays / installs say.",
+    )
+    client_chosen: bool = Field(False, description="The osu! version was chosen (here, in the guide or the setup).")
     download_maps: bool = Field(
         True,
         description="Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for "
@@ -63,6 +70,7 @@ class SettingsPatch(Request):
     auto_analyse: bool | None = None
     skipped_installs: list[str] | None = Field(None, max_length=50)
     download_maps: bool | None = None
+    client: Client | None = None
 
 
 class SetupUpdate(SetupModel, Request):

@@ -29,6 +29,7 @@ export default function SettingsPage() {
       <QueryView query={settings}>
         {(s) => (
           <>
+            <VersionCard settings={s} />
             <EngineCard settings={s} />
             <Row>
               <InstallsCard settings={s} />
@@ -38,6 +39,41 @@ export default function SettingsPage() {
         )}
       </QueryView>
     </Page>
+  );
+}
+
+type Client = Settings["client"];
+const CLIENT_NAME: Record<Client, string> = { stable: "osu!stable", lazer: "osu!lazer" };
+
+/** The osu! version played (#189): the same choice as the setup guide's first step. */
+function VersionCard({ settings }: { settings: Settings }) {
+  const patch = usePatchSettings();
+  return (
+    <Card title="osu! version" hint="The osu! you play. The setup guide asked for it first; change it here any time.">
+      <div className="stack" style={{ gap: 12 }}>
+        <Field label="I play">
+          <Segmented
+            label="osu! version"
+            block
+            value={settings.client}
+            onChange={(client) => patch.mutate({ client })}
+            options={[
+              { value: "stable", label: "osu!stable" },
+              { value: "lazer", label: "osu!lazer" },
+            ]}
+          />
+        </Field>
+        <p className="muted">
+          A scan reads the replays of your {CLIENT_NAME[settings.client]} installs, the Tapping page names your keys as{" "}
+          {settings.client === "lazer" ? "lazer records them (left / right)" : "stable records them (keyboard keys K1 / K2, mouse buttons M1 / M2)"}, and
+          the map lists open on {CLIENT_NAME[settings.client]} to get their maps into osu!.
+        </p>
+        {!settings.client_chosen && (
+          <p className="small muted">Not chosen yet: this is what your replays and the osu! on this computer suggest.</p>
+        )}
+        {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+      </div>
+    </Card>
   );
 }
 
@@ -95,9 +131,12 @@ function InstallsCard({ settings }: { settings: Settings }) {
   const installs = useInstalls();
   const patch = usePatchSettings();
   const skipped = new Set(settings.skipped_installs);
-  const found = installs.data ?? [];
+  const all = installs.data ?? [];
+  // the installs of the version played; all of them when none of it is on this computer (#189)
+  const found = all.some((i) => i.kind === settings.client) ? all.filter((i) => i.kind === settings.client) : all;
+  const other = all.filter((i) => !found.includes(i));
   return (
-    <Card title="osu! installs" hint="The osu! on this computer whose replays a scan reads. Extra folders and replay files are added on the Replays page.">
+    <Card title="osu! installs" hint="The osu! on this computer whose replays a scan reads: those of the osu! version you play. Extra folders and replay files are added on the Replays page.">
       {installs.isPending ? (
         <p className="muted small">Looking for osu! on this computer…</p>
       ) : found.length > 0 ? (
@@ -120,6 +159,12 @@ function InstallsCard({ settings }: { settings: Settings }) {
         </div>
       ) : (
         <p className="muted small">No osu! installation was found automatically on this computer. Add a folder or replay files on the Replays page.</p>
+      )}
+      {other.length > 0 && (
+        <p className="small muted">
+          Not read, as you play {CLIENT_NAME[settings.client]}: {other.map((i) => i.label).join(", ")}. Switch the osu!
+          version above to read {other.length === 1 ? "it" : "them"}.
+        </p>
       )}
       <p className="small muted">
         A change counts from the next scan: <Link to="/replays">Replays</Link> → Scan.

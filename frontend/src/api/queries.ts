@@ -78,6 +78,9 @@ export function usePatchSettings() {
     onSuccess: (settings, patch) => {
       qc.setQueryData(keys.settings, settings);
       if ("player" in patch || "client" in patch) void qc.invalidateQueries({ queryKey: keys.playGoals });
+      // the osu! version: the setup shows it, and the map lists' exports open on it (#189)
+      if ("client" in patch)
+        for (const queryKey of [keys.setup, keys.maps, keys.playlists, keys.exports]) void qc.invalidateQueries({ queryKey });
       // the change is done once the pages built from the profile have been recalculated: until then it is pending
       if ("replay_set" in patch || "level_override" in patch || "rating_engine" in patch) return invalidateResults(qc);
     },

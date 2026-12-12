@@ -41,7 +41,9 @@ class UploadedFile(BaseModel):
 class ScanRequest(Request):
     mode: SourceMode = Field("library", description="library = osu! installs and folders; files = only uploads.")
     installs: list[str] | None = Field(
-        None, description="Roots of the installs to scan; null = all found but the skipped_installs setting's."
+        None,
+        description="Roots of the installs to scan; null = those of the osu! version played (all when none of it is "
+        "found) but the skipped_installs setting's.",
     )
     folders: list[str] = Field(default_factory=list, max_length=50)
     files: list[str] = Field(

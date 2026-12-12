@@ -77,3 +77,23 @@ export function lateInMap(s: Schemas["StreamsOverTime"] | null): string | null {
 
 /** Stream speeds as "150–159" ranges, joined. */
 export const bpmRanges = (bpms: number[]) => bpms.map((b) => `${b}–${b + 9}`);
+
+export type Client = "stable" | "lazer";
+
+/** The keys' shares as the osu! version played records them (#189). lazer records only left and right: a stable
+ * replay's K1 / M1 count as left, K2 / M2 as right. stable tells keyboard keys (K1 / K2) from mouse or pen buttons
+ * (M1 / M2): all four are shown; presses from lazer replays (L / R) can't be split that way and stay as they are.
+ * No version: the shares as recorded. */
+export function keySharesFor(shares: Schemas["KeyShare"][], client?: Client): Schemas["KeyShare"][] {
+  if (!client) return shares;
+  const by = new Map<string, number>();
+  const add = (key: string, share: number) => by.set(key, (by.get(key) ?? 0) + share);
+  if (client === "lazer") {
+    for (const s of shares) add(LEFT.has(s.key) ? "L" : RIGHT.has(s.key) ? "R" : s.key, s.share);
+    for (const k of ["L", "R"]) if (shares.length) add(k, 0);
+  } else {
+    for (const k of ["K1", "K2", "M1", "M2"]) if (shares.length) add(k, 0);
+    for (const s of shares) add(s.key, s.share);
+  }
+  return [...by].map(([key, share]) => ({ key, share }));
+}
