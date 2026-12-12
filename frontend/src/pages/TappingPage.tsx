@@ -191,8 +191,14 @@ function StaminaVerdict({ fb, late }: { fb: Schemas["FallBehind"]; late: string 
       </Verdict>
     );
   return (
-    <Verdict tone={late ? "bad" : "good"} value={fb.comfort_notes ? `${fb.comfort_notes} notes` : undefined} practise={late ? streamLengths(fb.practice_notes) : null}>
+    <Verdict
+      tone={late ? "bad" : "good"}
+      value={fb.comfort_notes ? `${fb.comfort_notes} notes` : undefined}
+      practise={late || fb.practice_notes ? streamLengths(fb.practice_notes) : null}
+    >
       Your precision holds through long streams{fb.comfort_notes ? ` up to ${fb.comfort_notes} notes${at}` : at}. {late}
+      {/* holding up is no reason to stop: longer streams train it further (#191) */}
+      {fb.practice_notes && !late ? ` To build stamina further, practise streams of ${fb.practice_notes[0]}–${fb.practice_notes[1]} notes.` : ""}
     </Verdict>
   );
 }
