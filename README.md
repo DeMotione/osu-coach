@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong><a href="https://github.com/DeMotione/osu-coach/releases/latest">Download for Windows or Linux</a></strong>
-  · [Installation help](docs/guide.md#install)
+  · <a href="#docs/guide.md#install">Installation help</a>
   · <a href="docs/guide.md">Player guide</a>
 </p>
 
@@ -39,7 +39,11 @@ If you’ve hit a wall, don’t know what to work on, and **“just play more”
 
 NOTE: We recommend using osu! coach to improve your raw skillsets rather than focusing solely on farming pp!! 
 
-[Installation help](docs/guide.md#install) · [Report a problem](https://github.com/DeMotione/osu-coach/issues) · [For developers](docs/technical.md) · [MIT licence](LICENSE)
+<p align="center">
+  <a href="https://github.com/DeMotione/osu-coach/issues">Report a problem</a> ·
+  <a href="docs/technical.md">For developers</a> ·
+  <a href="LICENSE">MIT licence</a>
+</p>
 
 <p align="center">
 <a href="https://www.star-history.com/?repos=DeMotione%2Fosu-coach&amp;type=date&amp;legend=top-left">
