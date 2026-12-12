@@ -25,11 +25,11 @@ In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at 
 
 Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
 
-**goodfy** · `#41,096` global ranking · 6,944 pp
+**goodfy** · `#41,096` global ranking · 6,944 pp (gained +430pp in 90 days)
 
 ![goodfy’s osu! profile showing a series of gains in global rank and 6,944 pp](docs/README-player_success_example_goodfy.png)
 
-**Mot1one** · `#36,707` global ranking · 7,158 pp
+**Mot1one** · `#36,707` global ranking · 7,158 pp (gained +308pp in 90 days)
 
 ![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/README-player_success_example_mot1one.png)
 
