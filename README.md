@@ -24,6 +24,7 @@ In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at 
 <p align="center">
   <img src="docs/panorama-osu.png" width="1106" alt="Web design preview">
 </p>
+
 ## Player progress
 
 Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
