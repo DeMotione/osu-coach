@@ -5,7 +5,7 @@
 <h1 align="center">osu! coach</h1>
 
 <p align="center">
-  Turn your osu!standard replays into a practice playlist.<br>
+  Turn your osu!std/lazer replays into a practice playlist.<br>
   Works with osu!stable and osu!lazer.
 </p>
 
@@ -16,32 +16,28 @@
 </p>
 
 <p align="center">
-  <img src="docs/skill-profile-1.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
+  <img src="docs/skill-profile-2.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
 </p>
 
-FIX!!! In this sample profile, **Tapping speed** has a Comfort Score of **41/100**. Maps at this level typically ask for 50, so try a tapping playlist first.
+In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and the either focus on your strongest skillset or the next weakest one on the same star rate.
 
 ## Player progress
 
-Both players gained ground in the global rankings. Here’s where they stood when these screenshots were taken.
+Both players gained rank in the global rankings. This is where they stood since osu-coach creation when these screenshots were taken.
 
-**goodfy** · `#41,096` worldwide · `#117` in Latvia · 6,944 pp
+**goodfy** · `#41,096` worldwide · 6,944 pp
 
 ![goodfy’s osu! profile showing a series of gains in global rank and 6,944 pp](docs/README-player_success_example_goodfy.png)
 
-**Mot1one** · `#36,707` worldwide · `#103` in Latvia · 7,158 pp
+**Mot1one** · `#36,707` worldwide · 7,158 pp
 
 ![Mot1one’s osu! profile showing a steep rise in global rank and 7,158 pp](docs/README-player_success_example_mot1one.png)
 
-## Make your first playlist
-ADD SOMETHING ELSE!!!
-1. **Find your replays.** Open osu! coach and follow the setup guide. [Missing replays?](docs/guide.md#find-your-replays)
-2. **Pick a skill.** Open **Overview** and look under **Strengths & weaknesses → Work on**. If nothing stands out, pick a skill you enjoy.
-3. **Find maps.** Open **Goals & Training → Playlist for a skill**. Choose **Tapping speed** or another **Target skill** and select **Show maps**.
+## Why osu-coach?
 
-Try a warm-up map, then check **Progress** each week to see how your playing changes.
+If you hit a wall and feel lost on what to do next and a simple advice as "just play more" stops working then **osu-coach** might actually help. This is an in-depth replay analyser that uses an algorithm to give you scores in a point-based system; then, from a pre-calculated beatmap pool, you will get suggestions specifically that are made for you as warm-up, comfort and push categories.
 
-Your replays are analysed on your computer. The app can go online to fetch missing beatmaps and download practice maps.
+NOTE: We recommend using osu! coach to improve your raw skillsets rather than focusing solely on farming pp!! 
 
 [Installation help](docs/guide.md#install) · [Report a problem](https://github.com/DeMotione/osu-coach/issues) · [For developers](docs/technical.md) · [MIT licence](LICENSE)
 
