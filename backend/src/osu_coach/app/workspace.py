@@ -161,6 +161,14 @@ class Workspace:
             self._installs = detect.find_installs(extra=[Path(p) for p in extra])
         return self._installs
 
+    def client_installs(self) -> list[detect.Install]:
+        """The installs of the osu! version the player plays (#189), whose replays a scan reads: all of them when
+        none of that version is on this computer (as the setup guide shows them)."""
+        installs = self.installs()
+        client = self.preferred_client()
+        mine = [i for i in installs if i.kind == client]
+        return mine or installs
+
     def pool(self):
         return load_pool(cache_dir=self.cache_dir)  # cached by infra.map_pool (per file, its time and the code)
 

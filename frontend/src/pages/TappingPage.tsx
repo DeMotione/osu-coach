@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { useTapping } from "../api/queries";
+import { useSettings, useTapping } from "../api/queries";
 import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import { fallBehindChart, fallBehindSpeedChart, streamSpeedChart, timingChart, type TimingScale } from "../charts/tapping";
@@ -11,7 +11,7 @@ import { Card, Field, Meter, Page, Row, Segmented, Stat, Tabs, Tiles } from "../
 import { Verdict } from "../components/Verdict";
 import { streamLengths, streamSpeeds } from "../lib/practise";
 import { fmt, pct, signed } from "../lib/format";
-import { bpmRanges, keysVerdict, lateInMap, timingVerdict } from "../lib/tappingWords";
+import { bpmRanges, keySharesFor, keysVerdict, lateInMap, timingVerdict, type Client } from "../lib/tappingWords";
 import { listed, MIN_NOTES } from "../lib/verdict";
 
 const signedMs = (v: number | null) => (v === null ? undefined : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)} ms`);
@@ -31,6 +31,7 @@ export default function TappingPage() {
 
 function TappingBody({ t }: { t: Tapping }) {
   const k = t.kpis;
+  const client = useSettings().data?.client; // the keys are named as the osu! version played records them (#189)
   return (
     <>
       <Tiles n={6}>
@@ -43,7 +44,7 @@ function TappingBody({ t }: { t: Tapping }) {
       </Tiles>
       <Row>
         <TimingCard h={t.timing} />
-        <KeysCard keys={t.keys} alternation={k.alternation_in_streams} />
+        <KeysCard keys={t.keys} alternation={k.alternation_in_streams} client={client} />
       </Row>
       <StreamSpeedCard sp={t.stream_speed} />
       <StaminaRow fb={t.fall_behind} late={lateInMap(t.streams_over_time)} />
@@ -260,18 +261,27 @@ function StaminaSummary({ fb, bySpeed }: { fb: Schemas["FallBehind"]; bySpeed: b
   );
 }
 
-/** The presses on bursts and streams apart from the rest (#156): only stream tapping is judged. */
-export function KeysCard({ keys, alternation }: { keys: Schemas["KeyUsage"]; alternation: number | null }) {
+/** What the key names mean, for the osu! version played (#189). */
+const KEY_NAMES: Record<Client | "both", string> = {
+  lazer: "L / R = left / right (lazer doesn't record whether a key or a mouse / pen button was pressed).",
+  stable: "K1 / K2 = keyboard keys, M1 / M2 = mouse / pen buttons. L / R: presses from lazer replays, which don't say which.",
+  both: "K = keyboard, M = mouse / pen buttons, L / R = lazer's left / right (lazer replays don't say whether a key or a button was used).",
+};
+
+/** The presses on bursts and streams apart from the rest (#156), with the keys named as the osu! version played
+ * records them (#189): ``client`` (none: as the replays recorded them). */
+export function KeysCard({ keys, alternation, client }: { keys: Schemas["KeyUsage"]; alternation: number | null; client?: Client }) {
   const said = keysVerdict(keys, alternation);
   const pressed = keys.streams.presses + keys.other.presses > 0;
+  const named = (g: Schemas["KeyGroup"]) => ({ ...g, shares: keySharesFor(g.shares, client) });
   return (
-    <Card title="Keys" hint="Which keys you press and how cleanly, in streams and bursts (3 or more notes in a row) apart from the other notes. In streams even shares mean you alternate. The other notes you can tap however suits you: single tap, alternate or anything else. K = keyboard, M = mouse / pen buttons, L / R = lazer's left / right (lazer replays don't say whether a key or a button was used).">
+    <Card title="Keys" hint={`Which keys you press and how cleanly, in streams and bursts (3 or more notes in a row) apart from the other notes. In streams even shares mean you alternate. The other notes you can tap however suits you: single tap, alternate or anything else. ${KEY_NAMES[client ?? "both"]}`}>
       {!pressed && <EmptyState title="No key presses recorded" />}
       {said && <Verdict tone={said.tone}>{said.text}</Verdict>}
       {pressed && (
         <div className="split">
-          <KeyGroupShares title="Streams and bursts" group={keys.streams} empty="No streams or bursts in your replays yet." />
-          <KeyGroupShares title="Other notes" group={keys.other} empty="Only streams and bursts so far." />
+          <KeyGroupShares title="Streams and bursts" group={named(keys.streams)} empty="No streams or bursts in your replays yet." />
+          <KeyGroupShares title="Other notes" group={named(keys.other)} empty="Only streams and bursts so far." />
         </div>
       )}
       {pressed && (

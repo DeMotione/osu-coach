@@ -1168,6 +1168,19 @@ export interface components {
              */
             skipped_installs: string[];
             /**
+             * Client
+             * @description The osu! version the player plays (#189): its installs are scanned, the map exports open on it and the keys are named as it records them. Until chosen (client_chosen false): what the replays / installs say.
+             * @default stable
+             * @enum {string}
+             */
+            client: "stable" | "lazer";
+            /**
+             * Client Chosen
+             * @description The osu! version was chosen (here, in the guide or the setup).
+             * @default false
+             */
+            client_chosen: boolean;
+            /**
              * Download Maps
              * @description Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for analyses, Detailed Map Analysis and Play Goals.
              * @default true
@@ -3251,7 +3264,7 @@ export interface components {
             mode: "library" | "files";
             /**
              * Installs
-             * @description Roots of the installs to scan; null = all found but the skipped_installs setting's.
+             * @description Roots of the installs to scan; null = those of the osu! version played (all when none of it is found) but the skipped_installs setting's.
              */
             installs?: string[] | null;
             /** Folders */
@@ -3396,6 +3409,8 @@ export interface components {
             skipped_installs?: string[] | null;
             /** Download Maps */
             download_maps?: boolean | null;
+            /** Client */
+            client?: ("stable" | "lazer") | null;
         };
         /** SetupAdvice */
         SetupAdvice: {

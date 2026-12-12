@@ -51,6 +51,13 @@ export default function ReplaysPage() {
 }
 
 // ------------------------------------------------------------------ 1 · find replays
+/** Where the version played keeps its replays (#189): stable saves an .osr of every play, lazer keeps its replays in
+ * its own database and writes .osr files only when exported. */
+const FOLDER_HELP: Record<Settings["client"], string> = {
+  stable: "osu!stable keeps a replay of every play you finish in <osu!>/Data/r, and exported ones in <osu!>/Replays (osu! is usually in %LOCALAPPDATA%\\osu!).",
+  lazer: "osu!lazer's own replays are read from its data folder (usually %APPDATA%\\osu) without any folder here; replays you export from the results screen land in <lazer data>/exports.",
+};
+
 function FindCard({ settings }: { settings: Settings }) {
   const installs = useInstalls();
   const library = useLibrary();
@@ -66,8 +73,11 @@ function FindCard({ settings }: { settings: Settings }) {
   // files added by hand are kept across scans (#38): the ones the library has, then the ones dropped since
   const kept = library.data?.files ?? [];
   const added = [...kept, ...uploads.filter((u) => !kept.some((k) => k.id === u.id))];
-  // the installs to read are chosen in Settings (osu! installs)
-  const read = (installs.data ?? []).filter((i) => !settings.skipped_installs.includes(i.root));
+  // the installs to read: those of the osu! version played (all when none of it is found), less those switched off,
+  // both chosen in Settings (#189)
+  const all = installs.data ?? [];
+  const mine = all.some((i) => i.kind === settings.client) ? all.filter((i) => i.kind === settings.client) : all;
+  const read = mine.filter((i) => !settings.skipped_installs.includes(i.root));
 
   const addFiles = async (files: File[]) => {
     const added = await upload(files);
@@ -126,7 +136,7 @@ function FindCard({ settings }: { settings: Settings }) {
           </div>
           <Field
             label="Extra folders (one per line)"
-            hint="Searched recursively for .osr replays and .osu beatmaps. osu!stable keeps your replays in <osu!>/Data/r; in lazer use the Export button on the results screen (files land in <lazer data>/exports)."
+            hint={`Searched recursively for .osr replays and .osu beatmaps. ${FOLDER_HELP[settings.client]}`}
           >
             <textarea className="textarea" value={folders} onChange={(e) => setFolders(e.target.value)} spellCheck={false} rows={3} />
           </Field>

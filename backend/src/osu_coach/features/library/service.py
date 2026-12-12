@@ -93,8 +93,9 @@ def scan_args(ws: Workspace, req: ScanRequest) -> ScanArgs:
         raise Invalid("Add the replay files to analyse first.", "no_files")
     installs = ws.installs()
     if req.installs is None:
+        # the installs of the osu! version the player plays, but those switched off in Settings (#189)
         skipped = set(ws.settings().skipped_installs)
-        chosen = [i for i in installs if str(i.root) not in skipped]
+        chosen = [i for i in ws.client_installs() if str(i.root) not in skipped]
     else:
         chosen = [i for i in installs if str(i.root) in set(req.installs)]
     folders = [f.strip().strip('"') for f in req.folders if f.strip().strip('"')]

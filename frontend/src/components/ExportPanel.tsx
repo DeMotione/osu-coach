@@ -22,7 +22,13 @@ export function ExportPanel({ maps, name, preferred, title, sub }: {
     () => ({ name, maps: maps.map((m) => ({ md5: m.md5, beatmapset_id: m.beatmapset_id })) }),
     [name, maps],
   );
+  // opens on the osu! version played (Settings → osu! version), and follows it when it changes (#189)
   const [tab, setTab] = useState<Client>(preferred);
+  const [shownFor, setShownFor] = useState<Client>(preferred);
+  if (shownFor !== preferred) {
+    setShownFor(preferred);
+    setTab(preferred);
+  }
   const preview = useExportPreview(maps.length ? body : null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
