@@ -47,7 +47,7 @@ NOTE: We recommend using osu! coach to improve your raw skillsets rather than fo
 
 ### Launcher
 
-[![Download the launcher](https://img.shields.io/github/v/release/DeMotione/osu-coach?style=for-the-badge&color=ff66aa&label=Download%20for%20Windows&logo=github&logoColor=white)](https://github.com/DeMotione/osu-coach/releases/latest)
+[![Download the launcher](https://img.shields.io/github/v/release/DeMotione/osu-coach?style=for-the-badge&color=ff66aa&label=Download%20the%20launcher&logo=github&logoColor=white)](https://github.com/DeMotione/osu-coach/releases/latest)
 
 1. Download the file ending in `-setup.exe` from the [latest release](https://github.com/DeMotione/osu-coach/releases/latest).
 2. Run the installer and follow the setup instructions.
