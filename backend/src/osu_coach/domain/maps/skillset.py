@@ -504,14 +504,68 @@ def _rank(
     )
 
 
-@dataclass(frozen=True, slots=True)
 class _Candidate:
-    """A pool map with what it demands of the assessed skills and how relevant it is to each."""
+    """A pool map with what it demands of the assessed skills, how relevant it is to each and how each demand is
+    worked out. Those are worked out when first asked for, then kept: most pool maps are left out (outside the star
+    window) before they are, and working them out for all ~50k maps was most of the time of a playlist or Skill
+    Development (#165 follow-up)."""
 
-    row: Mapping[str, Any]
-    demands: dict[str, float]
-    relevance: dict[str, float]
-    projection: dict[str, DemandProjection]
+    __slots__ = ("row", "_features", "_theta", "_refs", "_assessed", "_measured")
+
+    def __init__(
+        self,
+        row: Mapping[str, Any],
+        features: dict[str, float],
+        theta: float,
+        refs: dict[str, float],
+        assessed: tuple[str, ...],
+    ):
+        self.row = row
+        self._features = features
+        self._theta = theta
+        self._refs = refs
+        self._assessed = assessed
+        self._measured: tuple[dict[str, float], dict[str, float], dict[str, DemandProjection]] | None = None
+
+    def _measure(self) -> tuple[dict[str, float], dict[str, float], dict[str, DemandProjection]]:
+        if self._measured is None:
+            row, theta = self.row, self._theta
+            demands: dict[str, float] = {}
+            relevance: dict[str, float] = {}
+            projection: dict[str, DemandProjection] = {}
+            for skill in self._assessed:
+                value = self._features.get(skill)
+                ref = self._refs.get(skill)
+                affinity = finite_or_none(row.get("s_" + skill))
+                if value is None or affinity is None or not 0 <= affinity <= 1 or (skill != "speed" and ref is None):
+                    continue
+                demands[skill] = _demand(skill, value, row["stars"], theta, ref)
+                relevance[skill] = affinity
+                if skill == "speed":
+                    projection[skill] = DemandProjection(
+                        raw_feature=value,
+                        reference_bpm=expected_speed_bpm(theta),
+                        points_per_doubling=SPEED_POINTS,
+                        source="third_fastest_run" if "speed_runs" in row else "legacy_pool_bpm_proxy",
+                    )
+                else:
+                    projection[skill] = DemandProjection(
+                        raw_feature=value, reference_median=ref, star_points=20, feature_points=FEATURE_POINTS[skill]
+                    )
+            self._measured = (demands, relevance, projection)
+        return self._measured
+
+    @property
+    def demands(self) -> dict[str, float]:
+        return self._measure()[0]
+
+    @property
+    def relevance(self) -> dict[str, float]:
+        return self._measure()[1]
+
+    @property
+    def projection(self) -> dict[str, DemandProjection]:
+        return self._measure()[2]
 
 
 def _candidates(
@@ -547,31 +601,7 @@ def _candidates(
         chosen = (near if len(near) >= 30 else items)[:200]
         if chosen:
             refs[skill] = statistics.median(value for _, value in chosen)
-    result = []
-    for row, features in valid:
-        demands: dict[str, float] = {}
-        relevance: dict[str, float] = {}
-        projection: dict[str, DemandProjection] = {}
-        for skill in assessed:
-            value = features.get(skill)
-            ref = refs.get(skill)
-            affinity = finite_or_none(row.get("s_" + skill))
-            if value is None or affinity is None or not 0 <= affinity <= 1 or (skill != "speed" and ref is None):
-                continue
-            demands[skill] = _demand(skill, value, row["stars"], theta, ref)
-            relevance[skill] = affinity
-            if skill == "speed":
-                projection[skill] = DemandProjection(
-                    raw_feature=value,
-                    reference_bpm=expected_speed_bpm(theta),
-                    points_per_doubling=SPEED_POINTS,
-                    source="third_fastest_run" if "speed_runs" in row else "legacy_pool_bpm_proxy",
-                )
-            else:
-                projection[skill] = DemandProjection(
-                    raw_feature=value, reference_median=ref, star_points=20, feature_points=FEATURE_POINTS[skill]
-                )
-        result.append(_Candidate(row, demands, relevance, projection))
+    result = [_Candidate(row, features, theta, refs, assessed) for row, features in valid]
     return result, rejected
 
 
@@ -586,9 +616,11 @@ def recommend(
     played: frozenset[str] = frozenset(),
     focus: Focus | None = None,
     ar_range: tuple[float, float] | None = None,
+    goals: Collection[str] | None = None,
 ) -> Recommendation:
     """Return every eligible map for each goal, plus explicit exclusion counts. With a ``focus`` (a weak spot), only
-    the maps on it; one that picks the tapping speed itself drops the speed playlist's tempo check."""
+    the maps on it; one that picks the tapping speed itself drops the speed playlist's tempo check. ``goals``: only
+    those of :data:`GOALS` (e.g. Skill Development shows only Comfort), each the same as with all of them."""
     _check(theta, abilities, skill, assessed, kappa, min_relevance)
     low_accuracy = skill == "accuracy" and theta < 5.5
     od_min = min(8.5, 3.0 + theta) if low_accuracy else None
@@ -598,6 +630,8 @@ def recommend(
     candidates, rejected = _candidates(pool, theta, assessed)
     result = {}
     for goal, (star_offset, skill_offset, margin) in GOALS.items():
+        if goals is not None and goal not in goals:
+            continue
         target = adjusted + star_offset if adjusted is not None else None
         target_speed_bpm = (
             speed_bpm_for_rating(abilities[skill] + skill_offset, theta)
@@ -609,7 +643,7 @@ def recommend(
         excluded: dict[str, int] = dict(rejected)
         eligible = []
         for candidate in candidates:
-            row, demands, relevance = candidate.row, candidate.demands, candidate.relevance
+            row = candidate.row  # its demands are worked out only for a map that gets as far as them
             stars, md5 = row["stars"], str(row["md5"])
             reason = None
             if md5 in played:
@@ -626,13 +660,13 @@ def recommend(
                 reason = "Outside star window"
             elif not in_ar_range(finite_or_none(row.get("ar")), ar_range):
                 reason = AR_REASON
-            elif skill not in demands or skill not in relevance:
+            elif skill not in candidate.demands or skill not in candidate.relevance:
                 reason = "Target demand or relevance unknown"
-            elif relevance[skill] < min_relevance:
+            elif candidate.relevance[skill] < min_relevance:
                 reason = "Insufficient target relevance"
             elif target_speed_bpm is not None and _speed_bpm(row) < SPEED_MIN_TEMPO_RATIO * target_speed_bpm:
                 reason = "Tapping tempo too far below target"
-            elif (over := over_rating(skill, assessed, demands, abilities, margin)) is not None:
+            elif (over := over_rating(skill, assessed, candidate.demands, abilities, margin)) is not None:
                 reason = over_reason(over)
             if reason:
                 excluded[reason] = excluded.get(reason, 0) + 1

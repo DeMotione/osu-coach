@@ -230,6 +230,9 @@ def _options(
     return target, checked, abilities, theta, source, kappa
 
 
+SUGGESTED_MAPS = 100  # the most maps a Skill Development section lists (20 groups of five); `eligible` counts them all
+
+
 def suggestions(
     ws: Workspace,
     p: Profile | None,
@@ -246,15 +249,19 @@ def suggestions(
     t = targets_from_profile(p) if p else Targets(comfort=theta)
     t.comfort = theta
     t.played = _played(ws, t)
-    hidden = set(ws.settings().hidden_maps or [])
-    if hidden:
-        pool = pool[~pool["md5"].isin(hidden)]
-    sections = []
-    for target in weak:
-        try:
-            ranked = explain(
-                recommend(
-                    pool.to_dict("records"),
+    hidden = frozenset(ws.settings().hidden_maps or [])
+    client = ws.preferred_client()
+
+    def work() -> Suggestions:
+        # the pool's rows, once for every skill and kept with the profile: ~50k rows take a second or two to make
+        records = ws.memo("pool-records", lambda: pool.to_dict("records"))
+        if hidden:
+            records = [r for r in records if r["md5"] not in hidden]
+        sections = []
+        for target in weak:
+            try:
+                found = recommend(
+                    records,
                     theta,
                     abilities,
                     target,
@@ -262,38 +269,44 @@ def suggestions(
                     kappa,
                     min_relevance,
                     t.played,
-                ),
-                target,
-                t,
+                    goals=("Comfort",),
+                )
+            except ValueError as exc:
+                raise Invalid(str(exc), "invalid_recommendation_settings") from exc
+            # the best of them: five at a time on the page, so thousands only cost time (to explain, send and read)
+            comfort = found.goals["Comfort"]
+            found = replace(found, goals={"Comfort": replace(comfort, maps=comfort.maps[:SUGGESTED_MAPS])})
+            ranked = explain(found, target, t)
+            data = ranked.goals["Comfort"]
+            label = skill_label(target)
+            sections.append(
+                SuggestionSection(
+                    skill=target,
+                    title=label,
+                    score=abilities[target],
+                    skill_adjusted_stars=ranked.skill_adjusted_stars,
+                    target_stars=data.target_stars,
+                    target_demand=data.target_demand,
+                    eligible=data.eligible,
+                    excluded=data.excluded,
+                    maps=map_rows(data.maps, stage=label, goal="Comfort"),
+                )
             )
-        except ValueError as exc:
-            raise Invalid(str(exc), "invalid_recommendation_settings") from exc
-        data = ranked.goals["Comfort"]
-        label = skill_label(target)
-        sections.append(
-            SuggestionSection(
-                skill=target,
-                title=label,
-                score=abilities[target],
-                skill_adjusted_stars=ranked.skill_adjusted_stars,
-                target_stars=data.target_stars,
-                target_demand=data.target_demand,
-                eligible=data.eligible,
-                excluded=data.excluded,
-                maps=map_rows(data.maps, stage=label, goal="Comfort"),
-            )
+        return Suggestions(
+            comfort=theta,
+            comfort_source=source,
+            pool_size=len(pool),
+            hidden=len(hidden),
+            sections=sections,
+            collection_name=f"osu-coach: Skill Development ({theta:.1f}★)",
+            preferred_client=client,
+            has_profile=p is not None,
+            unmeasured_skills=[skill_label(key) for key in offered(p) if key not in abilities],
         )
-    return Suggestions(
-        comfort=theta,
-        comfort_source=source,
-        pool_size=len(ws.pool()),
-        hidden=len(hidden),
-        sections=sections,
-        collection_name=f"osu-coach: Skill Development ({theta:.1f}★)",
-        preferred_client=ws.preferred_client(),
-        has_profile=p is not None,
-        unmeasured_skills=[skill_label(key) for key in offered(p) if key not in abilities],
-    )
+
+    # the same answer until the profile changes (the memo), or the maps played or hidden, or these choices: opening
+    # Skill Development again is at once, not seconds of ranking the whole pool again
+    return ws.memo(f"suggestions:{kappa}:{min_relevance}:{hash(t.played)}:{hash(hidden)}:{client}", work)
 
 
 def hide(ws: Workspace, md5s: list[str]) -> int:

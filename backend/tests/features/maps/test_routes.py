@@ -6,7 +6,9 @@ import pytest
 
 from osu_coach.domain.maps.skillset import recommend
 from osu_coach.domain.maps.suggestions import SKILLS
+from osu_coach.features.maps import service as svc
 from osu_coach.infra.map_pool import POOL_PATH, load_pool
+from tests.conftest import INDEX, analyse, plays_folder, scan
 
 pytestmark = [
     pytest.mark.usefixtures("_isolated"),
@@ -183,3 +185,15 @@ def test_a_playlist_keeps_to_the_approach_rates_around_the_level(client):
     reading = {**base, "skill": "reading", "ratings": '{"reading":50}', "assessed": "reading"}
     focused = client.get("/api/playlists", params={**reading, "focus": "ar:8-8.5"}).json()
     assert focused["ar_range"] is None
+
+
+def test_skill_development_lists_the_best_maps_of_a_weak_skill_and_keeps_its_answer(tmp_path, client):
+    """It ranked and sent every fitting map (thousands, ~33 MB) on every visit: about 18 s on a real profile."""
+    scan(client, plays_folder(tmp_path, list(INDEX)))
+    analyse(client, player="*")
+    sections = client.get("/api/maps/suggestions").json()["sections"]
+    assert sections  # the sample plays of every player have a weak skill
+    for s in sections:
+        assert 0 < len(s["maps"]) <= svc.SUGGESTED_MAPS <= s["eligible"] or len(s["maps"]) == s["eligible"]
+    ws = client.app.state.workspace
+    assert svc.suggestions(ws, ws.profile()) is svc.suggestions(ws, ws.profile())  # kept until something changes
