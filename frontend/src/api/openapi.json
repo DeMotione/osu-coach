@@ -210,6 +210,58 @@
         }
       }
     },
+    "/api/settings/client": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Switch the osu! version played (background job: its replays read and analysed)",
+        "description": "Saves the choice: from then on every page shows the replays and plays of that version only. When replays were\nscanned or analysed, an ``analysis`` job reads them again for it and analyses them with the Replays page's saved\nchoices. 409 ``busy`` while another scan or analysis runs: then nothing changes.",
+        "operationId": "switch_client_api_settings_client_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSwitch"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/installs": {
       "get": {
         "tags": [
@@ -3473,7 +3525,7 @@
           "client_chosen": {
             "type": "boolean",
             "title": "Client Chosen",
-            "description": "The osu! version was chosen (here, in the guide or the setup).",
+            "description": "The osu! version was chosen (here, in the guide or the setup): every page then shows the replays and plays of that version only (switch it with POST /api/settings/client). Until then, every replay.",
             "default": false
           },
           "download_maps": {
@@ -4301,6 +4353,49 @@
         ],
         "title": "Clicks",
         "description": "Where clicks land, in circle radii from the note centre (y down)."
+      },
+      "ClientChoice": {
+        "properties": {
+          "client": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "lazer"
+            ],
+            "title": "Client",
+            "description": "The osu! version played."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "client"
+        ],
+        "title": "ClientChoice"
+      },
+      "ClientSwitch": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/AppSettings"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisJob"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reading the version's replays again and analysing them; null: nothing to read again (nothing scanned or analysed yet, or the version was already chosen)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "job"
+        ],
+        "title": "ClientSwitch"
       },
       "CompareSkill": {
         "properties": {

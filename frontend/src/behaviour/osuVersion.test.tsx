@@ -51,6 +51,14 @@ describe("The osu! version I play", () => {
       expect(keyNames(list)).toEqual(expect.arrayContaining(["K1", "K2", "M1", "M2"]));
   });
 
+  it("never shows lazer's L / R keys when I play stable: only stable's keys are counted then", () => {
+    render(<KeysCard keys={keys} alternation={0.95} client="stable" />);
+    for (const list of ["streams and bursts", "other notes"]) {
+      expect(keyNames(list)).not.toContain("L");
+      expect(keyNames(list)).not.toContain("R");
+    }
+  });
+
   it("opens the map lists' 'Get these maps into osu!' on my version, and follows it when I change it", () => {
     const maps: Schemas["MapRow"][] = [];
     const panel = (preferred: "stable" | "lazer") => (

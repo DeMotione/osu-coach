@@ -57,9 +57,11 @@ if TYPE_CHECKING:
 
 
 def _scanned(ws: Workspace) -> list[dict]:
-    """The player's osu!standard replays the scan found (osu! saves a replay only for a finished play)."""
+    """The player's osu!standard replays the scan found (osu! saves a replay only for a finished play), of the osu!
+    version played (#189)."""
     player = ws.settings().player
-    replays = ws.library.replays if ws.library is not None else []
+    lib = ws.library
+    replays = lib.of_version() if lib is not None else []
     return [
         r
         for r in replays

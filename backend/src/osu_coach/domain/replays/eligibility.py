@@ -19,6 +19,16 @@ def skip_reason(h: dict) -> str | None:
     return None
 
 
+def client_of(h: dict) -> str:
+    """The osu! version that saved a replay, by its header: ``lazer`` or ``stable``."""
+    return "lazer" if h.get("is_lazer") else "stable"
+
+
+def of_client(refs: list[dict], client: str | None) -> list[dict]:
+    """The replays saved by osu! ``client`` (stable / lazer); every one when None (#189)."""
+    return refs if client is None else [r for r in refs if client_of(r) == client]
+
+
 def analysable(h: dict) -> bool:
     """osu!standard, played by the player themself, with mods the simulation can follow."""
     return h.get("mode") == 0 and not (h.get("mods", 0) & EXCLUDE_MODS) and skip_reason(h) is None

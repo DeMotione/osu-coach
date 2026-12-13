@@ -213,7 +213,7 @@ export function Segmented<T extends string | number>({
   block = false,
 }: {
   options: Option<T>[];
-  value: T;
+  value: T | null; // null: none chosen yet
   onChange: (v: T) => void;
   label: string;
   block?: boolean;

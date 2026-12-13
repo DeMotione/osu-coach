@@ -80,10 +80,12 @@ export const bpmRanges = (bpms: number[]) => bpms.map((b) => `${b}–${b + 9}`);
 
 export type Client = "stable" | "lazer";
 
-/** The keys' shares as the osu! version played records them (#189). lazer records only left and right: a stable
- * replay's K1 / M1 count as left, K2 / M2 as right. stable tells keyboard keys (K1 / K2) from mouse or pen buttons
- * (M1 / M2): all four are shown; presses from lazer replays (L / R) can't be split that way and stay as they are.
- * No version: the shares as recorded. */
+const STABLE_KEYS = ["K1", "K2", "M1", "M2"];
+
+/** The keys' shares as the osu! version chosen records them (#189): its plays are the only ones shown then. lazer
+ * records only left and right: L and R (K1 / M1 count as left, K2 / M2 as right). stable tells keyboard keys
+ * (K1 / K2) from mouse or pen buttons (M1 / M2): those four, never lazer's L / R. No version chosen: the shares as
+ * recorded, of both versions' plays. */
 export function keySharesFor(shares: Schemas["KeyShare"][], client?: Client): Schemas["KeyShare"][] {
   if (!client) return shares;
   const by = new Map<string, number>();
@@ -92,8 +94,8 @@ export function keySharesFor(shares: Schemas["KeyShare"][], client?: Client): Sc
     for (const s of shares) add(LEFT.has(s.key) ? "L" : RIGHT.has(s.key) ? "R" : s.key, s.share);
     for (const k of ["L", "R"]) if (shares.length) add(k, 0);
   } else {
-    for (const k of ["K1", "K2", "M1", "M2"]) if (shares.length) add(k, 0);
-    for (const s of shares) add(s.key, s.share);
+    for (const k of STABLE_KEYS) if (shares.length) add(k, 0);
+    for (const s of shares) if (STABLE_KEYS.includes(s.key)) add(s.key, s.share);
   }
   return [...by].map(([key, share]) => ({ key, share }));
 }

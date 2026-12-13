@@ -31,7 +31,10 @@ export default function TappingPage() {
 
 function TappingBody({ t }: { t: Tapping }) {
   const k = t.kpis;
-  const client = useSettings().data?.client; // the keys are named as the osu! version played records them (#189)
+  // the keys are named as the osu! version chosen records them, and only its plays are shown then (#189); until a
+  // version is chosen the plays of both are, with their keys as recorded
+  const settings = useSettings().data;
+  const client = settings?.client_chosen ? settings.client : undefined;
   return (
     <>
       <Tiles n={6}>
@@ -264,7 +267,7 @@ function StaminaSummary({ fb, bySpeed }: { fb: Schemas["FallBehind"]; bySpeed: b
 /** What the key names mean, for the osu! version played (#189). */
 const KEY_NAMES: Record<Client | "both", string> = {
   lazer: "L / R = left / right (lazer doesn't record whether a key or a mouse / pen button was pressed).",
-  stable: "K1 / K2 = keyboard keys, M1 / M2 = mouse / pen buttons. L / R: presses from lazer replays, which don't say which.",
+  stable: "K1 / K2 = keyboard keys, M1 / M2 = mouse / pen buttons.",
   both: "K = keyboard, M = mouse / pen buttons, L / R = lazer's left / right (lazer replays don't say whether a key or a button was used).",
 };
 

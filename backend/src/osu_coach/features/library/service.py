@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from osu_coach.common.errors import ApiError, Invalid, NotFound
 from osu_coach.common.schemas import Count
+from osu_coach.common.texts import CLIENT_NAMES
 from osu_coach.domain.analysis.estimate import DOWNLOAD, STARTUP, STORED, Plan, analysis_seconds, parallel_work
 from osu_coach.domain.player import PlaySummary
 from osu_coach.domain.replays import eligibility, scope
@@ -93,9 +94,7 @@ def scan_args(ws: Workspace, req: ScanRequest) -> ScanArgs:
         raise Invalid("Add the replay files to analyse first.", "no_files")
     installs = ws.installs()
     if req.installs is None:
-        # the installs of the osu! version the player plays, but those switched off in Settings (#189)
-        skipped = set(ws.settings().skipped_installs)
-        chosen = [i for i in ws.client_installs() if str(i.root) not in skipped]
+        chosen = version_installs(ws)  # the installs of the osu! version played, but those switched off (#189)
     else:
         chosen = [i for i in installs if str(i.root) in set(req.installs)]
     folders = [f.strip().strip('"') for f in req.folders if f.strip().strip('"')]
@@ -108,13 +107,41 @@ def scan_args(ws: Workspace, req: ScanRequest) -> ScanArgs:
     )
 
 
+def version_installs(ws: Workspace) -> list[detect.Install]:
+    """The installs a scan reads by default: those of the osu! version played (all when none of it is found, #189),
+    but those switched off in Settings."""
+    skipped = set(ws.settings().skipped_installs)
+    return [i for i in ws.client_installs() if str(i.root) not in skipped]
+
+
+def rescan_args(ws: Workspace) -> ScanArgs | None:
+    """The last scan again for the osu! version played now (#189): the same folders and files, and that version's
+    installs instead of the other's. Without a scan in this session, the one the Replays page would run with its
+    saved choices. None: nothing to read."""
+    args = ws.scan_args
+    if args is None:
+        s = ws.settings()
+        mode = "files" if s.source_mode == "files" else "library"
+        try:
+            args = scan_args(ws, ScanRequest(mode=mode, folders=(s.folders or "").splitlines()))
+        except Invalid:  # only added files, and none is left
+            return None
+    elif args.only:
+        args = replace(args, files=kept_files(ws))
+    else:
+        args = replace(args, installs=version_installs(ws), files=kept_files(ws))
+    return args if args.installs or args.folders or args.files else None
+
+
 def run_scan(ws: Workspace, args: ScanArgs, report: Reporter) -> ScanResult:
     """Read the replays (and the beatmaps) of the chosen sources into a new library: newest first, until the newest
     ``MOST_REPLAYS`` of the player are certain (the one analysed last, else whoever has the most replays: you) or
     the files are older than the last year (``scope.RECENT_DAYS``). How
     many of them are analysed is chosen afterwards (``select``, #36). The beatmaps are then looked up only for those
-    replays, not read from the whole Songs folder (#95)."""
-    lib = Library(ws.cache_dir)
+    replays, not read from the whole Songs folder (#95). Once the osu! version played is chosen, only its replays
+    are listed, also from folders and files (#189)."""
+    client = ws.chosen_client()
+    lib = Library(ws.cache_dir, client=client)
     warnings = []
     player = ws.settings().player or None
     since = _oldest(ws, clock.now())
@@ -138,8 +165,19 @@ def run_scan(ws: Workspace, args: ScanArgs, report: Reporter) -> ScanResult:
     if players and lib.has_unread_maps():
         report.note("Looking for the beatmaps of these replays…")
         lib.missing_maps(lib.eligible(players[0][0]), progress=report.note)
+    if other := lib.other_version():
+        warnings.append(_other_version_text(other, client))
     ws.set_library(lib, args)
     return ScanResult(replays=len(lib.standard_replays()), players=len(players), warnings=warnings)
+
+
+def _other_version_text(n: int, client: str | None) -> str:
+    """The ``n`` replays of the other osu! version than ``client`` that were read and left out, in words."""
+    mine, other = ("lazer", "stable") if client == "lazer" else ("stable", "lazer")
+    return (
+        f"{n} {CLIENT_NAMES[other]} {'replay was' if n == 1 else 'replays were'} found and left out: you play "
+        f"{CLIENT_NAMES[mine]}. Choose {CLIENT_NAMES[other]} in Settings to analyse {'it' if n == 1 else 'them'}."
+    )
 
 
 def _file_out(path: str) -> UploadedFile:
@@ -217,6 +255,8 @@ def select(
                 f"The replays found there are all older than a year: only the plays of the last {_days(ws)} days "
                 "are analysed.",
             )
+        if other := lib.other_version():
+            raise ApiError(409, "other_version", _other_version_text(other, ws.chosen_client()))
         raise ApiError(
             409, "no_replays", "No osu!standard replays found there (relax/autopilot/autoplay replays are skipped)."
         )

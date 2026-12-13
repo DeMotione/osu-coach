@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { api, unwrap, type Schemas } from "../api/client";
-import { useJob } from "../api/jobs";
-import { useInstalls, useMeta, usePatchSettings, useSettings } from "../api/queries";
+import { useJob, useJobs } from "../api/jobs";
+import { useInstalls, useMeta, usePatchSettings, useSettings, useSwitchClient } from "../api/queries";
 import { IconCheck } from "../components/icons";
 import { QueryView } from "../components/states";
 import { Alert, Card, Field, Page, Row, Segmented, Switch } from "../components/ui";
@@ -45,9 +45,27 @@ export default function SettingsPage() {
 type Client = Settings["client"];
 const CLIENT_NAME: Record<Client, string> = { stable: "osu!stable", lazer: "osu!lazer" };
 
-/** The osu! version played (#189): the same choice as the setup guide's first step. */
-function VersionCard({ settings }: { settings: Settings }) {
-  const patch = usePatchSettings();
+/** The osu! version played (#189): the same choice as the setup guide's first step. Once chosen, every page shows
+ * that version's replays and plays only; switching reads the other version's replays in (a scan, and an analysis
+ * when something was analysed), which the app shows like any other. */
+export function VersionCard({ settings }: { settings: Settings }) {
+  const switchClient = useSwitchClient();
+  const { jobs, start, dismiss } = useJobs();
+  const [jobId, setJobId] = useState<string | null>(null);
+  // the switch's job: the other version's replays read again and analysed, under the analysis screen
+  const job = jobs.analysis?.kind === "analysis" && jobs.analysis.id === jobId ? jobs.analysis : undefined;
+  const running = job?.status === "running";
+  const name = CLIENT_NAME[settings.client];
+  const choose = (client: Client) =>
+    switchClient.mutate(client, {
+      onSuccess: (res) => {
+        setJobId(res.job?.id ?? null);
+        dismiss("scan"); // what the last scan found was the other version's: the Replays page doesn't show it
+        if (res.job) void start(Promise.resolve(res.job));
+      },
+    });
+  const done = job?.status === "succeeded" ? job : undefined;
+  const analysedNone = done?.result !== null && done?.result !== undefined && !done.result.profile_ready;
   return (
     <Card title="osu! version" hint="The osu! you play. The setup guide asked for it first; change it here any time.">
       <div className="stack" style={{ gap: 12 }}>
@@ -55,23 +73,47 @@ function VersionCard({ settings }: { settings: Settings }) {
           <Segmented
             label="osu! version"
             block
-            value={settings.client}
-            onChange={(client) => patch.mutate({ client })}
-            options={[
-              { value: "stable", label: "osu!stable" },
-              { value: "lazer", label: "osu!lazer" },
-            ]}
+            value={settings.client_chosen ? settings.client : null}
+            onChange={choose}
+            options={(["stable", "lazer"] as const).map((value) => ({
+              value,
+              label: CLIENT_NAME[value],
+              disabled: running || switchClient.isPending,
+            }))}
           />
         </Field>
-        <p className="muted">
-          A scan reads the replays of your {CLIENT_NAME[settings.client]} installs, the Tapping page names your keys as{" "}
-          {settings.client === "lazer" ? "lazer records them (left / right)" : "stable records them (keyboard keys K1 / K2, mouse buttons M1 / M2)"}, and
-          the map lists open on {CLIENT_NAME[settings.client]} to get their maps into osu!.
-        </p>
-        {!settings.client_chosen && (
-          <p className="small muted">Not chosen yet: this is what your replays and the osu! on this computer suggest.</p>
+        {settings.client_chosen ? (
+          <p className="muted">
+            Every page shows your {name} replays and plays only, your progress too. A scan reads your {name} installs, the
+            Tapping page names your keys as{" "}
+            {settings.client === "lazer" ? "lazer records them (left / right)" : "stable records them (keyboard keys K1 / K2, mouse buttons M1 / M2)"}, and
+            the map lists open on {name} to get their maps into osu!. Switching reads and analyses the other version's replays.
+          </p>
+        ) : (
+          <p className="muted">
+            Not chosen yet: the replays of both versions are shown. Your replays and the osu! on this computer suggest {name}:
+            choose the one you play to see only its replays.
+          </p>
         )}
-        {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+        {running && (
+          <p className="apply-status" role="status">
+            <span className="spinner" aria-hidden="true" />
+            {job.message || `Switching to ${name}…`}
+          </p>
+        )}
+        {done && !analysedNone && (
+          <p className="apply-status apply-status--good" role="status">
+            <IconCheck />
+            Applied: every page now shows your {name} plays.
+          </p>
+        )}
+        {done?.result?.warnings.map((w) => (
+          <Alert key={w} tone={analysedNone ? "warn" : "info"}>
+            {w}
+          </Alert>
+        ))}
+        {job?.status === "failed" && <Alert tone="bad">{job.error ?? `Your ${name} replays couldn't be read.`}</Alert>}
+        {switchClient.isError && <Alert tone="bad">{switchClient.error.message}</Alert>}
       </div>
     </Card>
   );

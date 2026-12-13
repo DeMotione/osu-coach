@@ -14,7 +14,7 @@ from osu_coach.common.clicks import clicks
 from osu_coach.common.convert import flag, integer, iso, num, text
 from osu_coach.common.errors import ApiError, Invalid
 from osu_coach.domain.player import build_profile
-from osu_coach.domain.replays.eligibility import EXCLUDE_MODS, analysable, skip_reason
+from osu_coach.domain.replays.eligibility import EXCLUDE_MODS, analysable, client_of, skip_reason
 from osu_coach.domain.replays.models import mods_label, rate_from_mods
 from osu_coach.features.check import report as check
 from osu_coach.features.check.schemas import (
@@ -165,12 +165,14 @@ def report(ws: Workspace, path: str, online: bool | None) -> CheckReport:
                 422, "check_failed", f"Can't check this replay: {errors[0][1] if errors else 'unknown error'}"
             )
         a = analyses[0]
+        # the player's other plays of the map, on the same osu! version (#189)
         same = [
             r
             for r in lib.replays
             if r.get("beatmap_md5") == ref.get("beatmap_md5")
             and analysable(r)
             and (r.get("player") or "") == (ref.get("player") or "")
+            and client_of(r) == client_of(ref)
             and not same_file(r["path"], ref["path"])
         ]
         others = lib.analyze(same[:MAP_PLAYS_MAX], workers=ws.config.analysis_workers)[0] if same else []

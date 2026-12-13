@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { api, unwrap, type Schemas } from "../api/client";
+import { ApiError, api, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import {
   useAnalysedReplays,
@@ -212,6 +212,9 @@ function EstimateNote({ sel, online }: { sel: Schemas["SelectionOut"]; online: b
   );
 }
 
+/** The selection's answers when none of the scanned replays can be analysed: their message says why. */
+const NO_REPLAYS = ["no_replays", "no_recent_replays", "other_version"];
+
 function AnalyseCard({ settings }: { settings: Settings }) {
   const meta = useMeta();
   const library = useLibrary();
@@ -232,6 +235,8 @@ function AnalyseCard({ settings }: { settings: Settings }) {
   const selection = useSelection(params, scanned && !busy);
   // a failed request keeps the answer before it, e.g. the players of replays deleted since the last scan (#35)
   const sel = selection.isError ? undefined : selection.data;
+  // why none of the found replays can be analysed, in the server's words: e.g. they are the other osu! version's (#189)
+  const none = selection.error instanceof ApiError && NO_REPLAYS.includes(selection.error.code) ? selection.error.message : null;
 
   if (!scanned)
     return (
@@ -272,7 +277,7 @@ function AnalyseCard({ settings }: { settings: Settings }) {
       hint="The time range and Replays to read pick the replays before anything is analysed; Best replays keeps your best play per map afterwards."
     >
       {players.length === 0 ? (
-        <Alert tone="warn">No osu!standard replays found there (relax/autopilot/autoplay replays are skipped).</Alert>
+        <Alert tone="warn">{none ?? "No osu!standard replays found there (relax/autopilot/autoplay replays are skipped)."}</Alert>
       ) : (
         <>
           <Field label="Player">

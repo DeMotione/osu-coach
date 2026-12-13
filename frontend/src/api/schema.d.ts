@@ -95,6 +95,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch the osu! version played (background job: its replays read and analysed)
+         * @description Saves the choice: from then on every page shows the replays and plays of that version only. When replays were
+         *     scanned or analysed, an ``analysis`` job reads them again for it and analyses them with the Replays page's saved
+         *     choices. 409 ``busy`` while another scan or analysis runs: then nothing changes.
+         */
+        post: operations["switch_client_api_settings_client_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/installs": {
         parameters: {
             query?: never;
@@ -1176,7 +1198,7 @@ export interface components {
             client: "stable" | "lazer";
             /**
              * Client Chosen
-             * @description The osu! version was chosen (here, in the guide or the setup).
+             * @description The osu! version was chosen (here, in the guide or the setup): every page then shows the replays and plays of that version only (switch it with POST /api/settings/client). Until then, every replay.
              * @default false
              */
             client_chosen: boolean;
@@ -1434,6 +1456,21 @@ export interface components {
             /** Hit */
             hit: boolean[];
             summary: components["schemas"]["ClickSummary"] | null;
+        };
+        /** ClientChoice */
+        ClientChoice: {
+            /**
+             * Client
+             * @description The osu! version played.
+             * @enum {string}
+             */
+            client: "stable" | "lazer";
+        };
+        /** ClientSwitch */
+        ClientSwitch: {
+            settings: components["schemas"]["AppSettings"];
+            /** @description Reading the version's replays again and analysing them; null: nothing to read again (nothing scanned or analysed yet, or the version was already chosen). */
+            job: components["schemas"]["AnalysisJob"] | null;
         };
         /** CompareSkill */
         CompareSkill: {
@@ -4332,6 +4369,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupModel"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    switch_client_api_settings_client_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSwitch"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */

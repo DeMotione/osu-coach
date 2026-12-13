@@ -10,6 +10,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from osu_coach.domain.replays.eligibility import client_of
 from osu_coach.features.library import service as library
 from osu_coach.features.library.schemas import (
     AnalysisRequest,
@@ -95,11 +96,11 @@ def start_restore(ws: Workspace) -> None:
         if not rescan:
             return None
         installs = ws.installs()
-        roots = set(scan.get("installs", [])) - set(ws.settings().skipped_installs)  # skipped since in Settings
         maps = set(scan.get("map_installs", []))
         only = bool(scan.get("only"))
         args = ScanArgs(
-            installs=[i for i in installs if str(i.root) in roots],
+            # the installs a scan reads now: of the osu! version played, but those switched off since (#189)
+            installs=library.version_installs(ws) if scan.get("installs") else [],
             folders=[f for f in scan.get("folders", []) if Path(f).expanduser().is_dir()],
             files=[f for f in scan.get("files", []) if Path(f).is_file()],
             only=only,
@@ -137,7 +138,10 @@ def _restore_analyses(ws: Workspace, saved: object) -> None:
         if len(plays) != len(keys):
             return
         errors = [
-            ({"path": str(e["path"])}, str(e["reason"]))
+            (
+                {"path": str(e["path"]), **({"is_lazer": e["client"] == "lazer"} if "client" in e else {})},
+                str(e["reason"]),
+            )
             for e in saved.get("errors", [])
             if isinstance(e, dict) and "path" in e and "reason" in e
         ]
@@ -163,7 +167,7 @@ def run_analysis(ws: Workspace, req: AnalysisRequest, report: Reporter) -> Analy
         analysis={
             "keys": [a.key for a in plays],
             "player_label": ws.player_label,
-            "errors": [{"path": ref["path"], "reason": err} for ref, err in errors],
+            "errors": [{"path": ref["path"], "reason": err, "client": client_of(ref)} for ref, err in errors],
             "analysed_at": ws.analysed_at,
         },
     )

@@ -44,7 +44,11 @@ class AppSettings(BaseModel):
         description="The osu! version the player plays (#189): its installs are scanned, the map exports open on it and "
         "the keys are named as it records them. Until chosen (client_chosen false): what the replays / installs say.",
     )
-    client_chosen: bool = Field(False, description="The osu! version was chosen (here, in the guide or the setup).")
+    client_chosen: bool = Field(
+        False,
+        description="The osu! version was chosen (here, in the guide or the setup): every page then shows the replays "
+        "and plays of that version only (switch it with POST /api/settings/client). Until then, every replay.",
+    )
     download_maps: bool = Field(
         True,
         description="Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for "

@@ -139,6 +139,61 @@ def test_progress_by_day_and_week_in_a_date_range(tmp_path):
     assert len(progress.month_plays(conn, "P", first, "day", tz=UTC)) == sep["plays"].iloc[0]
 
 
+def _on_stable(play):
+    return dataclasses.replace(play, meta=dataclasses.replace(play.meta, client="stable"))
+
+
+def test_each_osu_version_has_a_history_of_its_own(tmp_path):
+    """#189: with osu!stable chosen the history holds the stable plays only, with lazer only the lazer ones."""
+    conn = _two_months(tmp_path)  # five lazer plays
+    stable = [_on_stable(_fake(f"st{i}", dt.datetime(2026, 9, 10 + i), md5="e" * 32)) for i in range(2)]
+    progress.record(conn, stable, UTC)
+    assert progress.players(conn) == [("P", 7)]
+    assert progress.players(conn, "stable") == [("P", 2)] and progress.players(conn, "lazer") == [("P", 5)]
+    assert progress.monthly(conn, "P", "stable")["plays"].sum() == 2
+    assert progress.monthly(conn, "P", "lazer")["plays"].sum() == 5
+    assert progress.monthly(conn, "P")["plays"].sum() == 5  # no version asked for: the one played most
+    assert set(progress.month_plays(conn, "P", "2026-09", client="stable")["title"]) == {"Map eeee"}
+
+
+def test_numbers_saved_before_each_version_had_a_history_go_to_the_version_played_most(tmp_path):
+    """A database of an older osu! coach kept one set of numbers per player, of both versions together: they are
+    kept, as the numbers of the version the player saved most plays of, and each version is worked out anew."""
+    import sqlite3
+
+    _two_months(tmp_path).close()  # five lazer plays
+    old = sqlite3.connect(tmp_path / "progress.sqlite")
+    with old:
+        for table in ("month_metrics", "month_basis", "star_basis"):
+            old.execute(f"DROP TABLE {table}")
+        old.execute("CREATE TABLE month_basis (player TEXT PRIMARY KEY, basis TEXT NOT NULL)")
+        old.execute(
+            "CREATE TABLE month_metrics (player TEXT NOT NULL, month TEXT NOT NULL, name TEXT NOT NULL, value REAL, "
+            "n INTEGER, updated_at TEXT, PRIMARY KEY (player, month, name))"
+        )
+        old.execute(
+            "CREATE TABLE star_basis (player TEXT NOT NULL, month TEXT NOT NULL, basis TEXT NOT NULL, "
+            "PRIMARY KEY (player, month))"
+        )
+        old.executemany(
+            "INSERT INTO month_metrics VALUES ('P', ?, ?, ?, 0, '')",
+            [("2026-09", "skill_aim", 40.0), ("2026-09", "skill_reference_stars", 5.0)],
+        )
+        old.execute("INSERT INTO month_basis VALUES ('P', 'old')")
+    old.close()
+    conn = progress.connect(tmp_path)
+    assert conn.execute("SELECT player, client, month, name, value FROM month_metrics ORDER BY name").fetchall() == [
+        ("P", "lazer", "2026-09", "skill_aim", 40.0),
+        ("P", "lazer", "2026-09", "skill_reference_stars", 5.0),
+    ]
+    assert conn.execute("SELECT COUNT(*) FROM month_basis").fetchone() == (0,)  # worked out anew per version
+    assert progress.monthly(conn, "P", "lazer").set_index("month").loc["2026-09", "skill_aim"] == 40.0
+    conn.close()
+    again = progress.connect(tmp_path)  # moved once
+    assert again.execute("SELECT COUNT(*) FROM month_metrics").fetchone() == (2,)
+    assert not again.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (progress.OLD_METRICS,)).fetchone()
+
+
 # ------------------------------------------------------------------ skills by month (needs real analyses)
 @pytest.fixture(scope="module")
 def nm():
@@ -199,7 +254,7 @@ def test_skills_saved_by_older_versions_are_not_shown(tmp_path):
     conn = _two_months(tmp_path)
     with conn:
         conn.executemany(
-            "INSERT INTO month_metrics VALUES ('P', ?, ?, ?, 0, '')",
+            "INSERT INTO month_metrics VALUES ('P', 'lazer', ?, ?, ?, 0, '')",
             [("2026-08", "skill_aim", 70.0), ("2026-09", "skill_aim", 40.0), ("2026-09", "skill_reference_stars", 5.0)],
         )
     m = progress.monthly(conn, "P").set_index("month")
@@ -297,7 +352,7 @@ def test_rolling_falls_back_to_day_scores_saved_before_it_existed(tmp_path):
     conn = _two_months(tmp_path)
     with conn:
         conn.executemany(
-            "INSERT INTO month_metrics VALUES ('P', ?, ?, ?, 0, '')",
+            "INSERT INTO month_metrics VALUES ('P', 'lazer', ?, ?, ?, 0, '')",
             [("day:2026-09-05", "skill_aim", 40.0), ("day:2026-09-05", "skill_reference_stars", 5.0)],
         )
     rolling = progress.by_period(conn, "P", "day", tz=UTC, rolling=True).set_index("month")

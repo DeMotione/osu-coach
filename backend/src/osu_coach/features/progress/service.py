@@ -46,16 +46,24 @@ def short_label(skill: str) -> str:
 
 
 # ------------------------------------------------------------------ progress
+def _version(ws: Workspace) -> str | None:
+    """The osu! version whose history is shown: the one played (#189). Until it is chosen, what the analysed plays
+    say; nothing analysed: None, each player's history of the version they saved most plays of."""
+    if ws.chosen_client() is None and not ws.analysed_any:
+        return None
+    return ws.preferred_client()
+
+
 def players(ws: Workspace) -> list[ProgressPlayer]:
     conn = progress.connect(ws.cache_dir)
     try:
-        return [ProgressPlayer(name=n, plays=c) for n, c in progress.players(conn)]
+        return [ProgressPlayer(name=n, plays=c) for n, c in progress.players(conn, _version(ws))]
     finally:
         conn.close()
 
 
 def _player(ws: Workspace, conn, player: str | None) -> str:
-    names = [n for n, _ in progress.players(conn)]
+    names = [n for n, _ in progress.players(conn, _version(ws))]
     if not names:
         raise NotFound(
             "Nothing saved yet. Analyse your replays on the Replays page — choose All there once to fill in "
@@ -101,9 +109,14 @@ def _row(r: dict) -> PeriodRow:
 
 
 def _analysed(ws: Workspace, name: str) -> list[PlaySummary] | None:
-    """The replays the Overview is built from (the last analysis, All / Best replays) of player ``name``;
-    None when nothing of that player is analysed."""
-    chosen = [a for a in scope.select(ws.plays, ws.replay_set()) if (a.meta.player or "") == name]
+    """The replays the Overview is built from (the last analysis, All / Best replays) of player ``name`` on the
+    version whose history is shown; None when nothing of that player is analysed."""
+    client = _version(ws)
+    chosen = [
+        a
+        for a in scope.select(ws.plays, ws.replay_set())
+        if (a.meta.player or "") == name and (client is None or a.meta.client == client)
+    ]
     return chosen or None
 
 
@@ -139,9 +152,10 @@ def by_period(
         if replays == "analysed" and chosen is not None:
             keys = [a.key for a in chosen]
             metrics = _analysed_metrics(ws, name, chosen, period)
-        days = progress.by_period(conn, name, "day", keys=keys, metrics=metrics)
+        client = _version(ws)
+        days = progress.by_period(conn, name, "day", keys=keys, metrics=metrics, client=client)
         first = dt.date.fromisoformat(str(days["month"].iloc[0])) if len(days) else None
-        m = progress.by_period(conn, name, period, since=since, until=until, keys=keys, metrics=metrics)
+        m = progress.by_period(conn, name, period, since=since, until=until, keys=keys, metrics=metrics, client=client)
     finally:
         conn.close()
     rows = [_row(r) for r in m.to_dict("records")] if "maps" in m else []
@@ -167,7 +181,7 @@ def period_plays(
         name = _player(ws, conn, player)
         chosen = _analysed(ws, name) if replays == "analysed" else None
         keys = [a.key for a in chosen] if chosen is not None else None
-        plays = progress.month_plays(conn, name, key, period, keys=keys)
+        plays = progress.month_plays(conn, name, key, period, keys=keys, client=_version(ws))
     finally:
         conn.close()
     out = []
@@ -346,13 +360,14 @@ def _history(ws: Workspace, gl: list[dict], values: dict, engine: str) -> list[G
     if any(saved(g) for g in gl):
         conn = progress.connect(ws.cache_dir)
         try:
-            names = [n for n, _ in progress.players(conn)]
+            client = _version(ws)
+            names = [n for n, _ in progress.players(conn, client)]
             pref = ws.settings().player
             player = pref if pref in names else (names[0] if names else None)
             since = min(dt.date.fromisoformat(g["created"]) for g in gl) - dt.timedelta(days=HISTORY_LEAD_DAYS)
             # the rolling day scores: one day's plays swing too much to follow a goal by
             if player is not None:
-                m = progress.by_period(conn, player, "day", since=since, rolling=True)
+                m = progress.by_period(conn, player, "day", since=since, rolling=True, client=client)
         finally:
             conn.close()
     out = []
