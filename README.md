@@ -45,32 +45,45 @@ NOTE: We recommend using osu! coach to improve your raw skillsets rather than fo
 
 ## Installation
 
-For users:
-Download the [![latest release](https://img.shields.io/github/v/release/DeMotione/osu-coach?style=flat&color=ff66aa&label=Latest%20Release)](https://github.com/DeMotione/osu-coach/releases), open the launcher, follow the initial setup.
+### Windows
 
-For developers: 
+[![Download for Windows](https://img.shields.io/github/v/release/DeMotione/osu-coach?style=for-the-badge&color=ff66aa&label=Download%20for%20Windows&logo=github&logoColor=white)](https://github.com/DeMotione/osu-coach/releases/latest)
 
-Prerequisites
-```
-- Python 3.14 (64-bit, 3.11–3.14 supported)
-- Node.js LTS (22.12 or newer)
-```
+1. Download the file ending in `-setup.exe` from the [latest release](https://github.com/DeMotione/osu-coach/releases/latest).
+2. Run the installer and follow the setup instructions.
+3. Launch **osu-coach** and start analysing your replays.
 
-Step-by-step:
-```
-1. Download and extract the repository, or clone it using Git.
-2. Open the extracted folder.
-3. Double-click run.bat.
-4. Wait for the initial setup to finish (this may take up to 5 minutes).
-```
+> [!TIP]
+> Everything you need is included in the installer. No additional software is required.
 
-On the first launch, **osu-coach** will automatically install all
-required dependencies, build the application and open it in your
-default browser at [localhost:8501](http://localhost:8501).
+<details>
+<summary><strong>🛠️ For developers — Run from source</strong></summary>
 
+### Prerequisites
+
+- [Python 3.14](https://www.python.org/downloads/) (64-bit, 3.11–3.14 supported)
+- [Node.js LTS](https://nodejs.org/) (22.12 or newer)
+
+### Getting started
+
+1. [Download](https://github.com/DeMotione/osu-coach/archive/refs/heads/main.zip) and extract the repository, or clone it using Git.
+2. Open the project folder.
+3. Double-click `run.bat`.
+4. Wait for the initial setup to finish.
+
+On the first launch, **osu-coach** automatically installs all required
+dependencies, builds the application and opens it in your default
+browser at [localhost:8501](http://localhost:8501).
+
+**Note:** The initial setup may take a few minutes. Keep the terminal
+window open while using the application.
+
+</details>
+
+---
 
 <p align="center">
-  <a href="docs/guide.md#installation">Installation help</a> ·
+  <a href="docs/guide.md#install">Installation help</a> ·
   <a href="https://github.com/DeMotione/osu-coach/issues">Report a problem</a> ·
   <a href="docs/technical.md">For developers</a> ·
   <a href="LICENSE">MIT licence</a>
