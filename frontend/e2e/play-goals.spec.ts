@@ -51,6 +51,8 @@ test("a chosen replay gets an FC diagnosis and keeps a deep link to its details"
   try {
     fs.copyFileSync(path.join(resources, "replays", fixture.replay), path.join(folder, fixture.replay));
     fs.copyFileSync(path.join(resources, "maps", `${fixture.md5}.osu`), path.join(folder, "target.osu"));
+    // the replay is a lazer play: only the replays of the osu! version chosen are analysed (#189)
+    await request.patch("/api/settings", { data: { client: "lazer" } });
     const scan = await request.post("/api/library/scan", { data: { mode: "library", folders: [folder], installs: [] } });
     await finished(request, (await scan.json()).id);
     const analysis = await request.post("/api/analysis", { data: { player: "Mot1one", online: false } });

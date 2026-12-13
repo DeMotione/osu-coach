@@ -10,6 +10,9 @@ from osu_coach.domain.maps.skillset import GoalMaps, Recommendation
 from osu_coach.domain.maps.suggestions import Targets, finite_or
 from osu_coach.domain.player.messages import Message
 
+# The osu! versions (``client``), as the pages name them.
+CLIENT_NAMES = {"stable": "osu!stable", "lazer": "osu!lazer"}
+
 # Skill names: short and plain, the words players use. The playlists use the same ones (``suggestions.SKILL_INFO``).
 SKILL_LABELS = {
     "aim": "Jumps",

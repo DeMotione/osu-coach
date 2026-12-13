@@ -21,7 +21,7 @@ from osu_coach.config import Settings, default_cache_dir
 from osu_coach.domain.player import PlaySummary, Profile, profile_for
 from osu_coach.domain.player.engines import engine_name
 from osu_coach.domain.player.setup import Setup
-from osu_coach.domain.replays import scope
+from osu_coach.domain.replays import eligibility, scope
 from osu_coach.infra import clock, snapshot
 from osu_coach.infra.code_fingerprint import fingerprint
 from osu_coach.infra.jobs import BusyGate, JobManager
@@ -73,10 +73,12 @@ class Workspace:
         self._memo: dict[str, Any] = {}
 
     # -------------------------------------------------------------- the session
+    # Once the player has chosen the osu! version they play, the session shows that version only (#189): its replays
+    # in the libraries, its analysed plays (and so the profile and every page built from it), its skipped replays.
     @property
     def library(self) -> Library | None:
-        """The scanned replay library (None before a scan)."""
-        return self._library
+        """The scanned replay library (None before a scan), listing the replays of the version chosen."""
+        return self._following(self._library)
 
     @property
     def scan_args(self) -> ScanArgs | None:
@@ -85,13 +87,23 @@ class Workspace:
 
     @property
     def plays(self) -> list[PlaySummary]:
-        """The analysed plays, summarised."""
-        return self._plays
+        """The analysed plays of the osu! version chosen (every one until a version is chosen), summarised."""
+        client = self.chosen_client()
+        return self._plays if client is None else [a for a in self._plays if a.meta.client == client]
+
+    @property
+    def analysed_any(self) -> bool:
+        """Plays of either osu! version were analysed (or restored) in this session."""
+        return bool(self._plays)
 
     @property
     def errors(self) -> list[tuple[dict, str]]:
-        """The replays that could not be analysed, and why."""
-        return self._errors
+        """The replays of the version chosen that could not be analysed, and why (those whose version isn't known,
+        restored from an older session, too)."""
+        client = self.chosen_client()
+        if client is None:
+            return self._errors
+        return [(r, e) for r, e in self._errors if "is_lazer" not in r or eligibility.client_of(r) == client]
 
     @property
     def player_label(self) -> str:
@@ -142,14 +154,20 @@ class Workspace:
             setup.client = self.preferred_client()
         return setup
 
+    def chosen_client(self) -> str | None:
+        """The osu! version the player chose (Settings, the setup guide): the only one the pages show (#189). None
+        until chosen: every replay is shown."""
+        client = self.settings().client
+        return client if client in ("stable", "lazer") else None
+
     def preferred_client(self) -> str:
-        """The client the player uses: saved setting, else what their replays / installs say."""
-        s = self.settings()
-        if s.client in ("stable", "lazer"):
-            return s.client
-        reps = getattr(self.profile(), "replays", None) or ()
-        if reps:
-            return "lazer" if sum(m.client == "lazer" for m in reps) >= 0.5 * len(reps) else "stable"
+        """The client the player uses: saved setting, else what their analysed plays / installs say."""
+        chosen = self.chosen_client()
+        if chosen is not None:
+            return chosen
+        plays = self._plays  # until a version is chosen, every analysed play
+        if plays:
+            return "lazer" if sum(a.meta.client == "lazer" for a in plays) >= 0.5 * len(plays) else "stable"
         kinds = {i.kind for i in self.installs()}
         return "lazer" if kinds == {"lazer"} else "stable"
 
@@ -161,19 +179,31 @@ class Workspace:
             self._installs = detect.find_installs(extra=[Path(p) for p in extra])
         return self._installs
 
+    def client_installs(self) -> list[detect.Install]:
+        """The installs of the osu! version the player plays (#189), whose replays a scan reads: all of them when
+        none of that version is on this computer (as the setup guide shows them)."""
+        installs = self.installs()
+        client = self.preferred_client()
+        mine = [i for i in installs if i.kind == client]
+        return mine or installs
+
     def pool(self):
         return load_pool(cache_dir=self.cache_dir)  # cached by infra.map_pool (per file, its time and the code)
 
     # -------------------------------------------------------------- single replays (Detailed map analysis, Play goals)
     def replay_library(self) -> Library | None:
-        """The scanned library, else a quick scan of the newest replays on this computer (kept for later)."""
+        """The scanned library, else a quick scan of the newest replays of the osu! version played on this computer
+        (kept for later, until another version is chosen)."""
         if self._library is not None:
-            return self._library
+            return self.library
+        client = self.chosen_client()
+        if self._check_library is not None and self._check_library.client != client:
+            self._check_library = None  # read for the other version: its installs aren't this one's
         if self._check_library is None:
-            installs = self.installs()
+            installs = self.client_installs()
             if not installs:
                 return None
-            lib = Library(self.cache_dir)
+            lib = Library(self.cache_dir, client=client)
             for inst in installs:
                 lib.add_install(inst, latest=CHECK_LATEST)
             self._check_library = lib
@@ -181,14 +211,21 @@ class Workspace:
 
     def libraries(self) -> list[Library]:
         """The libraries a replay can be found in: the scanned one and the one for single replays."""
-        return [lib for lib in (self._library, self._check_library) if lib is not None]
+        return [self._following(lib) for lib in (self._library, self._check_library) if lib is not None]
+
+    def _following(self, lib: Library | None) -> Library | None:
+        """``lib`` listing the replays of the osu! version chosen now (it may have changed since it was read)."""
+        if lib is not None:
+            lib.client = self.chosen_client()
+        return lib
 
     def open_replay(self, path: Path) -> tuple[Library, dict | None]:
         """The library to read the replay at ``path`` with (:meth:`replay_library`, else a new one for single
-        replays) and the replay's header there, added if it wasn't yet; None: not an osu! replay."""
+        replays) and the replay's header there, added if it wasn't yet; None: not an osu! replay. A replay opened by
+        itself is read whatever osu! version saved it."""
         lib = self.replay_library()
         if lib is None:
-            lib = self._check_library = Library(self.cache_dir)
+            lib = self._check_library = Library(self.cache_dir, client=self.chosen_client())
         ref = next((r for r in lib.replays if same_file(r["path"], path)), None)
         if ref is None:
             lib.add_files([path])
@@ -211,10 +248,12 @@ class Workspace:
     # -------------------------------------------------------------- the snapshot of the pages (#97)
     def page_selection(self, keys: list[str] | None = None, player_label: str | None = None) -> dict[str, Any]:
         """What the Analysis pages depend on besides the code: the analysed plays (``keys``, else the current
-        ones), their player, All / Best replays, the level set by hand, the rating engine and the setup."""
+        ones), their player, the osu! version chosen, All / Best replays, the level set by hand, the rating engine and
+        the setup."""
         s = self.settings()
         return {
             "keys": list(keys) if keys is not None else [a.key for a in self._plays],
+            "client": self.chosen_client(),
             "player_label": player_label if player_label is not None else self._player_label,
             "replay_set": self.replay_set(),
             "level_override": s.level_override,

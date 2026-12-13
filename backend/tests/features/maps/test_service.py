@@ -11,7 +11,8 @@ from osu_coach.infra.settings import UserSettings
 
 
 def _ws(replays, player="Me"):
-    return SimpleNamespace(settings=lambda: UserSettings({"player": player}), library=SimpleNamespace(replays=replays))
+    library = SimpleNamespace(replays=replays, of_version=lambda: replays)  # every replay of the version played
+    return SimpleNamespace(settings=lambda: UserSettings({"player": player}), library=library)
 
 
 def test_completed_maps_include_every_scanned_replay_of_the_player():
@@ -60,7 +61,7 @@ def test_completed_maps_are_the_pool_maps_finished_last_first():
         pool=lambda: pool,
         profile=lambda: profile,
         settings=lambda: UserSettings({"player": "Me"}),
-        library=SimpleNamespace(replays=replays),
+        library=SimpleNamespace(replays=replays, of_version=lambda: replays),
     )
     maps = completed(ws)
     assert [(m.md5, m.played_at) for m in maps] == [

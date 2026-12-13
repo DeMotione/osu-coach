@@ -78,6 +78,8 @@ def app_settings(ws: Workspace) -> AppSettings:
         "auto_analyse": s.auto_analyse,
         "skipped_installs": s.skipped_installs,
         "download_maps": s.download_maps,
+        "client": ws.preferred_client(),
+        "client_chosen": s.client in ("stable", "lazer"),
     }
     out = {}
     for k, v in raw.items():
