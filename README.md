@@ -47,21 +47,22 @@ NOTE: We recommend using osu! coach to improve your raw skillsets rather than fo
 
 Prerequisites
 
-- [Python 3.14](https://www.python.org/downloads/) (64-bit, 3.11–3.14 supported)
-- [Node.js LTS](https://nodejs.org/) (22.12 or newer)
+```
+- Python 3.14 (64-bit, 3.11–3.14 supported)
+- Node.js LTS (22.12 or newer)
+```
 
-### Getting started
-
-1. [Download](https://github.com/DeMotione/osu-coach/archive/refs/heads/main.zip)
-   and extract the repository, or clone it using Git.
+```
+1. Download and extract the repository, or clone it using Git.
 2. Open the extracted folder.
-3. Double-click `run.bat`.
-4. Wait for the initial setup to finish. (it might take up to 5 minutes)
+3. Double-click run.bat.
+4. Wait for the initial setup to finish (this may take up to 5 minutes).
+```
 
 On the first launch, **osu-coach** will automatically install all
 required dependencies, build the application and open it in your
 default browser at [localhost:8501](http://localhost:8501).
----
+
 
 <p align="center">
   <a href="docs/guide.md#installation">Installation help</a> ·
