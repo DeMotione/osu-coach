@@ -11,18 +11,18 @@
 
 <p align="center">
   <strong><a href="https://github.com/DeMotione/osu-coach/releases/latest">Download for Windows or Linux</a></strong>
-  · <a href="docs/guide.md/install">Installation help</a>
+  · <a href="#installation">Installation help</a>
   · <a href="docs/guide.md">Player guide</a>
 </p>
 
 <p align="center">
-  <img src="docs/skill-profile-2.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
+  <img src="docs/skill-profile.png" width="740" alt="Example skill profile. Tapping speed scores 41 out of 100, below the reference of 50. Accuracy scores 77. Two skills lack enough data.">
 </p>
 
 In this sample profile, **Accuracy** has a Comfort Score of **42/100**. Maps at this level typically ask for 50, so try a accuracy playlist first to get to 50 points and then either focus on your strongest skillset or the next weakest one on the same star rate.
 
 <p align="center">
-  <img src="docs/panorama-osu.png" width="1106" alt="Web design preview">
+  <img src="docs/osu-coach_preview.png" width="1106" alt="Web design preview">
 </p>
 
 ## Player progress
@@ -43,7 +43,28 @@ If you’ve hit a wall, don’t know what to work on, and **“just play more”
 
 NOTE: We recommend using osu! coach to improve your raw skillsets rather than focusing solely on farming pp!! 
 
+## Installation
+
+Prerequisites
+
+- [Python 3.14](https://www.python.org/downloads/) (64-bit, 3.11–3.14 supported)
+- [Node.js LTS](https://nodejs.org/) (22.12 or newer)
+
+### Getting started
+
+1. [Download](https://github.com/DeMotione/osu-coach/archive/refs/heads/main.zip)
+   and extract the repository, or clone it using Git.
+2. Open the extracted folder.
+3. Double-click `run.bat`.
+4. Wait for the initial setup to finish. (it might take up to 5 minutes)
+
+On the first launch, **osu-coach** will automatically install all
+required dependencies, build the application and open it in your
+default browser at [localhost:8501](http://localhost:8501).
+---
+
 <p align="center">
+  <a href="docs/guide.md#installation">Installation help</a> ·
   <a href="https://github.com/DeMotione/osu-coach/issues">Report a problem</a> ·
   <a href="docs/technical.md">For developers</a> ·
   <a href="LICENSE">MIT licence</a>
