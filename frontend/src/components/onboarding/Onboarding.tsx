@@ -7,13 +7,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { usePatchSettings, useSaveSetup, useSetup } from "../../api/queries";
-import { IconArrowLeft, IconArrowRight, IconCheck } from "../icons";
 import { setupToSave, type Setup, type SetupPatch } from "../SetupForm";
 import { ClientStep } from "./ClientStep";
 import { DoneStep } from "./DoneStep";
 import { GuideStep } from "./GuideStep";
 import { PlaystyleStep } from "./PlaystyleStep";
 import { ReplaysStep, useReplayRun, type ReplayRun } from "./ReplaysStep";
+import { BrandMark, Button, IconArrowLeft, IconArrowRight, IconCheck, Skeleton } from "../../shared";
 
 const STEPS = [
   { key: "client", label: "osu! version" },
@@ -85,9 +85,9 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
   const saveFoot = (back: StepKey | null, next: StepKey) => (
     <>
       {back && (
-        <button type="button" className="btn btn--ghost" onClick={() => go(back)}>
+        <Button variant="ghost" onClick={() => go(back)}>
           <IconArrowLeft /> Back
-        </button>
+        </Button>
       )}
       {save.isError && (
         <span className="onboarding__error" role="alert">
@@ -95,19 +95,18 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
         </span>
       )}
       <span className="grow" />
-      <button
-        type="button"
-        className="btn btn--primary"
+      <Button
+        variant="primary"
         disabled={!setup || save.isPending}
         onClick={() => setup && save.mutate(setupToSave(setup), { onSuccess: () => go(next) })}
       >
         {save.isPending ? "Saving…" : "Continue"} <IconArrowRight />
-      </button>
+      </Button>
     </>
   );
 
   let content;
-  if (!setup) content = <div className="onboarding__step onboarding__content"><div className="skeleton" style={{ height: 260 }} /></div>;
+  if (!setup) content = <div className="onboarding__step onboarding__content"><Skeleton height={260} /></div>;
   else if (state.step === "client") content = <ClientStep setup={setup} onChange={change} foot={saveFoot(null, "playstyle")} />;
   else if (state.step === "playstyle") content = <PlaystyleStep setup={setup} onChange={change} foot={saveFoot("client", "replays")} />;
   else if (state.step === "replays")
@@ -127,20 +126,16 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
         }}
       >
         <header className="onboarding__head">
-          <svg className="brand__mark" viewBox="0 0 256 256" aria-hidden="true">
-            <circle cx="128" cy="128" r="120" className="brand__disc" />
-            <circle cx="128" cy="128" r="85" className="brand__ring" />
-            <circle cx="128" cy="128" r="36" className="brand__dot" />
-          </svg>
+          <BrandMark />
           <div className="onboarding__heading">
             <strong>{first ? "Welcome to osu! coach" : "Setup guide"}</strong>
             <span>
               {first ? "First-time setup" : "Go through the setup again"} · step {index + 1} of {STEPS.length}
             </span>
           </div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => (first ? finish() : onClose())}>
+          <Button variant="ghost" size="sm" onClick={() => (first ? finish() : onClose())}>
             {first ? "Skip setup" : "Close"}
-          </button>
+          </Button>
         </header>
         <ol className="stepper">
           {STEPS.map((s, i) => {

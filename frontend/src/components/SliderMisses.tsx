@@ -12,9 +12,7 @@ import {
 } from "../lib/sliderMisses";
 import { share, times } from "../lib/verdict";
 import { ChartNote } from "./ChartNote";
-import { EmptyState } from "./states";
-import { Card } from "./ui";
-import { Verdict } from "./Verdict";
+import { Card, EmptyState, Toggle, Verdict } from "../shared";
 
 const HINT =
   "Every slider you played, by how long it is and how fast its ball moves, in circle widths. Missed = the head missed, or hit and broken later. " +
@@ -66,17 +64,16 @@ function Body({ m }: { m: Schemas["SliderMisses"] }) {
           Ball speed (circle widths per second) · misses
         </span>
         <div className="speed-buttons" role="group" aria-labelledby="slider-speed-label">
-          <button type="button" className="speed-button" aria-pressed={!picked.length} onClick={() => setPicked([])}
+          <Toggle className="speed-button" pressed={!picked.length} onClick={() => setPicked([])}
             title={`All speeds: ${int(missed(all))} of ${int(all.n)} sliders missed`}>
             All
             <span className="speed-button__misses">{int(missed(all))}</span>
-          </button>
+          </Toggle>
           {speeds.map((s) => (
-            <button
+            <Toggle
               key={s.step}
-              type="button"
               className={`speed-button speed-button--${s.standing}`}
-              aria-pressed={picked.includes(s.step)}
+              pressed={picked.includes(s.step)}
               aria-label={`Speed ${s.label}: ${missed(s)} of ${s.n} sliders missed`}
               title={s.n ? `Speed ${s.label}: ${int(missed(s))} of ${int(s.n)} sliders missed (${share(s.rate)})` : `No sliders at speed ${s.label}`}
               disabled={!s.n}
@@ -84,7 +81,7 @@ function Body({ m }: { m: Schemas["SliderMisses"] }) {
             >
               {s.label}
               <span className="speed-button__misses">{s.n ? int(missed(s)) : "–"}</span>
-            </button>
+            </Toggle>
           ))}
         </div>
       </div>

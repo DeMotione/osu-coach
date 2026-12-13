@@ -1,4 +1,5 @@
-/** Chart colours (the same in light and dark: they read on both). The osu! accents: pink, blue, purple, yellow, lime. */
+/** Chart colours (the same in light and dark: they read on both). The osu! accents: pink, blue, purple, yellow, lime.
+ * They are the `--chart-*` tokens of `styles/tokens.css` too (held equal by palette.test.ts), for the CSS of chart keys. */
 export const C = {
   accent: "#ff66aa",
   good: "#88da20",
@@ -74,6 +75,11 @@ export function faded(hex: string, a: number, bg: string): string {
   const ch = (h: string, i: number) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
   const mix = [0, 1, 2].map((i) => Math.round(ch(hex, i) * a + ch(bg, i) * (1 - a)));
   return `rgb(${mix.join(",")})`;
+}
+
+/** The neutral a grey mark is {@link faded} from: black on light, white on dark. */
+export function neutral(t: ChartTheme): string {
+  return t.dark ? "#ffffff" : "#000000";
 }
 
 /** A ``#rrggbb`` colour at opacity ``a`` (0–1) as ``rgba()``. */

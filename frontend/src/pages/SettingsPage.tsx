@@ -4,9 +4,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../api/client";
 import { useJob, useJobs } from "../api/jobs";
 import { useInstalls, useMeta, usePatchSettings, useSettings, useSwitchClient } from "../api/queries";
-import { IconCheck } from "../components/icons";
-import { QueryView } from "../components/states";
-import { Alert, Card, Field, Page, Row, Segmented, Switch } from "../components/ui";
+import { Alert, ApplyStatus, Card, Checkbox, Field, Page, QueryView, Row, Segmented, Switch } from "../shared";
 
 type Settings = Schemas["AppSettings"];
 type Engine = Settings["rating_engine"];
@@ -68,7 +66,7 @@ export function VersionCard({ settings }: { settings: Settings }) {
   const analysedNone = done?.result !== null && done?.result !== undefined && !done.result.profile_ready;
   return (
     <Card title="osu! version" hint="The osu! you play. The setup guide asked for it first; change it here any time.">
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="stack">
         <Field label="I play">
           <Segmented
             label="osu! version"
@@ -96,16 +94,10 @@ export function VersionCard({ settings }: { settings: Settings }) {
           </p>
         )}
         {running && (
-          <p className="apply-status" role="status">
-            <span className="spinner" aria-hidden="true" />
-            {job.message || `Switching to ${name}…`}
-          </p>
+          <ApplyStatus state="pending">{job.message || `Switching to ${name}…`}</ApplyStatus>
         )}
         {done && !analysedNone && (
-          <p className="apply-status apply-status--good" role="status">
-            <IconCheck />
-            Applied: every page now shows your {name} plays.
-          </p>
+          <ApplyStatus state="good">Applied: every page now shows your {name} plays.</ApplyStatus>
         )}
         {done?.result?.warnings.map((w) => (
           <Alert key={w} tone={analysedNone ? "warn" : "info"}>
@@ -134,7 +126,7 @@ function EngineCard({ settings }: { settings: Settings }) {
   };
   return (
     <Card title="Skill measurement" hint="How your skills are measured. Every page that shows skills follows this choice.">
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="stack">
         <Field label="Measure skills with">
           <Segmented
             label="Skill measurement"
@@ -150,16 +142,10 @@ function EngineCard({ settings }: { settings: Settings }) {
           </p>
         )}
         {switching.running && (
-          <p className="apply-status" role="status">
-            <span className="spinner" aria-hidden="true" />
-            Recalculating your skills…
-          </p>
+          <ApplyStatus state="pending">Recalculating your skills…</ApplyStatus>
         )}
         {asked !== null && job?.status === "succeeded" && job.result?.engine === chosen && (
-          <p className="apply-status apply-status--good" role="status">
-            <IconCheck />
-            Applied: every page now uses this engine.
-          </p>
+          <ApplyStatus state="good">Applied: every page now uses this engine.</ApplyStatus>
         )}
         {job?.status === "failed" && <Alert tone="bad">{job.error ?? "The skills couldn't be recalculated."}</Alert>}
         {switching.error && <Alert tone="bad">{switching.error.message}</Alert>}
@@ -182,21 +168,21 @@ function InstallsCard({ settings }: { settings: Settings }) {
       {installs.isPending ? (
         <p className="muted small">Looking for osu! on this computer…</p>
       ) : found.length > 0 ? (
-        <div className="stack" style={{ gap: 8 }}>
+        <div className="stack stack--2">
           {found.map((inst) => (
-            <label key={inst.root} className="check">
-              <input
-                type="checkbox"
-                checked={!skipped.has(inst.root)}
-                onChange={(e) => {
-                  const next = new Set(skipped);
-                  if (e.target.checked) next.delete(inst.root);
-                  else next.add(inst.root);
-                  patch.mutate({ skipped_installs: [...next] });
-                }}
-              />
-              <span className="check__text">{inst.label}</span>
-            </label>
+            <Checkbox
+              key={inst.root}
+              boxed
+              checked={!skipped.has(inst.root)}
+              onChange={(on) => {
+                const next = new Set(skipped);
+                if (on) next.delete(inst.root);
+                else next.add(inst.root);
+                patch.mutate({ skipped_installs: [...next] });
+              }}
+            >
+              {inst.label}
+            </Checkbox>
           ))}
         </div>
       ) : (

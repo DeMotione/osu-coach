@@ -1,9 +1,9 @@
 import { useAnalysisStatus } from "../../api/queries";
 import { int } from "../../lib/format";
-import { IconArrowLeft, IconArrowRight, IconCheck, IconCompass } from "../icons";
 import type { Setup } from "../SetupForm";
 import type { ReplayRunState } from "./ReplaysStep";
 import { Step } from "./parts";
+import { Button, IconArrowLeft, IconArrowRight, IconCheck, IconCompass } from "../../shared";
 
 const KEYS: Record<Setup["keyboard"], string> = { standard: "Keyboard", rapid_trigger: "Rapid trigger keyboard", sayo: "SayoDevice" };
 
@@ -33,13 +33,13 @@ export function DoneStep({ setup, r, onBack, onFinish }: { setup: Setup; r: Repl
       sub="The first setup is finished — osu! coach is ready to use."
       foot={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onBack}>
+          <Button variant="ghost" onClick={onBack}>
             <IconArrowLeft /> Back
-          </button>
+          </Button>
           <span className="grow" />
-          <button type="button" className="btn btn--primary" onClick={() => onFinish(analysed ? "/overview" : "/replays")}>
+          <Button variant="primary" onClick={() => onFinish(analysed ? "/overview" : "/replays")}>
             Start using osu! coach <IconArrowRight />
-          </button>
+          </Button>
         </>
       }
     >

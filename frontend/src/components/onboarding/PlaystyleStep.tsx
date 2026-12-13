@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
-import { IconBolt, IconKeypad, IconKeys, IconMouse, IconPen } from "../icons";
 import { SetupDetails, type Setup, type SetupPatch } from "../SetupForm";
-import { Section } from "../ui";
 import { ChoiceCards, Step } from "./parts";
+import { IconBolt, IconKeypad, IconKeys, IconMouse, IconPen, Section } from "../../shared";
 
 /** Step 2: aim device and keys, then their settings — the same form as on Setup Tips, where they show afterwards. */
 export function PlaystyleStep({ setup, onChange, foot }: { setup: Setup; onChange: (patch: SetupPatch) => void; foot: ReactNode }) {

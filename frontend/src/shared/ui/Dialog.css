@@ -1,0 +1,65 @@
+/* shared/ui/Dialog.css: the styles of Dialog.tsx (#165) */
+
+/* the dialog's frame (.dialog), at the calendar's own width */
+.dialog.calendar {
+  --band: color-mix(in srgb, var(--accent) 24%, transparent);
+  width: min(100% - 32px, 360px);
+  max-height: min(100% - 32px, 640px);
+  overflow-y: auto;
+}
+
+/* dialogs (Dialog; Cover; the calendar): one frame. A Dialog's body scrolls, its head and foot stay */
+.dialog {
+  width: min(100% - 32px, 620px);
+  max-height: min(100% - 32px, 720px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--grain), var(--sheen), var(--pane-dense);
+  backdrop-filter: var(--blur-glass);
+  color: var(--text);
+  box-shadow: var(--glass-edge), var(--elev-4);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
+}
+
+.dialog__head,
+.dialog__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+}
+
+.dialog__foot {
+  justify-content: flex-end;
+}
+
+.dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-height: 0;
+  padding: 0 var(--s-5);
+  overflow-y: auto;
+}
+
+/* ------------------------------------------------------------------ the cover over long work (Cover: analysis, playlist) */
+.dialog--cover {
+  width: min(100% - 32px, 520px);
+  max-height: calc(100% - 32px);
+  overflow: auto;
+}
+
+.dialog--cover::backdrop {
+  backdrop-filter: blur(10px);
+}

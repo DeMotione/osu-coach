@@ -5,7 +5,7 @@
 .onboarding {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-guide);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
@@ -22,7 +22,7 @@
   inset: 0;
   background: var(--overlay);
   backdrop-filter: blur(6px);
-  animation: onboarding-in 0.2s ease-out;
+  animation: onboarding-in var(--dur) ease-out;
 }
 
 /* the desktop app's title bar stays above it, usable */
@@ -37,6 +37,7 @@
 }
 
 .onboarding__dialog {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: min(100%, 780px);
@@ -46,7 +47,7 @@
   backdrop-filter: var(--blur-glass);
   border-radius: var(--radius);
   box-shadow: var(--glass-edge), var(--elev-4);
-  animation: onboarding-rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+  animation: onboarding-rise var(--dur-slow) cubic-bezier(0.2, 0.9, 0.3, 1.05);
 }
 
 @keyframes onboarding-rise {
@@ -102,7 +103,7 @@
 .stepper__btn {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-1-5);
   width: 100%;
   padding: 0;
   border: 0;
@@ -122,9 +123,9 @@ button.stepper__btn:hover .stepper__label {
 
 .stepper__bar {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
-  transition: background 0.25s;
+  transition: background var(--dur);
 }
 
 .stepper__item.done .stepper__bar,
@@ -139,7 +140,7 @@ button.stepper__btn:hover .stepper__label {
 .stepper__label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-1);
   overflow: hidden;
   font-size: var(--t-xs);
   font-weight: 560;
@@ -171,7 +172,7 @@ button.stepper__btn:hover .stepper__label {
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  animation: onboarding-step 0.24s ease-out;
+  animation: onboarding-step var(--dur) ease-out;
 }
 
 /* rises into place: a sideways slide would make the dialog scroll sideways while it runs */
@@ -289,11 +290,6 @@ code.path {
   overflow-wrap: anywhere;
 }
 
-.btn--lg {
-  height: 44px;
-  font-size: var(--t-md);
-}
-
 /* ------------------------------------------------------------------ choice cards */
 .choices {
   display: grid;
@@ -310,16 +306,16 @@ code.path {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 6px;
+  gap: var(--s-1-5);
   padding: var(--s-4);
   border-radius: var(--radius-btn);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--border);
   cursor: pointer;
   transition:
-    background 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
+    background var(--dur-fast),
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast);
 }
 
 .choice:hover {
@@ -343,13 +339,13 @@ code.path {
   place-items: center;
   width: 38px;
   height: 38px;
-  margin-bottom: 4px;
+  margin-bottom: var(--s-1);
   border-radius: 50%;
   background: var(--surface-3);
   color: var(--text-2);
   transition:
-    background 0.15s,
-    color 0.15s;
+    background var(--dur-fast),
+    color var(--dur-fast);
 }
 
 .choice.checked .choice__icon {
@@ -382,8 +378,8 @@ code.path {
   opacity: 0;
   transform: scale(0.6);
   transition:
-    opacity 0.15s,
-    transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+    opacity var(--dur-fast),
+    transform var(--dur) cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
 .choice.checked .choice__check {
@@ -406,7 +402,7 @@ code.path {
 .working__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--s-0-5);
 }
 
 .working__title {
@@ -439,7 +435,7 @@ code.path {
 .stages li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-1-5);
 }
 
 .stages li.done {
@@ -483,7 +479,7 @@ code.path {
   height: 56px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #fff;
+  color: var(--n-0);
   box-shadow: 0 0 0 6px var(--accent-soft);
   animation: done-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
@@ -555,12 +551,12 @@ code.path {
   place-items: center;
   background: radial-gradient(circle at 35% 30%, var(--p-300), var(--accent) 55%, var(--p-700));
   box-shadow:
-    inset 0 0 0 3px #fff,
-    0 4px 14px hsl(333 90% 50% / 0.35);
-  color: #fff;
+    inset 0 0 0 3px var(--n-0),
+    0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--n-0);
   font-weight: 750;
   font-size: var(--t-lg);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--n-950) 35%, transparent);
   animation: hc-body 2.4s ease-out infinite both;
 }
 
@@ -654,10 +650,10 @@ code.path {
   top: 0;
   width: 16px;
   height: 16px;
-  margin: -8px 0 0 -8px;
+  margin: calc(-1 * var(--s-2)) 0 0 calc(-1 * var(--s-2));
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 30%, hsl(48 100% 70%) 60%, transparent 72%);
-  box-shadow: 0 0 12px hsl(48 100% 65% / 0.8);
+  background: radial-gradient(circle, var(--n-0) 30%, var(--gold) 60%, transparent 72%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 80%, transparent);
   animation: hc-cursor 2.4s cubic-bezier(0.55, 0, 0.35, 1) infinite;
 }
 
@@ -706,7 +702,7 @@ code.path {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-1-5);
   padding: var(--s-4);
   border: 0;
   border-radius: var(--radius-btn);
@@ -717,8 +713,8 @@ code.path {
   text-align: left;
   cursor: pointer;
   transition:
-    box-shadow 0.15s,
-    transform 0.15s;
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast);
 }
 
 .tour-group:hover {
@@ -729,8 +725,8 @@ code.path {
 .tour-group__icons {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 4px;
+  gap: var(--s-1-5);
+  margin-bottom: var(--s-1);
   color: var(--accent);
 }
 
@@ -761,12 +757,12 @@ code.path {
 .tour__item {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr);
-  gap: 2px var(--s-3);
+  gap: var(--s-0-5) var(--s-3);
   align-items: center;
   padding: var(--s-3) var(--s-4);
   border-radius: var(--radius-btn);
   background: var(--surface-2);
-  animation: onboarding-step 0.3s ease-out both;
+  animation: onboarding-step var(--dur-slow) ease-out both;
 }
 
 .tour__item:nth-child(2) {
@@ -814,18 +810,18 @@ code.path {
 .tour-dots {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-1-5);
   margin-left: var(--s-2);
 }
 
 .tour-dots span {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-3);
   transition:
-    width 0.2s,
-    background 0.2s;
+    width var(--dur),
+    background var(--dur);
 }
 
 .tour-dots span.on {
@@ -880,6 +876,6 @@ code.path {
 
   .choice__check {
     top: 50%;
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--s-2-5));
   }
 }

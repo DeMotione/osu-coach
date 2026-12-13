@@ -1,0 +1,31 @@
+/* components/ModsIcons.css: the styles of ModsIcons.tsx (#165) */
+
+.map-mods { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; vertical-align: middle; }
+
+/* the icons are drawn 5:4: the height follows the width, so a narrow table can shrink them without squashing */
+.map-mods img { display: block; width: 25px; height: auto; aspect-ratio: 5 / 4; flex: none; }
+
+/* a DT rate other than 1.50×: a tab on the DT icon's right */
+.map-mods__badge { display: inline-flex; align-items: center; flex: none; }
+
+.map-mods__badge img { position: relative; z-index: var(--z-raised); }
+
+.map-mods__badge-rate {
+  display: flex;
+  align-items: center;
+  height: 15px;
+  margin-left: calc(-1 * var(--s-1-5));
+  padding: 0 5px 0 var(--s-2);
+  border: 1px solid var(--mod-dt-edge);
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--mod-dt-fill);
+  color: var(--mod-dt-text);
+  font-size: var(--t-3xs);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-mods__rate-only { color: var(--mod-dt-text); font-variant-numeric: tabular-nums; }

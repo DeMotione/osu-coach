@@ -129,3 +129,13 @@ def test_a_low_consistency_leaves_no_map_out():
     assert [g.eligible for g in a.goals.values()] == [g.eligible for g in b.goals.values()]
     assert all(g.eligible > 0 for g in b.goals.values())
     assert not any("Consistency" in reason for g in b.goals.values() for reason in g.excluded)
+
+
+def test_one_goal_asked_for_is_the_same_as_with_every_goal():
+    # Skill Development shows only Comfort: worked out alone, it is the one worked out with Warm-up and Push
+    rows = load_pool().to_dict("records")
+    abilities = dict.fromkeys(SKILLS, 50.0) | {"aim": 35.0}
+    every = recommend(rows, 6.0, abilities, "aim", rated_skills("aim", abilities))
+    comfort = recommend(rows, 6.0, abilities, "aim", rated_skills("aim", abilities), goals=("Comfort",))
+    assert list(comfort.goals) == ["Comfort"]
+    assert comfort.goals["Comfort"] == every.goals["Comfort"] and comfort.goals["Comfort"].maps

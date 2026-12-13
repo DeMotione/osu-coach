@@ -1,0 +1,71 @@
+/** Page structure: a page, its cards, the rows and tiles they stand in, a card's sections. */
+import { Children, type CSSProperties, type ReactNode } from "react";
+
+import { Hint } from "./Hint";
+
+// ------------------------------------------------------------------ page structure
+/** A page. Its title is a heading for screen readers only: the sidebar and the toolbar show which page this is. */
+export function Page({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="page">
+      <h1 className="visually-hidden">{title}</h1>
+      {children}
+    </div>
+  );
+}
+
+interface CardProps {
+  title?: ReactNode;
+  /** What the card shows and how it is calculated: a "?" next to the title that shows it on hover / focus. */
+  hint?: ReactNode;
+  actions?: ReactNode;
+  foot?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function Card({ title, hint, actions, foot, children, className, style }: CardProps) {
+  return (
+    <section className={className ? `card ${className}` : "card"} style={style}>
+      {(title || actions) && (
+        <div className="card__head">
+          <div>
+            {title && (
+              <h2 className="card__title">
+                {title}
+                {hint && <Hint text={hint} />}
+              </h2>
+            )}
+          </div>
+          {actions && <div className="card__actions">{actions}</div>}
+        </div>
+      )}
+      <div className="card__body">{children}</div>
+      {foot && <div className="card__foot">{foot}</div>}
+    </section>
+  );
+}
+
+/** Two equal cards side by side (one column on narrow screens). Exactly two children, so no half row. */
+export function Row({ children }: { children: [ReactNode, ReactNode] }) {
+  return <div className="row">{children}</div>;
+}
+
+export type TileCount = 1 | 2 | 3 | 4 | 6 | 8;
+
+/** Equal tiles; the count is one whose columns divide evenly at every width. */
+export function Tiles({ n, children }: { n: TileCount; children: ReactNode }) {
+  const count = Children.toArray(children).length;
+  if (import.meta.env.DEV && count !== n) console.warn(`<Tiles n={${n}}> got ${count} tiles`);
+  return <div className={`tiles tiles--${n}`}>{children}</div>;
+}
+
+export function Section({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="section">
+      {title && <h3 className="section__title">{title}</h3>}
+      {children}
+    </div>
+  );
+}

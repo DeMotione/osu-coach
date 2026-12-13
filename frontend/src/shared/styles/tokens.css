@@ -1,7 +1,7 @@
 /* Design tokens: Fluent-style neutrals and layers, with Apple-style glass on the chrome. Content cards are quiet
  * layers (Mica-like, no outlines in dark); only what floats above content (bars, dialogs, notices, tooltips) is glass.
  * One pink accent; every scale is defined once. Dark is the default; every theme-dependent token is a
- * `light-dark(light, dark)` pair. `src/charts/palette.ts` mirrors these values (canvas cannot read CSS variables). */
+ * `light-dark(light, dark)` pair. The charts' colours are `--chart-*`, held equal to `src/charts/palette.ts` (canvas cannot read CSS variables). */
 :root {
   --hue: 333; /* osu! pink */
 
@@ -11,6 +11,8 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   /* type scale (px, never em, so nested text stays on the scale) */
+  --t-3xs: 10px; /* inside tiny marks: a mod badge's speed, the play calendar's months */
+  --t-2xs: 11px; /* the sidebar's group labels, a heat map's numbers */
   --t-xs: 12px;
   --t-sm: 13px;
   --t-base: 14px;
@@ -29,6 +31,12 @@
   --s-6: 32px;
   --s-7: 48px;
   --s-8: 64px;
+  /* half steps (Fluent's nudges): only inside small controls and between lines set close, never between blocks */
+  --s-0-5: 2px;
+  --s-1-5: 6px;
+  --s-2-5: 10px;
+  --s-3-5: 14px;
+  /* a 1-3px optical nudge inside a control (a checkbox or an icon lined up with its text, a hairline) stays in px */
 
   /* page rhythm: one gap between blocks, one padding inside cards */
   --gap: var(--s-5);
@@ -41,6 +49,7 @@
   --radius-sm: 4px;
   --radius-btn: 6px;
   --radius: 10px;
+  --radius-pill: 999px; /* pills, switches and the rounded ends of bars */
 
   /* shell sizes */
   --sidebar-w: 248px;
@@ -50,7 +59,25 @@
   --content-max: 1240px;
   --control-h: 36px;
 
+  /* ---- layers (z-index), lowest first */
+  --z-raised: 1; /* above its siblings: a sticky table head, a slider's thumb, a badge's icon */
+  --z-popover: 3; /* a calculation opened over the rows of a table */
+  --z-bars: 30; /* the toolbar and the status bar */
+  --z-scrim: 35; /* the dimmed page under the small window's sidebar */
+  --z-sidebar: 40;
+  --z-notice: 45; /* "a new play was analysed" */
+  --z-titlebar: 50; /* the desktop app's toolbar: its title bar, over the sidebar */
+  --z-guide: 60; /* the setup guide */
+
+  /* ---- motion: how long a change of state takes (looping art and spinners keep their own pace) */
+  --dur-press: 0.06s; /* a button pressed */
+  --dur-fast: 0.12s; /* hover and focus feedback */
+  --dur: 0.2s; /* something appearing, a small move */
+  --dur-slow: 0.3s; /* a bar filling, a panel sliding */
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
+
   /* ---- neutral scale, light to dark: no tint */
+  --n-0: hsl(0 0% 100%); /* white: marks on the accent and on art */
   --n-50: hsl(0 0% 98.4%);
   --n-100: hsl(0 0% 95.3%);
   --n-200: hsl(0 0% 91.5%);
@@ -108,6 +135,8 @@
   --on-accent: light-dark(#fff, hsl(336 70% 12%));
   --accent-2: light-dark(hsl(255 55% 50%), hsl(255 100% 80%)); /* violet: the second end of gradients */
   --accent-3: light-dark(hsl(200 85% 36%), hsl(200 100% 70%)); /* osu! 300 blue */
+  --accent-ring: light-dark(hsl(335 76% 47% / 0.12), hsl(332 100% 72% / 0.1)); /* a field's hover ring, a focused option */
+  --gold: #ffd966; /* milestones: 9★ and up in the star picker, the guide's cursor */
 
   --good: light-dark(#3a7400, #9be34f);
   --good-soft: light-dark(rgb(63 125 0 / 0.11), rgb(155 227 79 / 0.14));
@@ -117,6 +146,29 @@
   --warn-soft: light-dark(rgb(154 97 0 / 0.1), rgb(255 204 34 / 0.14));
   --info: light-dark(#1a6fa0, #66ccff);
   --info-soft: light-dark(rgb(29 120 173 / 0.09), rgb(102 204 255 / 0.14));
+
+  /* osu! mods' colours, as the game paints them: DT's custom-speed badge */
+  --mod-dt-edge: #6e2226;
+  --mod-dt-fill: #3d1214;
+  --mod-dt-text: #ff7072;
+
+  /* the charts' colours (canvas can't read CSS variables): the same in light and dark. charts/palette.ts holds the
+     same values, held equal by charts/palette.test.ts; CSS uses these for a chart's legend keys */
+  --chart-accent: #ff66aa;
+  --chart-good: #88da20;
+  --chart-bad: #ff5a6e;
+  --chart-muted: #9a9a9a;
+  --chart-info: #66ccff;
+  --chart-miss-red: #ff3b3b;
+  --chart-warn: #ffa51f;
+  --chart-yellow: #ffcc22;
+  --chart-purple: #aa88ff;
+  --chart-orange: #ff8e5d;
+  --chart-cyan: #2fd3df;
+  --chart-brown: #c39a8c;
+
+  /* the window's close button, as Windows paints it */
+  --close-hover: #e5484d;
 
   /* osu! rank colours (data, as in the game) */
   --rank-d: #ff5a5a;
@@ -140,6 +192,14 @@
   --btn-edge: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / 0.12)), 0 1px 2px light-dark(rgb(70 30 110 / 0.16), transparent);
   --gloss: linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.08)), rgb(255 255 255 / 0) 55%);
   --hover: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
+  /* a lit top edge and a soft contact shadow: a tile on a card, the page open in the sidebar */
+  --lift: inset 0 1px 0 light-dark(var(--n-0), transparent), 0 1px 3px light-dark(rgb(70 30 110 / 0.1), transparent);
+  --bar-shadow: light-dark(rgb(60 40 100 / 0.22), rgb(0 0 0 / 0.7)); /* under the toolbar, over the status bar */
+  --knob-shadow: 0 1px 2px rgb(0 0 0 / 0.3); /* a slider's thumb */
+  --sidebar-edge: light-dark(rgb(255 255 255 / 0.7), transparent);
+  --menu: light-dark(hsl(0 0% 99%), hsl(280 8% 14%)); /* a drop-down list's options */
+  --table-head: light-dark(hsl(270 30% 98% / 0.94), hsl(0 0% 20% / 0.94));
+  --table-head-mica: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12)); /* see-through, over Mica */
   --focus: 0 0 0 2px transparent, 0 0 0 4px light-dark(hsl(335 76% 47% / 0.9), hsl(332 100% 72% / 0.85));
   /* ---- layers: a card is a faint white veil with a lit top edge (works on the canvas and over Mica); glass is
    * for floating chrome. The canvas has a few soft pink, violet and amber lights for the veil to show through;
@@ -201,8 +261,7 @@
 /* backdrop-filter smears against the transparent WebView's edges, so the scrim only dims and the page is blurred directly;
  * a top-layer dialog is unaffected by that blur */
 .is-mica-desktop .onboarding::before,
-.is-mica-desktop .calendar::backdrop,
-.is-mica-desktop .goal-dialog::backdrop {
+.is-mica-desktop .dialog::backdrop {
   backdrop-filter: none;
 }
 
@@ -244,7 +303,7 @@
   .stat,
   .tip,
   .notice,
-  .goal-dialog,
+  .dialog,
   .onboarding__dialog {
     border: 1px solid CanvasText;
   }

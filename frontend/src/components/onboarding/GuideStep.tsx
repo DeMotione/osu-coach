@@ -1,16 +1,16 @@
 import { useState } from "react";
 
 import { NAV } from "../../app/nav";
-import { IconArrowLeft, IconArrowRight } from "../icons";
 import { Step } from "./parts";
+import { Button, IconArrowLeft, IconArrowRight } from "../../shared";
 
 /** Step 4: a quick tour of the app's sections (the sidebar's groups, one at a time), or skip it. */
 export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
   const [slide, setSlide] = useState<number | null>(null);
   const back = (to: () => void) => (
-    <button type="button" className="btn btn--ghost" onClick={to}>
+    <Button variant="ghost" onClick={to}>
       <IconArrowLeft /> Back
-    </button>
+    </Button>
   );
 
   if (slide === null)
@@ -22,12 +22,12 @@ export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () =
           <>
             {back(onBack)}
             <span className="grow" />
-            <button type="button" className="btn" onClick={onNext}>
+            <Button onClick={onNext}>
               Skip
-            </button>
-            <button type="button" className="btn btn--primary" onClick={() => setSlide(0)}>
+            </Button>
+            <Button variant="primary" onClick={() => setSlide(0)}>
               Show me around <IconArrowRight />
-            </button>
+            </Button>
           </>
         }
       >
@@ -66,13 +66,13 @@ export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () =
           </span>
           <span className="grow" />
           {!last && (
-            <button type="button" className="btn btn--ghost" onClick={onNext}>
+            <Button variant="ghost" onClick={onNext}>
               Skip the rest
-            </button>
+            </Button>
           )}
-          <button type="button" className="btn btn--primary" onClick={() => (last ? onNext() : setSlide(slide + 1))}>
+          <Button variant="primary" onClick={() => (last ? onNext() : setSlide(slide + 1))}>
             {last ? "Finish the tour" : "Next"} <IconArrowRight />
-          </button>
+          </Button>
         </>
       }
     >

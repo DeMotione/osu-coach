@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { api, unwrap } from "../api/client";
 import { useMeta } from "../api/queries";
-import { IconPlay, IconWarn } from "./icons";
+import { Button, IconPlay, IconWarn } from "../shared";
 
 /** Opens the map's page in osu!lazer with its difficulty picked; lazer's "Go to beatmap" button (») there jumps to it
  * in song select. Shown only when lazer was found and the map has an id on the osu! website. */
@@ -19,9 +19,10 @@ export function OpenInLazer({ beatmapId, iconOnly = false }: { beatmapId: number
       .finally(() => setBusy(false));
   };
   return (
-    <button
-      type="button"
-      className={iconOnly ? "btn btn--sm btn--ghost btn--icon" : "btn btn--sm btn--ghost"}
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={iconOnly}
       disabled={busy}
       onClick={open}
       aria-label={iconOnly ? "Open in osu!lazer" : undefined}
@@ -29,6 +30,6 @@ export function OpenInLazer({ beatmapId, iconOnly = false }: { beatmapId: number
     >
       {error ? <IconWarn /> : <IconPlay />}
       {!iconOnly && " in lazer"}
-    </button>
+    </Button>
   );
 }

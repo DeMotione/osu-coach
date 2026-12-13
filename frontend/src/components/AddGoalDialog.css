@@ -1,0 +1,50 @@
+/* components/AddGoalDialog.css: the styles of AddGoalDialog.tsx (#165) */
+
+/* Add a goal: the goals you have, the deadline's buttons */
+.add-goal__chips,
+.add-goal__dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* the deadline's calendar button, as tall as the week buttons beside it */
+.add-goal__dates .date-range__button {
+  height: 28px;
+}
+
+.add-goal__when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s-3);
+}
+
+.skill-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s-2);
+}
+
+.skill-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-0-5);
+  padding: var(--s-2-5) var(--s-3);
+  border-radius: var(--radius-btn);
+  color: var(--text);
+  text-align: left;
+}
+
+.skill-pick small {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 400;
+}
+
+@media (max-width: 560px) {
+  .add-goal__when {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

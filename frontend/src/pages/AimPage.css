@@ -1,0 +1,34 @@
+/* pages/AimPage.css: the styles of AimPage.tsx (#165) */
+
+/* equal columns (one when the card is narrow); with one filter it takes the whole row */
+.clicks-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s-3) var(--s-4);
+}
+
+/* the groups a verdict is about, worst first (Aim weak spots) */
+.weak-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1-5); container-type: inline-size; }
+
+.weak-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-btn);
+  background: var(--surface-2);
+}
+
+.weak-list__what { font-weight: 600; }
+
+.weak-list__rate { color: var(--bad); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.weak-list li .verdict__practise { align-self: center; }
+
+.weak-list__more { color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+
+@container (max-width: 520px) {
+  .weak-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .weak-list__more { grid-column: 1 / -1; grid-row: 2; }
+}

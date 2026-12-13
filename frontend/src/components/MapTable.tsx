@@ -4,11 +4,9 @@ import type { Schemas } from "../api/client";
 import { useMeta } from "../api/queries";
 import { breakdownLines } from "../lib/breakdown";
 import { clock, fmt, mapName, NONE } from "../lib/format";
-import { DataTable, type Column } from "./DataTable";
-import { IconCheck, IconExternal } from "./icons";
 import { ModsIcons } from "./ModsIcons";
 import { OpenInLazer } from "./OpenInLazer";
-import { EmptyState } from "./states";
+import { Button, ButtonAnchor, type Column, DataTable, EmptyState, IconCheck, IconExternal } from "../shared";
 
 type MapRow = Schemas["MapRow"];
 
@@ -109,10 +107,10 @@ const COLUMNS: Column<MapRow>[] = [
     cell: (m) =>
       m.url ? (
         <span className="map-links">
-          <a className="btn btn--sm btn--ghost btn--icon" href={m.url} target="_blank" rel="noreferrer noopener"
+          <ButtonAnchor variant="ghost" size="sm" icon href={m.url}
             aria-label="Open on the osu! website" title="Open on the osu! website">
             <IconExternal width={16} height={16} />
-          </a>
+          </ButtonAnchor>
           <OpenInLazer beatmapId={m.beatmap_id} iconOnly />
         </span>
       ) : NONE,
@@ -223,9 +221,9 @@ export function MapTable({ maps, maxHeight, onHide, done, compact = false }: {
           header: "",
           value: () => null,
           cell: (m) => (
-            <button type="button" className="btn btn--ghost btn--sm" title="Never suggest this map again" onClick={() => onHide(m)}>
+            <Button variant="ghost" size="sm" title="Never suggest this map again" onClick={() => onHide(m)}>
               Hide
-            </button>
+            </Button>
           ),
         },
       ]

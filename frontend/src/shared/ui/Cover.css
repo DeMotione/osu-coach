@@ -1,0 +1,19 @@
+/* shared/ui/Cover.css: the styles of Cover.tsx (#165) */
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  text-align: center;
+}
+
+.cover__title { margin: 0; font-size: var(--t-xl); }
+
+.cover__text { margin: 0; color: var(--text-2); }
+
+.cover__left { margin: 0; font-weight: 600; color: var(--accent-text); }
+
+.cover .progress__text { text-align: left; }
+
+.cover__action { align-self: center; }

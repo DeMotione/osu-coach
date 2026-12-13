@@ -6,9 +6,7 @@ import { isBusy, type Schemas } from "../api/client";
 import { localTime, pct } from "../lib/format";
 import { matchesMap, modsText } from "../lib/playGoals";
 import type { Replays } from "../lib/replaySearch";
-import { DataTable, type Column } from "./DataTable";
-import { EmptyState } from "./states";
-import { Alert, Badge, Field } from "./ui";
+import { Alert, Badge, type Column, DataTable, EmptyState, Field, Input } from "../shared";
 
 type Replay = Schemas["CheckReplay"];
 
@@ -56,7 +54,7 @@ export function ReplayPicker({ replays, label, selected, onPick, aside, analysab
     <div className="stack">
       <div className="controls">
         <Field label={label}>
-          <input className="input" type="search" placeholder="Map name, artist or difficulty" value={search}
+          <Input type="search" placeholder="Map name, artist or difficulty" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </Field>
         {aside}

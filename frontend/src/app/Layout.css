@@ -1,3 +1,5 @@
+/* app/Layout.css: the styles of Layout.tsx (#165) */
+
 /* App shell and page grid, like a desktop app: a fixed sidebar on the left, a toolbar over the page, a status bar
  * along the bottom. Only the content and sidebar scroll; their scrollbars stay between the surrounding bars.
  * The page itself follows the symmetry rules:
@@ -26,7 +28,7 @@
 .sidebar {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-sidebar);
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
@@ -37,7 +39,7 @@
   overflow-y: auto;
   background: var(--side-glass);
   border-right: 1px solid var(--edge);
-  box-shadow: inset -1px 0 0 light-dark(rgb(255 255 255 / 0.7), transparent);
+  box-shadow: inset -1px 0 0 var(--sidebar-edge);
   transition: padding-inline var(--sidebar-motion);
 }
 
@@ -52,7 +54,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-2-5);
   color: var(--text);
   font-size: var(--t-lg);
   letter-spacing: -0.02em;
@@ -88,12 +90,12 @@
 
 .brand__ring {
   fill: none;
-  stroke: #fff;
+  stroke: var(--n-0);
   stroke-width: 18;
 }
 
 .brand__dot {
-  fill: #fff;
+  fill: var(--n-0);
 }
 
 .sidenav {
@@ -106,7 +108,7 @@
 .sidenav__group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--s-0-5);
 }
 
 /* small, spaced capitals: a label, not a heading */
@@ -116,7 +118,7 @@
   white-space: nowrap;
   padding: 0 var(--s-3) var(--s-1);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--t-2xs);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -132,7 +134,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-2-5);
   height: 36px;
   padding: 0 var(--s-3);
   border-radius: var(--radius-btn);
@@ -140,8 +142,8 @@
   font-weight: 520;
   white-space: nowrap;
   transition:
-    background 0.12s,
-    color 0.12s,
+    background var(--dur-fast),
+    color var(--dur-fast),
     padding var(--sidebar-motion),
     gap var(--sidebar-motion);
 }
@@ -152,7 +154,7 @@
   width: 18px;
   height: 18px;
   color: var(--muted);
-  transition: color 0.12s;
+  transition: color var(--dur-fast);
 }
 
 .sidenav__link:hover {
@@ -163,7 +165,7 @@
 
 .sidenav__link.active {
   background: var(--nav-active);
-  box-shadow: inset 0 1px 0 light-dark(#fff, transparent), 0 1px 3px light-dark(rgb(70 30 110 / 0.12), transparent);
+  box-shadow: var(--lift);
   color: var(--text);
   font-weight: 620;
 }
@@ -180,7 +182,7 @@
   top: 50%;
   width: 3px;
   height: 16px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--accent);
   transform: translateY(-50%);
 }
@@ -196,11 +198,11 @@
 
 .sidenav__start {
   margin-left: auto;
-  padding: 1px 8px;
+  padding: 1px var(--s-2);
   border-radius: var(--radius-xs);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 11px;
+  font-size: var(--t-2xs);
   font-weight: 700;
 }
 
@@ -219,7 +221,7 @@
 .player {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-2-5);
   padding: var(--s-2);
   border-radius: var(--radius-btn);
   color: var(--text);
@@ -324,7 +326,7 @@
   }
 
   .is-rail .sidebar__head {
-    padding-inline: 10px;
+    padding-inline: var(--s-2-5);
   }
 
   .is-rail .player {
@@ -352,7 +354,7 @@
 .toolbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-bars);
   display: flex;
   align-items: center;
   gap: var(--s-1);
@@ -363,7 +365,7 @@
   backdrop-filter: var(--blur-bar);
   border-bottom: 1px solid var(--edge);
   /* a soft fall-off, not a line */
-  box-shadow: 0 10px 24px -14px light-dark(rgb(60 40 100 / 0.22), rgb(0 0 0 / 0.7));
+  box-shadow: 0 10px 24px -14px var(--bar-shadow);
 }
 
 .is-mica-desktop .toolbar,
@@ -394,7 +396,6 @@
   font-weight: 620;
 }
 
-
 .themeswitch {
   --w: 34px;
   position: relative;
@@ -416,7 +417,7 @@
   background: var(--raised);
   box-shadow: var(--elev-1);
   transform: translateX(calc(var(--i) * var(--w)));
-  transition: transform 0.28s cubic-bezier(0.34, 1.3, 0.5, 1);
+  transition: transform var(--dur-slow) var(--ease-spring);
 }
 
 .themeswitch__option {
@@ -429,7 +430,7 @@
   border-radius: var(--radius-sm);
   color: var(--muted);
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color var(--dur);
 }
 
 .themeswitch__option:hover,
@@ -450,7 +451,7 @@
 .themeswitch__option svg {
   width: 16px;
   height: 16px;
-  transition: transform 0.28s ease;
+  transition: transform var(--dur-slow) ease;
 }
 
 .themeswitch__option.checked svg {
@@ -477,7 +478,7 @@
 .toolbar--desktop {
   position: fixed;
   inset: 0 0 auto 0;
-  z-index: 50;
+  z-index: var(--z-titlebar);
   padding: 0 0 0 var(--s-3);
   background: color-mix(in srgb, var(--sidebar) 58%, var(--bg));
   backdrop-filter: none;
@@ -501,7 +502,7 @@
 }
 
 .toolbar__brand .brand {
-  gap: 8px;
+  gap: var(--s-2);
   font-size: var(--t-md);
 }
 
@@ -531,8 +532,8 @@
   color: var(--muted);
   cursor: default;
   transition:
-    background-color 0.12s ease,
-    color 0.12s ease;
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .winctl__btn svg {
@@ -546,14 +547,14 @@
 }
 
 .winctl__btn--close:hover {
-  background: #e5484d;
-  color: #fff;
+  background: var(--close-hover);
+  color: var(--n-0);
 }
 
 .statusbar {
   position: sticky;
   bottom: 0;
-  z-index: 30;
+  z-index: var(--z-bars);
   display: flex;
   align-items: center;
   gap: var(--s-4);
@@ -563,7 +564,7 @@
   background: var(--bar);
   backdrop-filter: var(--blur-bar);
   border-top: 1px solid var(--edge);
-  box-shadow: 0 -10px 24px -14px light-dark(rgb(60 40 100 / 0.22), rgb(0 0 0 / 0.7));
+  box-shadow: 0 -10px 24px -14px var(--bar-shadow);
   color: var(--muted);
   font-size: var(--t-xs);
   white-space: nowrap;
@@ -572,7 +573,7 @@
 .statusbar__item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-1-5);
   min-width: 0;
   margin: 0;
 }
@@ -639,7 +640,7 @@
   width: 120px;
   height: 4px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-3);
 }
 
@@ -648,7 +649,7 @@
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: var(--accent);
-  transition: width 0.3s ease;
+  transition: width var(--dur-slow) ease;
 }
 
 .statusbar__bar.indeterminate > span {
@@ -681,20 +682,6 @@
   animation: approach 1.2s ease-out infinite;
 }
 
-@keyframes approach {
-  from {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  to {
-    transform: scale(0.95);
-    opacity: 1;
-  }
-}
-
 /* ------------------------------------------------------------------ small windows: the sidebar is a drawer */
 .scrim {
   display: none;
@@ -718,8 +705,8 @@
     /* closed: out of the tab order and the accessibility tree once it has slid away */
     visibility: hidden;
     transition:
-      transform 0.22s ease,
-      visibility 0s 0.22s;
+      transform var(--dur) ease,
+      visibility 0s var(--dur);
     box-shadow: var(--elev-4);
   }
 
@@ -733,7 +720,7 @@
     display: block;
     position: fixed;
     inset: var(--toolbar-h) 0 0;
-    z-index: 35;
+    z-index: var(--z-scrim);
     background: var(--overlay);
   }
 
@@ -766,301 +753,9 @@
   padding: var(--s-6) var(--s-6) var(--s-7);
 }
 
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-}
-
-/* page title and what the page is for: the content is the star, so the title is modest */
+/* small windows: less room around the page */
 @media (max-width: 760px) {
   .main {
     padding: var(--s-5) var(--s-4) var(--s-6);
-  }
-
-  .page-header p {
-    font-size: var(--t-base);
-  }
-}
-
-/* two equal columns; cards stretch to the taller one */
-.row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
-  align-items: stretch;
-}
-
-@media (max-width: 1120px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* equal tiles; the column count always divides the number of tiles */
-.tiles {
-  --cols: 4;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: var(--gap);
-}
-
-.tiles--1 {
-  --cols: 1;
-}
-
-.tiles--2 {
-  --cols: 2;
-}
-
-.tiles--3 {
-  --cols: 3;
-}
-
-.tiles--4 {
-  --cols: 4;
-}
-
-.tiles--6 {
-  --cols: 6;
-}
-
-.tiles--8 {
-  --cols: 4;
-}
-
-@media (max-width: 1320px) {
-  .tiles--6 {
-    --cols: 3;
-  }
-}
-
-@media (max-width: 760px) {
-  .tiles--4,
-  .tiles--6,
-  .tiles--8 {
-    --cols: 2;
-  }
-
-  .tiles--3 {
-    --cols: 1;
-  }
-}
-
-/* tiles inside a card keep their own (smaller) gap */
-.card .tiles {
-  gap: var(--s-3);
-}
-
-/* ------------------------------------------------------------------ card */
-/* a card floats on the canvas: lighter than it, lifted by a soft shadow, with no border and no coloured edge */
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  min-width: 0;
-  padding: var(--pad);
-  background: var(--grain), var(--sheen-soft), var(--glass-card);
-  backdrop-filter: var(--blur-pane);
-  border-radius: var(--radius);
-  box-shadow: var(--glass-edge), var(--elev-glass);
-}
-
-.card,
-.onboarding__dialog {
-  position: relative;
-}
-
-/* specular rim: a 1px ring masked out of a pseudo-element */
-.card::before,
-.notice::before,
-.goal-dialog::before,
-.onboarding__dialog::before,
-.hint__bubble::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--rim);
-  pointer-events: none;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-
-.card::before {
-  background: var(--rim-soft);
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s-2) var(--s-4);
-}
-
-.card__head > div:first-child {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-/* a card title is a label for its content, so it is small and bold, not big */
-.card__title {
-  font-size: var(--t-md);
-  line-height: 1.35;
-}
-
-.card__title .hint {
-  margin-left: 6px;
-  vertical-align: -2px;
-  font-size: var(--t-sm);
-  font-weight: 400;
-}
-
-.card__actions {
-  flex: none;
-  max-width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.card__body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  min-height: 0;
-}
-
-.card__foot {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-/* a quieter card: no lift, a tint of its own */
-.card--flat {
-  background: var(--surface-2);
-  box-shadow: none;
-}
-
-/* a section inside a card with its own small heading */
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-}
-
-.section + .section {
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--border);
-}
-
-/* side by side (.split), the next section isn't below: no dividing line on top of it (#168) */
-@media (min-width: 761px) {
-  .split > .section + .section {
-    padding-top: 0;
-    border-top: 0;
-  }
-}
-
-.section__title {
-  font-size: var(--t-sm);
-  font-weight: 650;
-  color: var(--text-2);
-}
-
-/* a horizontal group of controls that wraps evenly */
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--s-3) var(--s-4);
-}
-
-.controls > .field {
-  flex: 1 1 200px;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
-
-.split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
-  align-items: start;
-}
-
-@media (max-width: 760px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.grow {
-  flex: 1;
-  min-height: 0;
-}
-
-/* "New play analysed" (auto-analyse): above the status bar, bottom right; full width on a phone */
-.notice {
-  position: fixed;
-  right: var(--s-4);
-  bottom: calc(var(--status-h) + var(--s-3));
-  z-index: 45;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s-3);
-  width: min(380px, calc(100% - 2 * var(--s-4)));
-  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
-  border-radius: var(--radius);
-  background: var(--grain), var(--sheen), var(--pane);
-  backdrop-filter: var(--blur-glass);
-  box-shadow: var(--glass-edge), var(--elev-3);
-  animation: notice-in 0.2s ease-out;
-}
-
-.notice > svg {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  color: var(--good);
-}
-
-.notice__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.notice__text {
-  color: var(--muted);
-  font-size: var(--t-sm);
-  overflow-wrap: anywhere;
-}
-
-@keyframes notice-in {
-  from {
-    transform: translateY(8px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .notice {
-    animation: none;
   }
 }

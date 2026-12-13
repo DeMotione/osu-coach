@@ -1,0 +1,15 @@
+/* components/ChartNote.css: the styles of ChartNote.tsx (#165) */
+
+/* under a chart of judged groups (ChartNote) */
+.chart-note { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3-5); color: var(--muted); font-size: var(--t-xs); }
+
+/* a key and what it stands for wrap together */
+.chart-note__item { display: inline-flex; align-items: center; gap: var(--s-1-5); }
+
+.chart-note__key { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--radius-xs); }
+
+.chart-note__key--line { width: 14px; height: 0; border-top: 1px dashed var(--muted); border-radius: 0; }
+
+.chart-note__key--bad { background: var(--chart-bad); }
+
+.chart-note__key--good { background: var(--chart-good); }

@@ -1,9 +1,7 @@
 import type { Schemas } from "../api/client";
 import { fmt, localTime, mapName } from "../lib/format";
-import { DataTable } from "./DataTable";
-import { IconExternal } from "./icons";
 import { OpenInLazer } from "./OpenInLazer";
-import { Card } from "./ui";
+import { ButtonAnchor, Card, DataTable, IconExternal } from "../shared";
 
 type Completed = Schemas["CompletedMap"];
 
@@ -32,10 +30,10 @@ export function CompletedMaps({ maps }: { maps: Completed[] }) {
             cell: (m) => (
               <span className="map-links">
                 {m.url && (
-                  <a className="btn btn--sm btn--ghost btn--icon" href={m.url} target="_blank" rel="noreferrer noopener"
+                  <ButtonAnchor variant="ghost" size="sm" icon href={m.url}
                     aria-label="Open on the osu! website" title="Open on the osu! website">
                     <IconExternal width={16} height={16} />
-                  </a>
+                  </ButtonAnchor>
                 )}
                 <OpenInLazer beatmapId={m.beatmap_id} iconOnly />
               </span>

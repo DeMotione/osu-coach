@@ -10,16 +10,14 @@ import { goalsChart } from "../charts/progress";
 import { AddGoal } from "../components/AddGoalDialog";
 import { CompletedMaps } from "../components/CompletedMaps";
 import { ExportPanel } from "../components/ExportPanel";
-import { IconTrash } from "../components/icons";
 import { MapTable } from "../components/MapTable";
 import { PlaylistLock } from "../components/PlaylistLock";
 import { RecommendationControls, type RecommendationOptions } from "../components/RecommendationControls";
 import { StageNav } from "../components/StageNav";
-import { EmptyState, ErrorCard, JobStatus, LoadingPage } from "../components/states";
-import { Alert, Badge, Card, Page, Progress, Stat, Tabs, Tiles } from "../components/ui";
 import { goalLeft, goalValue } from "../lib/goals";
 import { loadPlaylist, playlistKey, practised, savePlaylist, STAGE_SIZE, stageMaps, useRounds, type PlaylistControls } from "../lib/playlist";
 import { speedFitNotice } from "../lib/recommendationFit";
+import { Alert, Badge, Button, Card, EmptyState, ErrorCard, IconTrash, JobStatus, LoadingPage, Page, Progress, Stat, Tabs, Tiles } from "../shared";
 
 type Tab = "goals" | "playlist";
 
@@ -116,7 +114,7 @@ function GoalRow({ goal }: { goal: Schemas["GoalOut"] }) {
   const word = paused ? pausedWord : stateWord;
   return (
     <div className="goal">
-      <div className="stack" style={{ gap: 4 }}>
+      <div className="stack stack--1">
         <span className="goal__title">
           {goal.label}: {goalValue(goal.start, goal.unit)} → {goalValue(goal.target, goal.unit)} by {goal.deadline}
           {!paused && ` · now ${goalValue(goal.current, goal.unit)}`} {" "}
@@ -129,9 +127,9 @@ function GoalRow({ goal }: { goal: Schemas["GoalOut"] }) {
           {oldScale && goal.state !== "paused" && <span>Previous rating scale</span>}
         </span>
       </div>
-      <button type="button" className="btn btn--ghost btn--sm btn--danger" onClick={() => remove.mutate(goal.id)} disabled={remove.isPending}>
+      <Button variant="ghost" size="sm" danger onClick={() => remove.mutate(goal.id)} disabled={remove.isPending}>
         <IconTrash /> Remove
-      </button>
+      </Button>
       {goal.progress !== null && <Progress value={goal.progress} text={`${Math.round(goal.progress * 100)}% of the way`} />}
     </div>
   );
@@ -177,9 +175,9 @@ function PlanCard({ goals }: { goals: Schemas["GoalsOut"] }) {
       )}
       {plan.isError && <Alert tone="bad">{plan.error.message}</Alert>}
       <div className="grow" />
-      <button type="button" className="btn" disabled={!goals.suggested.length || plan.isPending} onClick={() => plan.mutate()}>
+      <Button disabled={!goals.suggested.length || plan.isPending} onClick={() => plan.mutate()}>
         Make this plan
-      </button>
+      </Button>
     </Card>
   );
 }
@@ -311,9 +309,9 @@ function PlaylistTab() {
               This playlist practises <strong>{pl.focus}</strong>: the weak spot your analysis found. Every map is about it; maps without
               mods.
             </span>
-            <button type="button" className="btn btn--sm" onClick={() => apply({ ...options, focus: undefined })}>
+            <Button size="sm" onClick={() => apply({ ...options, focus: undefined })}>
               Whole skill instead
-            </button>
+            </Button>
           </span>
         </Alert>
       )}

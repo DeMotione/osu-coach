@@ -1,0 +1,58 @@
+/* shared/ui/states.css: the styles of states.tsx (#165) */
+
+/* a running job's progress with its Cancel button beside it */
+.job-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.job-status > .progress {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ empty / loading / error states */
+.state {
+  --tone: var(--accent);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  min-height: 200px;
+  padding: var(--s-6) var(--s-5);
+  text-align: center;
+  color: var(--muted);
+}
+
+.state svg {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: var(--s-3-5);
+  margin-bottom: var(--s-2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 45%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--tone) 7%, transparent),
+    0 0 0 16px color-mix(in srgb, var(--tone) 3.5%, transparent);
+  color: var(--tone);
+}
+
+.state--warn {
+  --tone: var(--warn);
+}
+
+.state__title {
+  color: var(--text);
+  font-weight: 650;
+  font-size: var(--t-lg);
+}
+
+.state p {
+  max-width: 52ch;
+  line-height: 1.55;
+}

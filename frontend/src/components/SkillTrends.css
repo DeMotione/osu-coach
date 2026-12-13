@@ -1,0 +1,25 @@
+/* components/SkillTrends.css: the styles of SkillTrends.tsx (#165) */
+
+/* a small chart per skill (SkillTrends) */
+.skill-trends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-3); }
+
+.skill-trend { display: grid; gap: var(--s-1-5); padding: var(--s-2-5) var(--s-3); border-radius: var(--radius-btn); background: var(--surface-2); }
+
+.skill-trend__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
+
+.skill-trend__name { font-weight: 600; }
+
+.skill-trend__value { font-size: var(--t-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.skill-trend__line { width: 100%; height: 40px; overflow: visible; }
+
+.skill-trend__line polyline,
+.skill-trend__line line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+
+.skill-trend__line .skill-trend__dot { stroke-width: 6; }
+
+.skill-trend__change { font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.skill-trend__change--up { color: var(--good); }
+
+.skill-trend__change--down { color: var(--bad); }

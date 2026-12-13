@@ -2,7 +2,7 @@ import { useId, type CSSProperties } from "react";
 
 import type { TargetOption } from "../lib/starCompare";
 import { starColor, starGlow, starTextColor } from "../lib/starColors";
-import { IconLock } from "./icons";
+import { IconLock } from "../shared";
 
 /** Star ratings to pick from, each in osu!'s colour for it; from 9★ they glow gold, locked ones are greyed out. */
 export function StarPicker({

@@ -1,0 +1,84 @@
+/* shared/ui/RangeSlider.css: the styles of RangeSlider.tsx (#165) */
+
+/* two range inputs on one track: only their handles take the pointer */
+.range-slider__track {
+  position: relative;
+  height: 32px;
+}
+
+.range-slider__track::before,
+.range-slider__track::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  border-radius: var(--radius-xs);
+  transform: translateY(-50%);
+}
+
+.range-slider__track::before {
+  left: 0;
+  right: 0;
+  background: var(--surface-3);
+}
+
+.range-slider__track::after {
+  left: var(--low);
+  right: calc(100% - var(--high));
+  background: var(--accent);
+}
+
+.range-slider__track input[type="range"] {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-raised);
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  pointer-events: none;
+}
+
+.range-slider__track input[type="range"]::-webkit-slider-runnable-track {
+  background: none;
+}
+
+.range-slider__track input[type="range"]::-moz-range-track {
+  background: none;
+}
+
+.range-slider__track input[type="range"]::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-line), var(--knob-shadow);
+  appearance: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.range-slider__track input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-line);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.range-slider__track input[type="range"]:focus-visible {
+  outline: none;
+}
+
+.range-slider__track input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--focus);
+}
+
+.range-slider__track input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: var(--focus);
+}

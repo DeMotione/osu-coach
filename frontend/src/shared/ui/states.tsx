@@ -1,12 +1,13 @@
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link } from "react-router";
 
-import { ApiError, isBusy, OFFLINE, type Job } from "../api/client";
-import { useJobs } from "../api/jobs";
-import { invalidateResults, useAnalysisStatus } from "../api/queries";
-import { IconFolder, IconInfo, IconWarn } from "./icons";
-import { Alert, Card, Progress } from "./ui";
+import { ApiError, isBusy, OFFLINE, type Job } from "../../api/client";
+import { useJobs } from "../../api/jobs";
+import { invalidateResults, useAnalysisStatus } from "../../api/queries";
+import { IconFolder, IconInfo, IconWarn } from "../icons";
+import { Button, ButtonLink } from "./Button";
+import { Card } from "./layout";
+import { Alert, Progress, Skeleton } from "./values";
 
 export function EmptyState({ title, children, icon, action, tone }: { title: string; children?: ReactNode; icon?: ReactNode; action?: ReactNode; tone?: "warn" }) {
   return (
@@ -28,12 +29,12 @@ export function LoadingPage({ tiles = 4 }: { tiles?: number }) {
     <>
       <div className={`tiles tiles--${tiles} later`}>
         {Array.from({ length: tiles }, (_, i) => (
-          <div key={i} className="skeleton" style={{ height: 96 }} />
+          <Skeleton key={i} height={96} />
         ))}
       </div>
       <div className="row later">
-        <div className="skeleton" style={{ height: 380 }} />
-        <div className="skeleton" style={{ height: 380 }} />
+        <Skeleton height={380} />
+        <Skeleton height={380} />
       </div>
     </>
   );
@@ -73,9 +74,9 @@ function NoAnalysis({ message }: { message?: string }) {
         icon={<IconFolder />}
         title={text ? "Nothing to show with these choices" : NO_ANALYSIS}
         action={
-          <Link className="btn btn--primary" to="/replays">
+          <ButtonLink variant="primary" to="/replays">
             Go to Replays
-          </Link>
+          </ButtonLink>
         }
       >
         {text ?? "Scan your replays on the Replays page and press Analyse replays."}
@@ -103,9 +104,9 @@ export function ErrorCard({ error, onRetry }: { error: unknown; onRetry?: () => 
         title={offline ? "osu! coach isn't running" : "Something went wrong"}
         action={
           onRetry && (
-            <button className="btn" type="button" onClick={onRetry}>
+            <Button onClick={onRetry}>
               Try again
-            </button>
+            </Button>
           )
         }
       >
@@ -156,9 +157,9 @@ export function JobStatus({ job, error, done, onCancel, cancelled = "Cancelled."
           right={job.progress !== null && job.progress !== undefined ? `${Math.round(job.progress * 100)}%` : undefined}
         />
         {job.cancellable && onCancel && (
-          <button type="button" className="btn btn--ghost btn--sm" disabled={stopping} onClick={onCancel}>
+          <Button variant="ghost" size="sm" disabled={stopping} onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -177,10 +178,10 @@ function BusyAlert({ message }: { message: string }) {
       {blocking && (
         <>
           {" "}
-          <button type="button" className="btn btn--ghost btn--sm" disabled={blocking.message === "Stopping…"}
+          <Button variant="ghost" size="sm" disabled={blocking.message === "Stopping…"}
             onClick={() => void cancel(blocking.kind).catch(() => undefined)}>
             Stop it
-          </button>
+          </Button>
         </>
       )}
     </Alert>

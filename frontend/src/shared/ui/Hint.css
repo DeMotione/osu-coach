@@ -1,0 +1,83 @@
+/* shared/ui/Hint.css: the styles of Hint.tsx (#165) */
+
+.card__title .hint {
+  margin-left: var(--s-1-5);
+  vertical-align: -2px;
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------------ hint (help tooltip) */
+.hint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: help;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.hint svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* a value as the hover target (Hint with children): keeps the value's own look */
+.hint--inline {
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-xs);
+  color: inherit;
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+.hint__bubble {
+  position: fixed; /* a popover: placed in viewport coordinates by Hint */
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--grain), var(--sheen), var(--pane);
+  backdrop-filter: var(--blur-glass);
+  color: var(--text);
+  font-size: var(--t-sm);
+  font-weight: 450;
+  line-height: 1.45;
+  box-shadow: var(--elev-3);
+  pointer-events: none;
+  white-space: normal;
+}
+
+/* no popover support: the old placement, shown on hover / focus */
+@supports not selector(:popover-open) {
+  .hint__bubble {
+    position: absolute;
+    inset: auto auto calc(100% + 8px) 50%;
+    transform: translateX(-50%);
+    display: none;
+  }
+
+  .hint:hover .hint__bubble,
+  .hint:focus .hint__bubble {
+    display: block;
+  }
+}
+
+/* "Where your clicks land": how to read it is a long hint, so it opens below the title, wider, in paragraphs */
+.clicks-card .card__title .hint__bubble {
+  top: calc(100% + 8px);
+  bottom: auto;
+  max-width: min(420px, 80vw);
+  white-space: pre-line;
+}

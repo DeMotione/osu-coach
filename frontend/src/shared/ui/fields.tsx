@@ -1,0 +1,258 @@
+/** Controls: text and number fields, drop-downs, checkboxes, switches, choices, tabs, files. */
+import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+
+import { cx } from "../../lib/cx";
+import { int } from "../../lib/format";
+import { IconUpload } from "../icons";
+import { Toggle } from "./Button";
+import { Hint } from "./Hint";
+
+// ------------------------------------------------------------------ controls
+/** A text or number field. */
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  return <input className={cx("input", className)} {...rest} />;
+}
+
+/** A drop-down list. */
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cx("select", className)} {...rest} />;
+}
+
+/** A field of several lines (e.g. folders, one per line). */
+export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cx("textarea", className)} {...rest} />;
+}
+
+/**
+ * A checkbox and what it says. ``boxed``: a row of a list of things to pick (osu! installs); otherwise inline, as one
+ * option among others. A setting that is on or off is a {@link Switch}.
+ */
+export function Checkbox({ checked, onChange, disabled, boxed = false, children }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  boxed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className={boxed ? "check" : "check check--inline"}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="check__text">{children}</span>
+    </label>
+  );
+}
+
+export function Field({ label, hint, help, children }: { label: ReactNode; hint?: ReactNode; help?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span className="field__label">
+        {label}
+        {hint && <Hint text={hint} />}
+      </span>
+      {children}
+      {help && <span className="field__help">{help}</span>}
+    </label>
+  );
+}
+
+export interface Option<T> {
+  value: T;
+  label: ReactNode;
+  disabled?: boolean;
+  /** Shown when pointing at the option (e.g. why it is disabled). */
+  title?: string;
+}
+
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  block = false,
+}: {
+  options: Option<T>[];
+  value: T | null; // null: none chosen yet
+  onChange: (v: T) => void;
+  label: string;
+  block?: boolean;
+}) {
+  const name = useId();
+  const cls = ["segmented", block ? "segmented--block" : ""].filter(Boolean).join(" ");
+  return (
+    <div className={cls} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <label
+          key={String(o.value)}
+          className={`segmented__option${o.value === value ? " checked" : ""}${o.disabled ? " disabled" : ""}`}
+          title={o.title}
+        >
+          <input
+            type="radio"
+            name={name}
+            checked={o.value === value}
+            disabled={o.disabled}
+            onChange={() => onChange(o.value)}
+          />
+          {o.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: ReactNode;
+  disabled?: boolean;
+  hint?: ReactNode;
+}) {
+  return (
+    <label className="switch">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="switch__track" />
+      <span>{label}</span>
+      {hint && <Hint text={hint} />}
+    </label>
+  );
+}
+
+export function Pills<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: T; label: string; color?: string }[];
+  value: T[];
+  onChange: (v: T[]) => void;
+  label: string;
+}) {
+  return (
+    <div className="pills" role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <Toggle
+            key={o.value}
+            className="pill"
+            pressed={on}
+            onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
+          >
+            {o.color && <span className="pill__dot" style={{ background: o.color }} />}
+            {o.label}
+          </Toggle>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={t.value === value}
+          onClick={() => onChange(t.value)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Dropzone({
+  accept,
+  multiple = true,
+  onFiles,
+  title,
+  help,
+}: {
+  accept: string;
+  multiple?: boolean;
+  onFiles: (files: File[]) => void;
+  title: ReactNode;
+  help?: ReactNode;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const exts = accept.split(",").map((s) => s.trim().toLowerCase());
+  const keep = (files: FileList | null) =>
+    Array.from(files ?? []).filter((f) => exts.some((x) => f.name.toLowerCase().endsWith(x)));
+  return (
+    <div
+      className={over ? "dropzone over" : "dropzone"}
+      role="button"
+      tabIndex={0}
+      onClick={() => input.current?.click()}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const files = keep(e.dataTransfer.files);
+        if (files.length) onFiles(multiple ? files : files.slice(0, 1));
+      }}
+    >
+      <IconUpload width={22} height={22} />
+      <span>
+        <strong>{title}</strong>
+      </span>
+      {help && <span className="small">{help}</span>}
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        onChange={(e) => {
+          const files = keep(e.target.files);
+          if (files.length) onFiles(files);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The files added with a {@link Dropzone}, as chips: only the first ``max`` by name and then how many more, so a big
+ * drop of replays doesn't stretch the card.
+ */
+export function FileChips({ files, max = 15 }: { files: { id: string; name: string; path: string }[]; max?: number }) {
+  if (!files.length) return null;
+  const more = files.length - max;
+  return (
+    <div className="file-list">
+      {files.slice(0, max).map((f) => (
+        <span key={f.id} className="chip" title={f.path}>
+          {f.name}
+        </span>
+      ))}
+      {more > 0 && <span className="chip chip--more">and {int(more)} more</span>}
+    </div>
+  );
+}

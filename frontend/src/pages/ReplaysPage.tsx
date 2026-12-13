@@ -15,13 +15,9 @@ import {
   useSettings,
   useUpload,
 } from "../api/queries";
-import { DataTable, type Column } from "../components/DataTable";
-import { DateRangePicker } from "../components/DateRangePicker";
-import { IconMagnify, IconPlay, IconSearch } from "../components/icons";
-import { EmptyState, JobStatus } from "../components/states";
-import { Alert, Card, Dropzone, Field, FileChips, Meter, Page, Row, Segmented, Switch, type Option } from "../components/ui";
 import { formatDuration } from "../lib/eta";
 import { fmt, int, isoDay, localTime, pct } from "../lib/format";
+import { Alert, Button, Card, type Column, DataTable, DateRangePicker, Dropzone, EmptyState, Field, FileChips, IconMagnify, IconPlay, IconSearch, JobStatus, Meter, type Option, Page, Row, Segmented, Select, Skeleton, Switch, TextArea } from "../shared";
 
 type Settings = Schemas["AppSettings"];
 type Latest = Schemas["Latest"];
@@ -42,8 +38,8 @@ export default function ReplaysPage() {
         </>
       ) : (
         <div className="row">
-          <div className="skeleton" style={{ height: 460 }} />
-          <div className="skeleton" style={{ height: 460 }} />
+          <Skeleton height={460} />
+          <Skeleton height={460} />
         </div>
       )}
     </Page>
@@ -138,7 +134,7 @@ function FindCard({ settings }: { settings: Settings }) {
             label="Extra folders (one per line)"
             hint={`Searched recursively for .osr replays and .osu beatmaps. ${FOLDER_HELP[settings.client]}`}
           >
-            <textarea className="textarea" value={folders} onChange={(e) => setFolders(e.target.value)} spellCheck={false} rows={3} />
+            <TextArea value={folders} onChange={(e) => setFolders(e.target.value)} spellCheck={false} rows={3} />
           </Field>
           <Dropzone accept=".osr,.osu" onFiles={addFiles} title="…or add replay files" />
         </>
@@ -149,15 +145,14 @@ function FindCard({ settings }: { settings: Settings }) {
             <span className="small muted">
               Added files ({int(added.length)}){kept.length > 0 && kept.length < added.length ? ` · ${int(added.length - kept.length)} new, read at the next Scan` : ""}
             </span>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
+            <Button
+              variant="ghost" size="sm"
               disabled={busy || forget.isPending}
               title="Forget every file added by hand; your analysis keeps them until you analyse again"
               onClick={() => forget.mutate(undefined, { onSuccess: () => setUploads([]) })}
             >
               Clear
-            </button>
+            </Button>
           </div>
           <FileChips files={added} />
         </div>
@@ -181,14 +176,14 @@ function FindCard({ settings }: { settings: Settings }) {
           ) : null
         }
       />
-      <button
-        type="button"
-        className={library.data?.scanned ? "btn btn--block" : "btn btn--primary btn--block"}
+      <Button
+        variant={library.data?.scanned ? undefined : "primary"}
+        block
         disabled={busy || (filesMode && added.length === 0)}
         onClick={() => void startScan()}
       >
         <IconSearch /> Scan
-      </button>
+      </Button>
     </Card>
   );
 }
@@ -281,18 +276,17 @@ function AnalyseCard({ settings }: { settings: Settings }) {
       ) : (
         <>
           <Field label="Player">
-            <select className="select" value={chosen ?? ""} onChange={(e) => setPlayer(e.target.value)} disabled={busy}>
+            <Select value={chosen ?? ""} onChange={(e) => setPlayer(e.target.value)} disabled={busy}>
               {opts.map((n) => (
                 <option key={n} value={n}>
                   {n === "*" ? "All players" : `${n || "(no name)"} (${players.find((p) => p.name === n)?.replays ?? 0} replays found)`}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           {!sel?.files_mode && (
             <Field label="Played" hint="Only replays played in this time: your recent form. Last session = your newest replay and the ones before it with less than an hour between plays.">
-              <select
-                className="select"
+              <Select
                 value={settings.date_range}
                 onChange={(e) => patch.mutate({ date_range: e.target.value as Settings["date_range"] })}
               >
@@ -301,7 +295,7 @@ function AnalyseCard({ settings }: { settings: Settings }) {
                     {c.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           )}
           {!sel?.files_mode && settings.date_range === "custom" && (
@@ -349,7 +343,7 @@ function AnalyseCard({ settings }: { settings: Settings }) {
           />
           {selection.error && !busy && <Alert tone="bad">{selection.error.message}</Alert>}
           {sel && (
-            <div className="stack" style={{ gap: 8 }}>
+            <div className="stack stack--2">
               <p className="muted">
                 {sel.newest_only ? `The newest ${int(sel.replays)} replays` : `${int(sel.replays)} replays`} of {who}
                 {when} will be analysed · {int(sel.missing_maps)} of their beatmaps are not on this computer
@@ -388,14 +382,13 @@ function AnalyseCard({ settings }: { settings: Settings }) {
           ) : null
         }
       />
-      <button
-        type="button"
-        className="btn btn--primary btn--block"
+      <Button
+        variant="primary" block
         disabled={busy || !sel || sel.replays === 0}
         onClick={() => void analyse()}
       >
         <IconPlay /> Analyse replays
-      </button>
+      </Button>
     </Card>
   );
 }
@@ -447,18 +440,17 @@ function AnalysedCard() {
       }
       actions={
         <div className="controls">
-          <button
-            type="button"
-            className="btn btn--primary btn--sm"
+          <Button
+            variant="primary" size="sm"
             disabled={!selected}
             onClick={() => selected && navigate(`/check?path=${encodeURIComponent(selected.path)}`)}
           >
             <IconMagnify /> Detailed map analysis
-          </button>
-          <button type="button" className="btn btn--sm" disabled={!selected}
+          </Button>
+          <Button size="sm" disabled={!selected}
             onClick={() => selected && navigate(`/play-goals?tab=fc&path=${encodeURIComponent(selected.path)}`)}>
             I want to FC this
-          </button>
+          </Button>
         </div>
       }
     >

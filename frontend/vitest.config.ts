@@ -7,6 +7,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    // stylesheets are read as text only (?raw): the design rules (shared/styleRules.test.ts) and the chart palette
+    // (charts/palette.test.ts) check them; components import none, so no test renders with styles (#165)
+    css: { include: [/\.css(\?|$)/] },
   },
 });

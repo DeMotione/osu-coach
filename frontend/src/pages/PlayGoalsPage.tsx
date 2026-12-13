@@ -4,17 +4,15 @@ import { Link, useSearchParams } from "react-router";
 import { api, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { usePlayGoalOptions } from "../api/queries";
-import { DataTable, type Column } from "../components/DataTable";
 import { ExportPanel } from "../components/ExportPanel";
 import { FcTargetPicker } from "../components/FcTargetPicker";
 import { ModPicker } from "../components/ModPicker";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { StageNav } from "../components/StageNav";
-import { EmptyState, ErrorCard, JobStatus, LoadingPage } from "../components/states";
-import { Alert, Badge, Card, Field, Page, Tabs } from "../components/ui";
 import { clock, fmt, mapName, pct, stars } from "../lib/format";
 import { exportGoalMaps, GOAL_MODS, goalModsOfLabel, goalRequest, modsText, validRate } from "../lib/playGoals";
 import { STAGE_SIZE, stageMaps, useRounds } from "../lib/playlist";
+import { Alert, Badge, Button, ButtonLink, Card, type Column, DataTable, EmptyState, ErrorCard, Field, Input, JobStatus, LoadingPage, Page, Tabs, Toggle } from "../shared";
 
 type Request = Schemas["PlayGoalRequest"];
 type Result = Schemas["PlayGoalResult"];
@@ -103,7 +101,7 @@ function GoalForm({ goal, options, path, beatmap, client, mods }: {
         <div className="controls">
           {goal === "fc" && (request.replay_path && !editMods ? (
             <p>Mods: <strong>{modsText(request.mods ?? "NM", request.rate)}</strong> (from your replay){" "}
-              <button type="button" className="btn btn--sm" onClick={() => setEditMods(true)}>Change</button></p>
+              <Button size="sm" onClick={() => setEditMods(true)}>Change</Button></p>
           ) : (
             <ModPicker label="Mods you want to FC with" allowNone value={request.mods ?? "NM"}
               onChange={(mods) => update({ mods })} rate={request.rate} onRate={(rate) => update({ rate })} />
@@ -119,15 +117,15 @@ function GoalForm({ goal, options, path, beatmap, client, mods }: {
             <legend>Mod combinations to farm</legend>
             <FarmMods value={request.farm_mods ?? []} onChange={(farm_mods) => update({ farm_mods })} />
             <Field label="Minimum PP">
-              <input className="input" type="number" min={0} max={5000} step={10} placeholder="Any" value={request.min_pp ?? ""}
+              <Input type="number" min={0} max={5000} step={10} placeholder="Any" value={request.min_pp ?? ""}
                 onChange={(e) => update({ min_pp: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })} />
             </Field>
           </fieldset>
         )}
         <div className="controls">
-          <button type="button" className="btn btn--primary" disabled={job.running || invalid || !request.farm_mods?.length} onClick={submit}>
+          <Button variant="primary" disabled={job.running || invalid || !request.farm_mods?.length} onClick={submit}>
             {goal === "fc" ? "Assess my FC goal" : goal === "farm" ? "Find maps" : "Find training maps"}
-          </button>
+          </Button>
         </div>
         <JobStatus job={job.job} error={job.error} onCancel={() => void job.cancel()} />
       </Card>
@@ -149,14 +147,14 @@ function FarmMods({ value, onChange }: { value: NonNullable<Request["farm_mods"]
     <div className="stack">
       <div className="modpicker">
         {value.map((m) => (
-          <button key={m} type="button" className="modpicker__chip" aria-pressed="true" title="Remove"
-            onClick={() => onChange(value.filter((v) => v !== m))}>{m === "NM" ? "NM" : `+${m}`} ×</button>
+          <Toggle key={m} className="modpicker__chip" pressed title="Remove"
+            onClick={() => onChange(value.filter((v) => v !== m))}>{m === "NM" ? "NM" : `+${m}`} ×</Toggle>
         ))}
         {!value.length && <span className="muted">Add at least one combination.</span>}
       </div>
       <ModPicker label="Build a combination" allowNone value={draft} onChange={setDraft} action={
-        <button type="button" className="btn btn--primary modpicker__action" disabled={value.includes(draft) || value.length >= GOAL_MODS.length}
-          onClick={() => onChange([...value, draft])}>Add</button>
+        <Button variant="primary" className="modpicker__action" disabled={value.includes(draft) || value.length >= GOAL_MODS.length}
+          onClick={() => onChange([...value, draft])}>Add</Button>
       } />
     </div>
   );
@@ -218,7 +216,7 @@ function GoalResults({ result }: { result: Result }) {
           {result.target.dynamics && <Badge tone="info">{result.target.dynamics}</Badge>}</p>}
         <ul className="list list--bullets">{result.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
         {result.request.goal === "fc" && <AccuracyRange value={result.accuracy} />}
-        {result.replay_path && <Link className="btn btn--sm" to={`/check?path=${encodeURIComponent(result.replay_path)}`}>Open detailed map analysis</Link>}
+        {result.replay_path && <ButtonLink size="sm" to={`/check?path=${encodeURIComponent(result.replay_path)}`}>Open detailed map analysis</ButtonLink>}
       </Card>}
       {result.blockers.length > 0 && (
         <Card title="What to work on for this map">

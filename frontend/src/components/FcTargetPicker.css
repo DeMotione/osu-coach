@@ -1,0 +1,11 @@
+/* components/FcTargetPicker.css: the styles of FcTargetPicker.tsx (#165) */
+
+/* FC a map: the chosen target under the list of replays (a long beatmap link breaks anywhere) */
+.fc-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}

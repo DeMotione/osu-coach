@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import { isBusy, type Schemas } from "../api/client";
 import { useCheckReport, useSettings, useUpload } from "../api/queries";
@@ -8,16 +8,13 @@ import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import type { echarts } from "../charts/echarts";
 import { ClicksView } from "../components/Clicks";
-import { DataTable } from "../components/DataTable";
-import { IconArrowLeft, IconExternal, IconMagnify, IconPlay } from "../components/icons";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
-import { EmptyState, ErrorCard } from "../components/states";
-import { Alert, Card, Dropzone, Page, Row, Stat, Switch, Tiles } from "../components/ui";
 import { clicksCaption } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed, stars } from "../lib/format";
 import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
+import { Alert, Button, ButtonLink, Card, DataTable, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
 
 type Report = Schemas["CheckReport"];
 
@@ -68,9 +65,9 @@ export default function CheckPage() {
             <>
               <Alert tone="bad">{list.error.message}</Alert>
               {opened && (
-                <button type="button" className="btn btn--block" onClick={back}>
+                <Button block onClick={back}>
                   <IconArrowLeft /> Back to your replays
-                </button>
+                </Button>
               )}
             </>
           ) : (
@@ -101,7 +98,7 @@ export default function CheckPage() {
       ) : report.data ? (
         <ReportBody r={report.data} onOpen={(p) => open(p, true)} />
       ) : report.isFetching ? (
-        <div className="skeleton" style={{ height: 420 }} />
+        <Skeleton height={420} />
       ) : null}
     </Page>
   );
@@ -112,7 +109,7 @@ function SummaryCard({ report, pending, current }: { report?: Report; pending: b
     return (
       <Card title="The play" hint="Result, settings and what cost the play.">
         {pending ? (
-          <EmptyState icon={<span className="spinner" />} title="Checking the replay…">
+          <EmptyState icon={<Spinner />} title="Checking the replay…">
             Every note is replayed against the beatmap; your other plays of the map are read for the comparison.
           </EmptyState>
         ) : (
@@ -162,9 +159,9 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
   const s = r.summary;
   return (
     <>
-      <Link className="btn btn--primary" to={`/play-goals?tab=fc&path=${encodeURIComponent(r.path)}&client=${s.client ?? "stable"}&mods=${encodeURIComponent(s.mods_label)}`}>
+      <ButtonLink variant="primary" to={`/play-goals?tab=fc&path=${encodeURIComponent(r.path)}&client=${s.client ?? "stable"}&mods=${encodeURIComponent(s.mods_label)}`}>
         I want to FC this map
-      </Link>
+      </ButtonLink>
       <Tiles n={6}>
         <Stat label="Accuracy" value={pct(s.accuracy, 2)} />
         <Stat label="Combo" value={s.map_combo ? `${int(s.combo)}/${int(s.map_combo)}` : int(s.combo)} />
@@ -288,15 +285,14 @@ function MapPlaysCard({ plays, onOpen }: { plays: Schemas["MapPlays"]; onOpen: (
       title="All your plays of this map"
       hint="Every play of this map in your history and on this computer, newest first. Only plays with the same speed and settings (DT/HT/custom rate, AR/OD/CS/HP, HD/FL) are compared."
       actions={
-        <button
-          type="button"
-          className="btn btn--primary btn--sm"
+        <Button
+          variant="primary" size="sm"
           disabled={!sel || sel.this || !sel.path_exists}
           title={sel && !sel.path_exists ? "The replay file of that play is no longer on this computer (only its numbers were saved)." : undefined}
           onClick={() => sel && onOpen(sel.path)}
         >
           <IconPlay /> Open this play
-        </button>
+        </Button>
       }
       foot={plays.other_settings ? `${plays.other_settings} play(s) with other settings are listed but not compared.` : undefined}
     >

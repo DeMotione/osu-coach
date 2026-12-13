@@ -1,0 +1,31 @@
+/* shared/ui/AnalysingArt.css: the styles of AnalysingArt.tsx (#165) */
+
+.analysing-art { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; }
+
+.analysing-art__head { transform-box: fill-box; transform-origin: 50% 90%; animation: aa-bob 2.4s ease-in-out infinite; }
+
+.analysing-art__note { animation: aa-float 3s ease-in-out infinite; }
+
+.analysing-art__sparkles path { transform-box: fill-box; transform-origin: center; animation: aa-twinkle 2.2s ease-in-out infinite; }
+
+.analysing-art__sparkles path:nth-child(2) { animation-delay: 0.7s; }
+
+.analysing-art__sparkles path:nth-child(3) { animation-delay: 1.4s; }
+
+.analysing-art__steam path { animation: aa-steam 2.4s ease-in infinite; }
+
+.analysing-art__steam path:nth-child(2) { animation-delay: 0.8s; }
+
+.analysing-art__steam path:nth-child(3) { animation-delay: 1.6s; }
+
+.analysing-art__approach { transform-box: fill-box; transform-origin: center; animation: aa-approach 1.8s ease-in infinite; }
+
+.analysing-art__circle { transform-box: fill-box; transform-origin: center; animation: aa-hit 5.4s ease-in-out infinite; }
+
+.analysing-art__circle:nth-of-type(2) { animation-delay: 1.8s; }
+
+.analysing-art__circle:nth-of-type(3) { animation-delay: 3.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .analysing-art * { animation: none !important; }
+}

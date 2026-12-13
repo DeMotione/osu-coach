@@ -1,0 +1,37 @@
+/* components/ModPicker.css: the styles of ModPicker.tsx (#165) */
+
+/* value pickers: toggle chips that build a mod combination */
+.modpicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.modpicker__chip {
+  min-width: 52px;
+  height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-radius: var(--radius-btn);
+}
+
+.modpicker__result {
+  margin-left: var(--s-2);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+/* the action on the combination built (Farm PP's Add): in the chips' row, as tall as they are */
+.modpicker__action { height: var(--control-h); }
+
+/* DT's speed next to the mod chips: a short number field */
+.modpicker__speed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+}
+
+.modpicker__speed .input {
+  width: 6.5em;
+}

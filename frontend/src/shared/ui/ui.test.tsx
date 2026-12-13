@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { FileChips, Stat } from "./ui";
+import { FileChips } from "./fields";
+import { Stat } from "./values";
 
 const files = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i}`, name: `replay ${i + 1}.osr`, path: `/r/${i}.osr` }));
 

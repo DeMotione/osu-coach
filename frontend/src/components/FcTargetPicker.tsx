@@ -1,15 +1,13 @@
 /** FC a map's target (#127): one of your replays, found by its map's name; a replay file or a beatmap link in a dialog. */
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { replayAt, useUpload } from "../api/queries";
-import { useModal } from "../lib/dialog";
 import { localTime, pct } from "../lib/format";
 import { goalMods, modsText } from "../lib/playGoals";
-import { IconX } from "./icons";
 import { useReplays } from "../lib/replaySearch";
 import { ReplayPicker } from "./ReplayPicker";
-import { Alert, Dropzone, Field } from "./ui";
+import { Alert, Button, Dialog, Dropzone, Field, Input } from "../shared";
 
 type Request = Schemas["PlayGoalRequest"];
 type Replay = Schemas["CheckReplay"];
@@ -29,7 +27,7 @@ export function FcTargetPicker({ request, update }: { request: Request; update: 
     <div className="stack">
       <ReplayPicker replays={replays} label="Find the map you want to FC" selected={request.replay_path ?? null} analysableOnly
         onPick={(r) => update(r ? replayTarget(r) : { replay_path: null })} otherwise="use a replay file or a beatmap link"
-        aside={<button type="button" className="btn" onClick={() => setOther(true)}>Replay file or beatmap link…</button>} />
+        aside={<Button onClick={() => setOther(true)}>Replay file or beatmap link…</Button>} />
       <p className="fc-target">
         {request.replay_path ? (
           <span>Target: <strong>{chosen?.map ?? request.replay_path.split(/[\\/]/).pop()}</strong>
@@ -40,7 +38,7 @@ export function FcTargetPicker({ request, update }: { request: Request; update: 
           <span className="muted">No target yet: pick one of your replays, or use a replay file or a beatmap link.</span>
         )}
         {(request.replay_path || request.beatmap) && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => update({ replay_path: null, beatmap: null })}>Clear</button>
+          <Button variant="ghost" size="sm" onClick={() => update({ replay_path: null, beatmap: null })}>Clear</Button>
         )}
       </p>
       {other && (
@@ -58,13 +56,10 @@ function OtherTargetDialog({ beatmap, onReplay, onBeatmap, onClose }: {
   onBeatmap: (link: string) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
   const [link, setLink] = useState(beatmap);
   const { upload, error: uploadError } = useUpload();
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  useModal(ref);
 
   const takeFile = async (files: File[]) => {
     setError(null);
@@ -91,38 +86,27 @@ function OtherTargetDialog({ beatmap, onReplay, onBeatmap, onClose }: {
   };
 
   return (
-    <dialog ref={ref} className="goal-dialog" aria-labelledby={`${id}-title`} onClose={onClose}>
-      <div className="goal-dialog__head">
-        <h2 id={`${id}-title`} className="card__title">Replay file or beatmap link</h2>
-        <button type="button" className="btn btn--ghost btn--sm" aria-label="Close" onClick={onClose}>
-          <IconX />
-        </button>
-      </div>
-      <div className="goal-dialog__body">
-        <section className="stack">
-          <h3 className="section__title">A replay file</h3>
-          <Dropzone accept=".osr" multiple={false} title={reading ? "Reading the replay…" : "Drop your replay, or click to choose it"}
-            help="Export an .osr from your results screen." onFiles={(files) => void takeFile(files)} />
-        </section>
-        <section className="stack">
-          <h3 className="section__title">A beatmap link</h3>
-          <form className="controls" onSubmit={(e) => {
-            e.preventDefault();
-            if (link.trim()) chooseLink();
-          }}>
-            <Field label="Beatmap link">
-              <input className="input" placeholder="https://osu.ppy.sh/beatmapsets/123#osu/456" value={link}
-                onChange={(e) => setLink(e.target.value)} />
-            </Field>
-            <button type="submit" className="btn btn--primary" disabled={!link.trim()}>Use this beatmap</button>
-          </form>
-          <p className="small muted">On osu.ppy.sh open the specific difficulty (not the whole set) and copy the address.</p>
-        </section>
-        {(error ?? uploadError) && <Alert tone="bad">{error ?? uploadError}</Alert>}
-      </div>
-      <div className="goal-dialog__foot">
-        <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
-      </div>
-    </dialog>
+    <Dialog title="Replay file or beatmap link" onClose={onClose} foot={<Button variant="ghost" onClick={onClose}>Cancel</Button>}>
+      <section className="stack">
+        <h3 className="section__title">A replay file</h3>
+        <Dropzone accept=".osr" multiple={false} title={reading ? "Reading the replay…" : "Drop your replay, or click to choose it"}
+          help="Export an .osr from your results screen." onFiles={(files) => void takeFile(files)} />
+      </section>
+      <section className="stack">
+        <h3 className="section__title">A beatmap link</h3>
+        <form className="controls" onSubmit={(e) => {
+          e.preventDefault();
+          if (link.trim()) chooseLink();
+        }}>
+          <Field label="Beatmap link">
+            <Input placeholder="https://osu.ppy.sh/beatmapsets/123#osu/456" value={link}
+              onChange={(e) => setLink(e.target.value)} />
+          </Field>
+          <Button type="submit" variant="primary" disabled={!link.trim()}>Use this beatmap</Button>
+        </form>
+        <p className="small muted">On osu.ppy.sh open the specific difficulty (not the whole set) and copy the address.</p>
+      </section>
+      {(error ?? uploadError) && <Alert tone="bad">{error ?? uploadError}</Alert>}
+    </Dialog>
   );
 }

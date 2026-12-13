@@ -3,9 +3,7 @@ import { useMemo, useState } from "react";
 import { api, downloadFile, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { useExportPreview, useMergeStable, useMeta } from "../api/queries";
-import { IconDownload } from "./icons";
-import { JobStatus } from "./states";
-import { Alert, Card, Field, Section, Tabs } from "./ui";
+import { Alert, Button, Card, Field, IconDownload, Input, JobStatus, Section, Tabs } from "../shared";
 
 type MapRow = Schemas["MapRow"];
 type Client = "lazer" | "stable";
@@ -85,14 +83,13 @@ function LazerTab({ body, preview }: {
         </p>
         <p className="small muted">{count}</p>
         <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn--primary"
+          <Button
+            variant="primary"
             disabled={!found || send.running}
             onClick={() => void send.run(() => unwrap(api.POST("/api/exports/lazer-send", { body })))}
           >
             <IconDownload /> Send the maps to lazer
-          </button>
+          </Button>
         </div>
         {meta.data && !found && (
           <Alert tone="warn">
@@ -144,18 +141,17 @@ function StableTab({ body, preview, setIds, unknownSets, onCollection }: {
           collection.db, e.g. for Collection Manager.
         </p>
         <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn--primary"
+          <Button
+            variant="primary"
             disabled={!preview?.stable_available || merge.isPending}
             title={preview && !preview.stable_available ? "No osu!stable install was found on this computer." : undefined}
             onClick={() => merge.mutate(body)}
           >
             Add to my osu!stable collections
-          </button>
-          <button type="button" className="btn" onClick={onCollection}>
+          </Button>
+          <Button onClick={onCollection}>
             <IconDownload /> collection.db
-          </button>
+          </Button>
         </div>
         {merge.isSuccess && (
           <Alert tone="good">
@@ -166,18 +162,16 @@ function StableTab({ body, preview, setIds, unknownSets, onCollection }: {
       </Section>
       <Section title="The maps (.osz)">
         <Field label="Download the maps to" help="osu!stable picks up .osz files in its Songs folder on the next start (or F5 in song select).">
-          <input className="input" value={dest} onChange={(e) => setFolder(e.target.value)} spellCheck={false} />
+          <Input value={dest} onChange={(e) => setFolder(e.target.value)} spellCheck={false} />
         </Field>
-        <button
-          type="button"
-          className="btn"
+        <Button
           disabled={osz.running || !dest.trim() || !setIds.length}
           onClick={() =>
             void osz.run(() => unwrap(api.POST("/api/exports/osz", { body: { folder: dest.trim(), set_ids: setIds } })))
           }
         >
           <IconDownload /> Download all {setIds.length} maps
-        </button>
+        </Button>
         {unknownSets > 0 && (
           <p className="small muted">
             {unknownSets} map(s) have no known beatmap set, so they can't be downloaded here (sending them to lazer looks them up).

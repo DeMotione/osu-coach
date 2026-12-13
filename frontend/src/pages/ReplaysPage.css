@@ -1,0 +1,32 @@
+/* pages/ReplaysPage.css: the styles of ReplaysPage.tsx (#165) */
+
+/* the osu! installs a scan reads (their folders): a long path breaks anywhere */
+.installs-read {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the files added by hand, with how many and a way to forget them */
+.added-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.added-files__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.cell-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 110px;
+}
+
+.cell-bar .meter {
+  flex: 1;
+}

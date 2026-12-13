@@ -1,23 +1,17 @@
 import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router";
 
 import { isApiError, type Schemas } from "../api/client";
 import { useMeta, useProgress, useProgressPlayers, useProgressPlays, useSettings } from "../api/queries";
 import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import { starsChart } from "../charts/progress";
-import { DataTable } from "../components/DataTable";
-import { DateRangePicker } from "../components/DateRangePicker";
-import { IconTrend } from "../components/icons";
-import { EmptyState, ErrorCard, LoadingPage } from "../components/states";
 import { PlayCalendar } from "../components/PlayCalendar";
 import { SkillTrends } from "../components/SkillTrends";
-import { Card, Delta, Field, Page, Row, Segmented, Stat, Tiles } from "../components/ui";
-import { Verdict } from "../components/Verdict";
 import { playStats } from "../lib/playCalendar";
 import { ends, periodLabel, periodStart, timeline } from "../lib/progressTime";
 import { meaningful, skillTrends, type Trend } from "../lib/skillTrends";
 import { fmt, int, isoDay, localTime, pct, shortLabel, stars as starsText } from "../lib/format";
+import { ButtonLink, Card, DataTable, DateRangePicker, Delta, EmptyState, ErrorCard, Field, IconTrend, LoadingPage, Page, Row, Segmented, Select, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
 type Period = Schemas["ProgressOut"]["period"];
 type PRow = Schemas["PeriodRow"];
@@ -49,9 +43,9 @@ export default function ProgressPage() {
           icon={<IconTrend />}
           title="Nothing saved yet"
           action={
-            <Link className="btn btn--primary" to="/replays">
+            <ButtonLink variant="primary" to="/replays">
               Go to Replays
-            </Link>
+            </ButtonLink>
           }
         >
           Analyse your replays on the Replays page — choose All there once to fill in your older months.
@@ -65,13 +59,13 @@ export default function ProgressPage() {
         <Card>
           <div className="controls">
             <Field label="Player">
-              <select className="select" value={chosen ?? ""} onChange={(e) => setPlayer(e.target.value)}>
+              <Select value={chosen ?? ""} onChange={(e) => setPlayer(e.target.value)}>
                 {names.map((n) => (
                   <option key={n.name} value={n.name}>
                     {n.name || "(no name)"} ({n.plays} plays saved)
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             {q.data.analysed_plays !== null && q.data.analysed_plays !== undefined ? (
               <Field label="Replays">
@@ -179,7 +173,7 @@ function ProgressBody({
         <Stat label="Accuracy" value={pct(last.accuracy, 2)} note={delta(last, prev, "accuracy", 2, 100)} />
         <Stat label="Play time" value={fmt(last.minutes, 0, " min")} note={delta(last, prev, "minutes", 0)} />
       </Tiles>
-      <p className="small muted" style={{ marginTop: -6 }}>
+      <p className="small muted pull-up">
         {last.key}
         {prev ? ` compared with ${prev.key}.` : "."}
         {last.few_plays ? ` Few plays that ${word} — the numbers are rough.` : ""}
@@ -261,7 +255,7 @@ function CalendarCard({ player, replays }: { player: string; replays: Replays })
           <PlayCalendar plays={plays} />
         </>
       ) : (
-        <div className="skeleton" style={{ height: 160 }} />
+        <Skeleton height={160} />
       )}
     </Card>
   );
@@ -304,13 +298,13 @@ function PlaysCard({ rows, period, player, replays }: { rows: PRow[]; period: Pe
       title={`Plays of one ${WORD[period]}`}
       hint={`Every play saved for the ${WORD[period]} you pick: result, accuracy and misses.`}
       actions={
-        <select className="select" value={key ?? ""} onChange={(e) => setPicked(e.target.value)} aria-label="Period">
+        <Select value={key ?? ""} onChange={(e) => setPicked(e.target.value)} aria-label="Period">
           {keys.map((k) => (
             <option key={k} value={k}>
               {k}
             </option>
           ))}
-        </select>
+        </Select>
       }
     >
       <DataTable

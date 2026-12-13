@@ -6,19 +6,15 @@ import { Chart } from "../charts/Chart";
 import { judgedBars } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
 import { ClicksView } from "../components/Clicks";
-import { DateRangePicker } from "../components/DateRangePicker";
 import { PlayfieldGrid, QuadrantGrid } from "../components/Heat";
-import { RangeSlider } from "../components/RangeSlider";
-import { QueryView } from "../components/states";
-import { Card, Page, Row, Segmented, Stat, Tiles } from "../components/ui";
 import { ChartNote } from "../components/ChartNote";
-import { PractiseLink, Verdict } from "../components/Verdict";
 import { type AimKind, aimSpot } from "../lib/practise";
 import { ANGLE_SHORT, averageAlong, jumpAngle, jumpDirection, jumpDistance, overshoot, screenPart } from "../lib/aimWords";
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
 import { dayOf, type DayRange } from "../lib/dateRange";
 import { int, pct, signed } from "../lib/format";
 import { judge, type Judged, listed, MIN_NOTES, share, times, weakest } from "../lib/verdict";
+import { Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
 export default function AimPage() {
   const q = useAim();
@@ -249,7 +245,7 @@ function ClicksCard() {
       {q.data ? (
         <ClicksView clicks={q.data} empty={Object.keys(filter).length ? "Not enough clicks in these plays" : undefined} />
       ) : (
-        <div className="skeleton grow" style={{ minHeight: 360 }} />
+        <Skeleton className="grow" minHeight={360} />
       )}
     </Card>
   );

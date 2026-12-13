@@ -1,0 +1,11 @@
+/* pages/OverviewPage.css: the styles of OverviewPage.tsx (#165) */
+
+/* a value typed in and applied with a button, e.g. the level set by hand */
+.apply-form {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.apply-form .input {
+  width: 96px;
+}
