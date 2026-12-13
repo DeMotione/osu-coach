@@ -40,13 +40,17 @@ npm run dev              # http://localhost:5173 — /api and /docs are forwarde
 
 ```
 src/
+  shared/       the shared building blocks, one import path (shared/index.ts): see AGENTS.md, "Shared UI"
+    ui/         buttons, fields, dialogs, cards, states, tables, date pickers… each with its stylesheet
+    styles/     tokens (light / dark), base, page layout, rules several parts share
+    icons.tsx
   api/          client (typed fetch, errors), query hooks, background jobs, generated OpenAPI types
-  app/          shell: router, sidebar, query client
+  app/          shell: router, sidebar, status bar, query client (and its stylesheet)
   charts/       ECharts wrapper and one module of chart builders per page (pure functions of data + theme)
-  components/   UI kit (cards, rows, tiles, controls, states), tables, exports, heat maps
-  pages/        one file per page
+  components/   feature components: map tables, exports, heat maps, the setup guide… (stylesheets next to them)
+  pages/        one file per page (and its stylesheet)
   lib/          formatting, inline Markdown, theme, hooks
-  styles/       tokens (light / dark), base, layout grid, components
+  index.css     every stylesheet, in cascade order
 ```
 
 ## Layout rules

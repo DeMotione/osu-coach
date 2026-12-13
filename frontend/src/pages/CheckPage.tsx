@@ -8,16 +8,13 @@ import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import type { echarts } from "../charts/echarts";
 import { ClicksView } from "../components/Clicks";
-import { DataTable } from "../components/DataTable";
-import { IconArrowLeft, IconExternal, IconMagnify, IconPlay } from "../components/icons";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
-import { EmptyState, ErrorCard } from "../components/states";
-import { Alert, Button, ButtonLink, Card, Dropzone, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../components/ui";
 import { clicksCaption } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed, stars } from "../lib/format";
 import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
+import { Alert, Button, ButtonLink, Card, DataTable, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
 
 type Report = Schemas["CheckReport"];
 

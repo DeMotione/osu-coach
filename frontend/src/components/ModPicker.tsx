@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Schemas } from "../api/client";
 import { MAX_RATE, MIN_RATE, MOD_PARTS, modsText, toggleMods } from "../lib/playGoals";
-import { Input, Toggle } from "./ui";
+import { Input, Toggle } from "../shared";
 
 type Mods = NonNullable<Schemas["PlayGoalRequest"]["mods"]>;
 

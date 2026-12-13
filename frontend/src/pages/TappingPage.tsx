@@ -6,13 +6,11 @@ import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import { fallBehindChart, fallBehindSpeedChart, streamSpeedChart, timingChart, type TimingScale } from "../charts/tapping";
 import { MapTable } from "../components/MapTable";
-import { EmptyState, QueryView } from "../components/states";
-import { Card, Field, Meter, Page, Row, Segmented, Stat, Tabs, Tiles } from "../components/ui";
-import { Verdict } from "../components/Verdict";
 import { streamLengths, streamSpeeds } from "../lib/practise";
 import { fmt, pct, signed } from "../lib/format";
 import { bpmRanges, keySharesFor, keysVerdict, lateInMap, timingVerdict, type Client } from "../lib/tappingWords";
 import { listed, MIN_NOTES } from "../lib/verdict";
+import { Card, EmptyState, Field, Meter, Page, QueryView, Row, Segmented, Stat, Tabs, Tiles, Verdict } from "../shared";
 
 const signedMs = (v: number | null) => (v === null ? undefined : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)} ms`);
 

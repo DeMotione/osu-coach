@@ -1,9 +1,7 @@
 import type { Schemas } from "../api/client";
 import { fmt, localTime, mapName } from "../lib/format";
-import { DataTable } from "./DataTable";
-import { IconExternal } from "./icons";
 import { OpenInLazer } from "./OpenInLazer";
-import { ButtonAnchor, Card } from "./ui";
+import { ButtonAnchor, Card, DataTable, IconExternal } from "../shared";
 
 type Completed = Schemas["CompletedMap"];
 

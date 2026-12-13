@@ -6,14 +6,11 @@ import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import { judgedBars } from "../charts/judged";
 import { ChartNote } from "../components/ChartNote";
-import { DataTable } from "../components/DataTable";
 import { SliderMissesCard } from "../components/SliderMisses";
-import { EmptyState, QueryView } from "../components/states";
-import { Card, Page, Row, Stat, Tiles } from "../components/ui";
-import { Verdict } from "../components/Verdict";
 import { approachRates } from "../lib/practise";
 import { fmt, int, pct } from "../lib/format";
 import { judge, type Judged, listed, share, times, weakest } from "../lib/verdict";
+import { Card, DataTable, EmptyState, Page, QueryView, Row, Stat, Tiles, Verdict } from "../shared";
 
 type Page_ = Schemas["SlidersReadingPage"];
 

@@ -2,9 +2,8 @@ import { Link } from "react-router";
 
 import type { Schemas } from "../api/client";
 import { useTips } from "../api/queries";
-import { QueryView } from "../components/states";
-import { Alert, Badge, Card, Page } from "../components/ui";
 import { Md } from "../lib/markdown";
+import { Alert, Badge, Card, Page, QueryView } from "../shared";
 
 type Tip = Schemas["TipOut"];
 

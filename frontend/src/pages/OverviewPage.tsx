@@ -7,13 +7,11 @@ import { Chart } from "../charts/Chart";
 import { compareBars, MISS_SHORT, missCauses, starLevels } from "../charts/overview";
 import type { ChartTheme } from "../charts/palette";
 import { StarPicker } from "../components/StarPicker";
-import { QueryView } from "../components/states";
-import { Alert, ApplyStatus, Badge, Button, Card, Input, Page, Row, Stat, Switch, Tiles } from "../components/ui";
-import { Verdict } from "../components/Verdict";
 import { PRACTISABLE, type PractiseSkill } from "../lib/practise";
 import { fmt, pct, span, stars } from "../lib/format";
 import { bestAndWorst } from "../lib/skillVerdict";
 import { pickTarget, starLabel, targetOptions } from "../lib/starCompare";
+import { Alert, ApplyStatus, Badge, Button, Card, Input, Page, QueryView, Row, Stat, Switch, Tiles, Verdict } from "../shared";
 
 type Overview = Schemas["Overview"];
 

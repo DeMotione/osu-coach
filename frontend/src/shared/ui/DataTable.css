@@ -1,0 +1,126 @@
+/* shared/ui/DataTable.css: the styles of DataTable.tsx (#165) */
+
+/* ------------------------------------------------------------------ tables */
+.table-wrap {
+  overflow: auto;
+  border-radius: var(--radius-btn);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  max-height: var(--table-max, 520px);
+}
+
+.table-wrap--fill {
+  flex: 1;
+  max-height: none;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--s-2-5) var(--s-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* on the thead, not per cell: a blur per cell showed seams between the headers */
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  /* the blur doesn't reach rows under it, so any more transparency lets them read through */
+  background: var(--table-head);
+  backdrop-filter: blur(12px);
+}
+
+/* no backdrop-filter here: per cell, it drew seams between the headers, and the row fade below already hides rows */
+.is-mica-desktop .table thead {
+  position: static;
+  background: none;
+  backdrop-filter: none;
+}
+
+.is-mica-desktop .table th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  background: var(--table-head-mica);
+  backdrop-filter: none;
+}
+
+.table th {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: var(--row);
+}
+
+.table tr.selectable {
+  cursor: pointer;
+}
+
+.table tr.selected td {
+  background: var(--accent-soft) !important;
+}
+
+.table td.num,
+.table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table td.center,
+.table th.center {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a centred number column's header wraps ("Skill / demand"), so the column is as narrow as its numbers */
+.table th.center {
+  white-space: normal;
+}
+
+.table td.wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+
+.table td.strong {
+  font-weight: 560;
+}
+
+/* a table that fills its card: rows share the height */
+.table-wrap--fill .table {
+  height: 100%;
+}
+
+.table-wrap--fill thead tr {
+  height: 38px;
+}

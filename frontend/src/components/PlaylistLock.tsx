@@ -1,6 +1,5 @@
 import type { Job } from "../api/client";
-import { Cover } from "./Cover";
-import { Button, Progress } from "./ui";
+import { Button, Cover, Progress } from "../shared";
 
 /**
  * Covers the page while a playlist is made (#144), as the analysis does: "Practise this" on an analysis page, Show

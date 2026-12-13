@@ -4,8 +4,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../api/client";
 import { useJob, useJobs } from "../api/jobs";
 import { useInstalls, useMeta, usePatchSettings, useSettings, useSwitchClient } from "../api/queries";
-import { QueryView } from "../components/states";
-import { Alert, ApplyStatus, Card, Checkbox, Field, Page, Row, Segmented, Switch } from "../components/ui";
+import { Alert, ApplyStatus, Card, Checkbox, Field, Page, QueryView, Row, Segmented, Switch } from "../shared";
 
 type Settings = Schemas["AppSettings"];
 type Engine = Settings["rating_engine"];

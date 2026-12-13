@@ -1,6 +1,5 @@
 import { canGoBack, canGoForward, type Rounds } from "../lib/playlist";
-import { IconArrowLeft, IconArrowRight, IconRefresh } from "./icons";
-import { Button } from "./ui";
+import { Button, IconArrowLeft, IconArrowRight, IconRefresh } from "../shared";
 
 /** Which five of a stage's ``total`` maps are on screen, with Back / Forward through the groups shown before and
  * Other maps for a new one. Both arrows stay in place, so the buttons never shift under the pointer: Back is off at

@@ -13,7 +13,7 @@ osu-coach analyzes osu! replays and gives coaching advice. Monorepo: Python 3.11
   - `main.py` (the ASGI app), `cli.py`, `config.py`.
 - `backend/tests/` — mirrors the source: `tests/domain/<subject>/`, `tests/infra/`, `tests/features/<slice>/`, `tests/app/`; fixtures in `tests/resources/` (indexed by `index.json`).
 - `backend/tools/` — maintenance scripts (pool building, test-data fetching, sim debugging/validation).
-- `frontend/src/` — `api/` (typed client, hooks, generated schema), `pages/`, `components/`, `charts/`, `lib/`, `styles/`, `app/`.
+- `frontend/src/` — `shared/` (the shared building blocks: `ui/` components with their styles, `icons.tsx`, `styles/` with the design tokens, base and page layout; one import path, `shared/index.ts`), `api/` (typed client, hooks, generated schema), `pages/` and `components/` (features, each with its stylesheet next to it), `charts/`, `lib/`, `app/` (the shell), `index.css` (every stylesheet, in cascade order).
 - `packaging/` — PyInstaller spec, server zipper, app entry point. `desktop/` — Tauri shell.
 - `vendor/rosu-pp-2026/` — prebuilt wheels (and their build script) of rosu-pp's unreleased port of osu!'s star rating of 2026-07-03, module `rosu_pp_2026`; its README says how to rebuild them, what data to rebuild after a change of calculator, and how to drop them once rosu-pp-py releases it.
 - `build/`, `dist/`, `desktop/src-tauri/target/`, `frontend/test-results/` are build output; don't edit.
@@ -56,6 +56,16 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs Python 3.11 and 3
 
 - Pages are a single column of blocks: a full-width card, a Row (exactly 2 equal-height children), or Tiles (1/2/3/4/6/8 columns, filling the grid evenly). No empty grid rows, sideways scroll, or card overflow; e2e tests check this at desktop and mobile widths.
 - `src/charts/` holds pure ECharts option builders (data + theme in, options out).
+
+### Shared UI (#165)
+
+One design everywhere: no look is made up in a page or feature component.
+
+- Look in `src/shared/` first and import from it (`../shared`): `Button` / `ButtonLink` / `ButtonAnchor`, `Toggle` (any on/off choice), `Input`, `Select`, `TextArea`, `Checkbox`, `Switch`, `Segmented`, `Pills`, `Tabs`, `Field`, `Dialog`, `Cover`, `Card`, `Row`, `Tiles`, `Section`, `Stat`, `Alert`, `Badge`, `ApplyStatus`, `Spinner`, `Skeleton`, the states (`EmptyState`, `QueryView`, `JobStatus`, …), `DataTable`, `DateRangePicker`, `RangeSlider`, `Verdict`, the icons.
+- If one almost fits, extend it (a prop, a variant) instead of writing another. A new building block that two places need goes into `src/shared/ui/` with its stylesheet next to it; a component only one feature needs stays in `components/` or `pages/` and is built from shared ones.
+- Styles: a stylesheet sits next to its component (`MapTable.tsx` → `MapTable.css`) and is imported in `src/index.css`, in cascade order (shared first). Colours, type sizes, spacing, radii, layers (`z-index`) and timings come from the tokens in `src/shared/styles/tokens.css`; a value the scale lacks is a new token there, not a literal. Spacing between and around things is on the scale (`--s-*`, half steps inside small controls); only a 1–3px optical nudge inside a control stays in px.
+- No `style={{…}}` but for values worked out from data (a bar's width, a heat colour); no hand-written `btn`, `input`, `select`, `textarea`, `dialog`… classes outside `src/shared`. Class names stay as they are: the e2e tests find elements by them (no CSS modules).
+- `src/shared/styleRules.test.ts` checks all of this; an exception goes on its allow-lists with the reason.
 - The PWA precaches the app shell but never caches `/api`.
 
 ## Testing notes

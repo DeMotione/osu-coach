@@ -2,8 +2,7 @@ import { useState } from "react";
 
 import { api, unwrap } from "../api/client";
 import { useMeta } from "../api/queries";
-import { IconPlay, IconWarn } from "./icons";
-import { Button } from "./ui";
+import { Button, IconPlay, IconWarn } from "../shared";
 
 /** Opens the map's page in osu!lazer with its difficulty picked; lazer's "Go to beatmap" button (») there jumps to it
  * in song select. Shown only when lazer was found and the map has an id on the osu! website. */

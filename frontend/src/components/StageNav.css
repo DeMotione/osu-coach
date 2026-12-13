@@ -1,0 +1,10 @@
+/* components/StageNav.css: the styles of StageNav.tsx (#165) */
+
+/* a playlist stage's "showing 1–5 of N", Back, Forward and Other maps: wraps on narrow cards */
+.stage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}

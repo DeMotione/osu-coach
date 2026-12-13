@@ -10,16 +10,14 @@ import { goalsChart } from "../charts/progress";
 import { AddGoal } from "../components/AddGoalDialog";
 import { CompletedMaps } from "../components/CompletedMaps";
 import { ExportPanel } from "../components/ExportPanel";
-import { IconTrash } from "../components/icons";
 import { MapTable } from "../components/MapTable";
 import { PlaylistLock } from "../components/PlaylistLock";
 import { RecommendationControls, type RecommendationOptions } from "../components/RecommendationControls";
 import { StageNav } from "../components/StageNav";
-import { EmptyState, ErrorCard, JobStatus, LoadingPage } from "../components/states";
-import { Alert, Badge, Button, Card, Page, Progress, Stat, Tabs, Tiles } from "../components/ui";
 import { goalLeft, goalValue } from "../lib/goals";
 import { loadPlaylist, playlistKey, practised, savePlaylist, STAGE_SIZE, stageMaps, useRounds, type PlaylistControls } from "../lib/playlist";
 import { speedFitNotice } from "../lib/recommendationFit";
+import { Alert, Badge, Button, Card, EmptyState, ErrorCard, IconTrash, JobStatus, LoadingPage, Page, Progress, Stat, Tabs, Tiles } from "../shared";
 
 type Tab = "goals" | "playlist";
 

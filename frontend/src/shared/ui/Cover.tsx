@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 
-import { useModal } from "../lib/dialog";
+import { useModal } from "../../lib/dialog";
 import { AnalysingArt } from "./AnalysingArt";
 
 /**

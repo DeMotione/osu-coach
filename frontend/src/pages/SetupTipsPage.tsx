@@ -2,10 +2,8 @@ import { useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useSaveSetup, useSettings, useSetup, useSetupTips } from "../api/queries";
-import { IconCheck, IconSliders } from "../components/icons";
 import { SetupDetails, setupToSave, type Setup } from "../components/SetupForm";
-import { QueryView } from "../components/states";
-import { Alert, Button, Card, Field, Hint, Page, Segmented } from "../components/ui";
+import { Alert, Button, Card, Field, Hint, IconCheck, IconSliders, Page, QueryView, Segmented } from "../shared";
 
 type Advice = Schemas["SetupAdvice"];
 

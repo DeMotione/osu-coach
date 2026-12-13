@@ -1,0 +1,39 @@
+/* components/SetupForm.css: the styles of SetupForm.tsx (#165) */
+
+/* ------------------------------------------------------------------ forms */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3-5) var(--s-4);
+}
+
+.form-grid .span-2 {
+  grid-column: span 2;
+}
+
+.sayo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3-5) var(--s-4);
+}
+
+.sayo-toggle {
+  justify-content: flex-end;
+  padding-bottom: var(--s-2);
+}
+
+@media (max-width: 900px) {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid .span-2 {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .sayo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

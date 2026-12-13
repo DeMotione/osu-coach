@@ -4,9 +4,7 @@ import type { Schemas } from "../api/client";
 import { useAddGoal } from "../api/queries";
 import { isoDay } from "../lib/format";
 import { blockedSkills, goalValue, nextTarget } from "../lib/goals";
-import { DatePicker } from "./DateRangePicker";
-import { IconPlus } from "./icons";
-import { Alert, Button, Dialog, Field, Input, Toggle } from "./ui";
+import { Alert, Button, DatePicker, Dialog, Field, IconPlus, Input, Toggle } from "../shared";
 
 type Goals = Schemas["GoalsOut"];
 

@@ -1,0 +1,68 @@
+/* shared/ui/Verdict.css: the styles of Verdict.tsx (#165) */
+
+/* a verdict is the headline of the page: tinted, with a coloured edge and a big coloured title */
+.card.verdict {
+  --tone: var(--info);
+  --tone-soft: var(--info-soft);
+  background: linear-gradient(var(--tone-soft), var(--tone-soft)), var(--grain), var(--sheen-soft), var(--glass-card);
+  box-shadow: inset 4px 0 0 var(--tone), var(--glass-edge), var(--elev-glass);
+}
+
+.card.verdict--good {
+  --tone: var(--good);
+  --tone-soft: var(--good-soft);
+}
+
+.card.verdict--warn {
+  --tone: var(--warn);
+  --tone-soft: var(--warn-soft);
+}
+
+.card.verdict--bad {
+  --tone: var(--bad);
+  --tone-soft: var(--bad-soft);
+}
+
+.verdict .card__title {
+  color: var(--tone);
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ a card's answer first (Verdict) */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-btn);
+  border-left: 3px solid var(--info);
+  background: var(--info-soft);
+}
+
+.verdict--bad { border-left-color: var(--bad); background: var(--bad-soft); }
+
+.verdict--good { border-left-color: var(--good); background: var(--good-soft); }
+
+.verdict--muted { border-left-color: var(--border-strong); background: var(--surface-2); }
+
+.verdict__value {
+  flex: none;
+  font-size: var(--t-2xl);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--info);
+}
+
+.verdict--bad .verdict__value { color: var(--bad); }
+
+.verdict--good .verdict__value { color: var(--good); }
+
+.verdict--muted .verdict__value { color: var(--muted); }
+
+.verdict__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-width: 0; flex: 1; }
+
+.verdict__text { margin: 0; flex: 1 1 260px; font-size: var(--t-md); line-height: 1.4; }
+
+.verdict__practise { flex: none; display: inline-flex; align-items: center; gap: var(--s-1-5); }

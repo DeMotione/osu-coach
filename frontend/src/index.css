@@ -1,0 +1,49 @@
+/* Every stylesheet of the app, in cascade order (#165): the tokens and base, the page layout and what several parts
+ * share (src/shared/styles) with the app's shell, the shared building blocks' styles (next to them in src/shared/ui), then
+ * each feature's styles next to its component or page. A new stylesheet is added here (styleRules.test.ts checks). */
+@import "@fontsource-variable/inter/index.css";
+@import "./shared/styles/tokens.css";
+@import "./shared/styles/base.css";
+@import "./shared/styles/layout.css";
+@import "./app/Layout.css"; /* the shell: before the shared rules, which override some of it (.dot) */
+@import "./shared/styles/common.css";
+@import "./components/CompletedMaps.css"; /* before the shared table rules, as its narrow cards expect */
+@import "./shared/ui/Hint.css";
+@import "./shared/ui/fields.css";
+@import "./shared/ui/Button.css";
+@import "./shared/ui/Verdict.css";
+@import "./shared/ui/values.css";
+@import "./shared/ui/states.css";
+@import "./shared/ui/DataTable.css";
+@import "./shared/ui/RangeSlider.css";
+@import "./shared/ui/DateRangePicker.css";
+@import "./shared/ui/Dialog.css";
+@import "./shared/ui/Cover.css";
+@import "./shared/ui/AnalysingArt.css";
+@import "./pages/ProgressPage.css";
+@import "./components/NewPlayNotice.css";
+@import "./components/StageNav.css";
+@import "./components/ModPicker.css";
+@import "./pages/ReplaysPage.css";
+@import "./components/FcTargetPicker.css";
+@import "./components/StarPicker.css";
+@import "./components/ReplayPicker.css";
+@import "./components/MapTable.css";
+@import "./components/ModsIcons.css";
+@import "./components/RecommendationControls.css";
+@import "./pages/TappingPage.css";
+@import "./charts/Chart.css";
+@import "./pages/AimPage.css";
+@import "./components/Heat.css";
+@import "./components/onboarding/DoneStep.css";
+@import "./pages/SetupTipsPage.css";
+@import "./components/AddGoalDialog.css";
+@import "./pages/TipsPage.css";
+@import "./pages/SkillsPage.css";
+@import "./pages/OverviewPage.css";
+@import "./components/SetupForm.css";
+@import "./components/ChartNote.css";
+@import "./components/PlayCalendar.css";
+@import "./components/SkillTrends.css";
+@import "./components/SliderMisses.css";
+@import "./components/onboarding/onboarding.css";

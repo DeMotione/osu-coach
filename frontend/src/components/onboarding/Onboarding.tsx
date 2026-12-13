@@ -7,15 +7,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { usePatchSettings, useSaveSetup, useSetup } from "../../api/queries";
-import { BrandMark, IconArrowLeft, IconArrowRight, IconCheck } from "../icons";
 import { setupToSave, type Setup, type SetupPatch } from "../SetupForm";
 import { ClientStep } from "./ClientStep";
 import { DoneStep } from "./DoneStep";
 import { GuideStep } from "./GuideStep";
 import { PlaystyleStep } from "./PlaystyleStep";
 import { ReplaysStep, useReplayRun, type ReplayRun } from "./ReplaysStep";
-import { Button } from "../../components/ui";
-import { Skeleton } from "../ui";
+import { BrandMark, Button, IconArrowLeft, IconArrowRight, IconCheck, Skeleton } from "../../shared";
 
 const STEPS = [
   { key: "client", label: "osu! version" },

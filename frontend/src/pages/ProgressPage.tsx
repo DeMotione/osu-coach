@@ -5,18 +5,13 @@ import { useMeta, useProgress, useProgressPlayers, useProgressPlays, useSettings
 import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
 import { starsChart } from "../charts/progress";
-import { DataTable } from "../components/DataTable";
-import { DateRangePicker } from "../components/DateRangePicker";
-import { IconTrend } from "../components/icons";
-import { EmptyState, ErrorCard, LoadingPage } from "../components/states";
 import { PlayCalendar } from "../components/PlayCalendar";
 import { SkillTrends } from "../components/SkillTrends";
-import { ButtonLink, Card, Delta, Field, Page, Row, Segmented, Select, Skeleton, Stat, Tiles } from "../components/ui";
-import { Verdict } from "../components/Verdict";
 import { playStats } from "../lib/playCalendar";
 import { ends, periodLabel, periodStart, timeline } from "../lib/progressTime";
 import { meaningful, skillTrends, type Trend } from "../lib/skillTrends";
 import { fmt, int, isoDay, localTime, pct, shortLabel, stars as starsText } from "../lib/format";
+import { ButtonLink, Card, DataTable, DateRangePicker, Delta, EmptyState, ErrorCard, Field, IconTrend, LoadingPage, Page, Row, Segmented, Select, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
 type Period = Schemas["ProgressOut"]["period"];
 type PRow = Schemas["PeriodRow"];

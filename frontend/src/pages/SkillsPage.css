@@ -1,0 +1,33 @@
+/* pages/SkillsPage.css: the styles of SkillsPage.tsx (#165) */
+
+/* ------------------------------------------------------------------ goal card */
+.goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-3) var(--gap);
+  align-items: center;
+  padding: var(--s-4);
+  border-radius: var(--radius-btn);
+  background: var(--row);
+}
+
+.goal__title {
+  font-weight: 600;
+}
+
+.goal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1-5) var(--s-3-5);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.goal .progress {
+  grid-column: 1 / -1;
+}
+
+/* the weak spot a playlist keeps to, and the way back to the whole skill (#144) */
+.playlist-focus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+
+.playlist-focus > span { flex: 1 1 280px; }

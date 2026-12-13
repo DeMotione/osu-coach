@@ -4,17 +4,15 @@ import { Link, useSearchParams } from "react-router";
 import { api, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { usePlayGoalOptions } from "../api/queries";
-import { DataTable, type Column } from "../components/DataTable";
 import { ExportPanel } from "../components/ExportPanel";
 import { FcTargetPicker } from "../components/FcTargetPicker";
 import { ModPicker } from "../components/ModPicker";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { StageNav } from "../components/StageNav";
-import { EmptyState, ErrorCard, JobStatus, LoadingPage } from "../components/states";
-import { Alert, Badge, Button, ButtonLink, Card, Field, Input, Page, Tabs, Toggle } from "../components/ui";
 import { clock, fmt, mapName, pct, stars } from "../lib/format";
 import { exportGoalMaps, GOAL_MODS, goalModsOfLabel, goalRequest, modsText, validRate } from "../lib/playGoals";
 import { STAGE_SIZE, stageMaps, useRounds } from "../lib/playlist";
+import { Alert, Badge, Button, ButtonLink, Card, type Column, DataTable, EmptyState, ErrorCard, Field, Input, JobStatus, LoadingPage, Page, Tabs, Toggle } from "../shared";
 
 type Request = Schemas["PlayGoalRequest"];
 type Result = Schemas["PlayGoalResult"];

@@ -15,13 +15,9 @@ import {
   useSettings,
   useUpload,
 } from "../api/queries";
-import { DataTable, type Column } from "../components/DataTable";
-import { DateRangePicker } from "../components/DateRangePicker";
-import { IconMagnify, IconPlay, IconSearch } from "../components/icons";
-import { EmptyState, JobStatus } from "../components/states";
-import { Alert, Button, Card, Dropzone, Field, FileChips, Meter, type Option, Page, Row, Segmented, Select, Skeleton, Switch, TextArea } from "../components/ui";
 import { formatDuration } from "../lib/eta";
 import { fmt, int, isoDay, localTime, pct } from "../lib/format";
+import { Alert, Button, Card, type Column, DataTable, DateRangePicker, Dropzone, EmptyState, Field, FileChips, IconMagnify, IconPlay, IconSearch, JobStatus, Meter, type Option, Page, Row, Segmented, Select, Skeleton, Switch, TextArea } from "../shared";
 
 type Settings = Schemas["AppSettings"];
 type Latest = Schemas["Latest"];

@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { useJobs } from "../api/jobs";
 import { formatDuration, formatLeft, useSecondsLeft } from "../lib/eta";
 import { int } from "../lib/format";
-import { Cover } from "./Cover";
-import { Progress } from "./ui";
+import { Cover, Progress } from "../shared";
 
 /** Seconds since an ISO time, updated every second while ``on``. */
 function useElapsed(since: string | undefined, on: boolean): number {

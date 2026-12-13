@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { useJobs } from "../api/jobs";
-import { IconCheck, IconX } from "./icons";
-import { Button } from "./ui";
+import { Button, IconCheck, IconX } from "../shared";
 
 const SHOW_MS = 20_000;
 

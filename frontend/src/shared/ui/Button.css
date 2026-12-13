@@ -1,0 +1,141 @@
+/* shared/ui/Button.css: the styles of Button.tsx (#165) */
+
+/* ------------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--control-h);
+  padding: 0 var(--s-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background: var(--btn-fill);
+  box-shadow: var(--btn-edge);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    box-shadow var(--dur-fast),
+    color var(--dur-fast),
+    transform var(--dur-press);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--btn-fill-hover);
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.btn--primary {
+  background: var(--gloss), var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  box-shadow: var(--btn-shadow);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--gloss), var(--accent-hover);
+}
+
+.btn--primary:active:not(:disabled) {
+  background: var(--accent-press);
+  box-shadow: none;
+}
+
+.btn--ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.btn--danger {
+  color: var(--bad);
+}
+
+.btn--sm {
+  height: 28px;
+  padding: 0 var(--s-3);
+  font-size: var(--t-sm);
+  border-radius: var(--radius-sm);
+}
+
+.btn--icon {
+  width: var(--control-h);
+  padding: 0;
+}
+
+.btn--sm.btn--icon {
+  width: 28px;
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--lg {
+  height: 44px;
+  font-size: var(--t-md);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2-5);
+}
+
+.btn-row > .btn {
+  flex: 1 1 0;
+}
+
+/* toggles (Toggle): a button that is on or off. Every one shows "on" the same way; each kind sets only its size and
+   what it holds (.pill, .modpicker__chip, .speed-button, .skill-pick) */
+.toggle {
+  border: 1px solid var(--control-stroke);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.toggle:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text);
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

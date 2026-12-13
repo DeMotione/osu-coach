@@ -1,7 +1,7 @@
 /** Building blocks of the setup guide's steps. */
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { IconCheck } from "../../shared";
 
-import { IconCheck } from "../icons";
 
 /**
  * One step: its title (focused when the step opens, for screen readers), what it asks, and its buttons at the bottom.

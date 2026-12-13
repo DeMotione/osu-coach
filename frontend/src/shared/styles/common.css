@@ -1,0 +1,143 @@
+/* shared/styles/common.css: the styles of what several parts share (#165) */
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+@keyframes slide {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* the blur doesn't render on the transparent WebView, so rows fade out before they pass under the header */
+@supports (animation-timeline: view()) {
+  .is-mica-desktop .table-wrap:not(.table-wrap--fill) .table tbody tr {
+    animation: table-row-under-header linear both;
+    animation-timeline: view(block 42px 0px); /* 42px = header height */
+    animation-range: exit 0% exit 55%;
+  }
+
+  /* the stacked layouts have no header and no inner scroll, so the timeline would follow the page */
+  @container (max-width: 879px) {
+    .is-mica-desktop .map-table:not(.map-table--compact) .table-wrap tbody tr { animation: none; }
+  }
+
+  @container (max-width: 760px) {
+    .is-mica-desktop .map-table--compact .table-wrap tbody tr { animation: none; }
+  }
+}
+
+@keyframes table-row-under-header {
+  to { opacity: 0; }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ lists */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  margin: 0;
+}
+
+.list--bullets {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.list--steps {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+
+/* ------------------------------------------------------------------ banner (offline / update) */
+/* loading placeholders appear only if the answer takes longer than a moment (no flash on a fast local API) */
+.later {
+  animation: later-in var(--dur) ease 0.25s backwards;
+}
+
+@keyframes later-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* a list whose items share the card's height (next to a taller card in a row) */
+.list--fill {
+  flex: 1;
+}
+
+.list--fill > li {
+  flex: 1;
+  justify-content: center;
+}
+
+/* titles and labels in the display face */
+.tip__title,
+.mini__title,
+.goal__title,
+.section__title,
+.state__title,
+.segmented__option,
+.pill,
+.badge,
+.chip {
+  font-family: var(--font-display);
+}
+
+@keyframes aa-bob { 50% { transform: rotate(-3deg) translateY(1px); } }
+
+@keyframes aa-float { 50% { transform: translateY(-5px); } }
+
+@keyframes aa-twinkle { 50% { transform: scale(0.55); opacity: 0.5; } }
+
+@keyframes aa-steam {
+  0% { transform: translateY(4px); opacity: 0; }
+  40% { opacity: 0.75; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+
+@keyframes aa-approach {
+  0% { transform: scale(1.15); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: scale(0.6); opacity: 0; }
+}
+
+@keyframes aa-hit { 0%, 30%, 100% { transform: scale(1); } 8% { transform: scale(1.12); } }
+
+/* more numbers behind a chart, folded away */
+.more > summary { cursor: pointer; color: var(--muted); font-size: var(--t-sm); padding: var(--s-1) 0; }
+
+.more[open] > summary { margin-bottom: var(--s-2); }

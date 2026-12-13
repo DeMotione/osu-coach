@@ -1,0 +1,15 @@
+/* pages/TappingPage.css: the styles of TappingPage.tsx (#165) */
+
+.stamina-chart-card .chart {
+  flex: none;
+  height: var(--chart-h, 320px);
+}
+
+/* the Keys card: a bar per key */
+.key-shares { display: grid; gap: var(--s-1-5); }
+
+.key-shares li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) 3em; align-items: center; gap: var(--s-3); }
+
+.key-shares__key { font-weight: 600; }
+
+.key-shares .num { text-align: right; }

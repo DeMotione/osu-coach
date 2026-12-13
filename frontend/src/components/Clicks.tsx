@@ -4,7 +4,7 @@ import type { Schemas } from "../api/client";
 import { clicksChart } from "../charts/aim";
 import { Chart } from "../charts/Chart";
 import type { ChartTheme } from "../charts/palette";
-import { EmptyState } from "./states";
+import { EmptyState } from "../shared";
 
 /** The clicks chart; how to read it (``clicksCaption``) goes in its card's "?" hint. */
 export function ClicksView({ clicks, empty = "Not enough clicks yet" }: { clicks: Schemas["Clicks"]; empty?: string }) {

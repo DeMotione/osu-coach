@@ -12,9 +12,7 @@ import {
 } from "../lib/sliderMisses";
 import { share, times } from "../lib/verdict";
 import { ChartNote } from "./ChartNote";
-import { EmptyState } from "./states";
-import { Card, Toggle } from "./ui";
-import { Verdict } from "./Verdict";
+import { Card, EmptyState, Toggle, Verdict } from "../shared";
 
 const HINT =
   "Every slider you played, by how long it is and how fast its ball moves, in circle widths. Missed = the head missed, or hit and broken later. " +

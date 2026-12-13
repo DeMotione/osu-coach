@@ -1,0 +1,18 @@
+/* components/onboarding/DoneStep.css: the styles of DoneStep.tsx (#165) */
+
+.kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-1-5) var(--s-4);
+  align-items: baseline;
+}
+
+.kv dt {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.kv dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

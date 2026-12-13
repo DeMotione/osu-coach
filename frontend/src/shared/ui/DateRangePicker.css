@@ -1,0 +1,211 @@
+/* shared/ui/DateRangePicker.css: the styles of DateRangePicker.tsx (#165) */
+
+/* ------------------------------------------------------------------ date range: a button and its calendar */
+.date-range {
+  display: flex;
+  align-items: center;
+  gap: var(--s-0-5);
+}
+
+.date-range__button {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-range__button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date-range .btn--icon {
+  width: 32px;
+  height: 32px;
+}
+
+.calendar__ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+
+.calendar__ends--one {
+  grid-template-columns: 1fr;
+}
+
+.calendar__ends > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar__ends > div + div {
+  border-left: 1px solid var(--border);
+}
+
+.calendar__ends span {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.calendar__month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-4) var(--s-4) var(--s-2);
+  font-size: var(--t-md);
+  font-weight: 500;
+}
+
+.calendar__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.calendar__step:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.calendar__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.calendar__step svg {
+  width: 18px;
+  height: 18px;
+}
+
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: var(--s-1-5);
+  padding: 0 var(--s-3);
+}
+
+.calendar__weekday {
+  padding: var(--s-2) 0;
+  text-align: center;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.calendar__day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calendar__day > span {
+  position: relative;
+  z-index: var(--z-raised);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.calendar__day:hover:not(:disabled) > span {
+  background: var(--surface-3);
+}
+
+/* only days with plays can be picked; the days of the months around are fainter still */
+.calendar__day.has-plays {
+  font-weight: 600;
+}
+
+/* (the number fades, not the button: the range's band runs on through days without plays) */
+.calendar__day:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.calendar__day:disabled > span {
+  opacity: 0.6;
+}
+
+.calendar__day.is-outside > span {
+  opacity: 0.35;
+}
+
+/* the range: a band through the days, round at the start and end of each week and of the range */
+.calendar__day.is-in::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  background: var(--band);
+}
+
+.calendar__day.is-in:nth-child(7n + 1)::before {
+  left: 4px;
+  border-radius: 17px 0 0 17px;
+}
+
+.calendar__day.is-in:nth-child(7n)::before {
+  right: 4px;
+  border-radius: 0 17px 17px 0;
+}
+
+/* (the 7 weekday names come first in the grid, so Mondays are children 7n + 1 and Sundays 7n) */
+.calendar__day.is-in.is-first::before {
+  left: 50%;
+}
+
+.calendar__day.is-in.is-last::before {
+  right: 50%;
+}
+
+.calendar__day.is-first:nth-child(7n)::before,
+.calendar__day.is-last:nth-child(7n + 1)::before {
+  display: none;
+}
+
+.calendar__day.is-in:hover:not(:disabled) > span {
+  background: none;
+}
+
+.calendar__day.is-end > span,
+.calendar__day.is-end:hover > span {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+}
+
+.calendar__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+
+.calendar__action {
+  height: 44px;
+}

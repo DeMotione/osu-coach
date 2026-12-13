@@ -3,9 +3,7 @@ import { useMemo, useState } from "react";
 import { api, downloadFile, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { useExportPreview, useMergeStable, useMeta } from "../api/queries";
-import { IconDownload } from "./icons";
-import { JobStatus } from "./states";
-import { Alert, Button, Card, Field, Input, Section, Tabs } from "./ui";
+import { Alert, Button, Card, Field, IconDownload, Input, JobStatus, Section, Tabs } from "../shared";
 
 type MapRow = Schemas["MapRow"];
 type Client = "lazer" | "stable";

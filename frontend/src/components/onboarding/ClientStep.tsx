@@ -1,11 +1,9 @@
 import { useId, useState, type ReactNode } from "react";
 
 import { useAddInstall, useInstalls } from "../../api/queries";
-import { IconOsu, IconTriangles } from "../icons";
 import type { Setup, SetupPatch } from "../SetupForm";
-import { Alert } from "../ui";
 import { ChoiceCards, Step } from "./parts";
-import { Button, Input } from "../../components/ui";
+import { Alert, Button, IconOsu, IconTriangles, Input } from "../../shared";
 
 type Client = Setup["client"];
 

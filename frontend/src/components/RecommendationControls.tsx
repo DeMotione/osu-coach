@@ -1,8 +1,6 @@
 import { useId, useState } from "react";
+import { Button, Card, Checkbox, Field, IconX, Input, RangeSlider, Segmented, Select } from "../shared";
 
-import { IconX } from "./icons";
-import { RangeSlider } from "./RangeSlider";
-import { Button, Card, Checkbox, Field, Input, Segmented, Select } from "./ui";
 
 export interface RecommendationOptions {
   skill?: string;

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { type Practise, practiseUrl } from "../lib/practise";
-import { IconArrowRight } from "./icons";
-import { ButtonLink } from "./ui";
+import { type Practise, practiseUrl } from "../../lib/practise";
+import { IconArrowRight } from "../icons";
+import { ButtonLink } from "./Button";
 
 export type VerdictTone = "bad" | "good" | "info" | "muted";
 

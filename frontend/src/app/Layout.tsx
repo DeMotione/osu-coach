@@ -6,7 +6,6 @@ import { prefetchPage } from "./prefetch";
 import { OFFLINE, isApiError } from "../api/client";
 import { useJobs } from "../api/jobs";
 import { useAnalysisStatus, useHealth, useMeta, useProfileSummary, useSettings } from "../api/queries";
-import { BrandMark, IconBook, IconCompass, IconMenu, IconMonitor, IconMoon, IconSidebar, IconSun, IconWarn, IconWinMaximize, IconWinMinimize, IconWinRestore, IconX } from "../components/icons";
 import { AnalysisLock } from "../components/AnalysisLock";
 import { NewPlayNotice } from "../components/NewPlayNotice";
 import { Onboarding } from "../components/onboarding/Onboarding";
@@ -15,7 +14,7 @@ import { localTime, stars } from "../lib/format";
 import { useSidebarCollapsed } from "../lib/sidebar";
 import { useTheme, type ThemeChoice } from "../lib/theme";
 import { NAV, PAGES, SETTINGS, currentPage } from "./nav";
-import { Button, ButtonAnchor } from "../components/ui";
+import { BrandMark, Button, ButtonAnchor, IconBook, IconCompass, IconMenu, IconMonitor, IconMoon, IconSidebar, IconSun, IconWarn, IconWinMaximize, IconWinMinimize, IconWinRestore, IconX } from "../shared";
 
 function Brand({ onClick }: { onClick?: () => void }) {
   return (

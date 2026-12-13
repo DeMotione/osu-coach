@@ -1,10 +1,9 @@
 import { useAnalysisStatus } from "../../api/queries";
 import { int } from "../../lib/format";
-import { IconArrowLeft, IconArrowRight, IconCheck, IconCompass } from "../icons";
 import type { Setup } from "../SetupForm";
 import type { ReplayRunState } from "./ReplaysStep";
 import { Step } from "./parts";
-import { Button } from "../../components/ui";
+import { Button, IconArrowLeft, IconArrowRight, IconCheck, IconCompass } from "../../shared";
 
 const KEYS: Record<Setup["keyboard"], string> = { standard: "Keyboard", rapid_trigger: "Rapid trigger keyboard", sayo: "SayoDevice" };
 

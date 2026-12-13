@@ -1,19 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
+import { IconBulb, IconFolder, IconGauge, IconGear, IconKeys, IconMagnify, IconMap, IconSliders, IconStairs, IconTarget, IconTrend, IconWave } from "../shared";
 
-import {
-  IconBulb,
-  IconSliders,
-  IconFolder,
-  IconGauge,
-  IconGear,
-  IconKeys,
-  IconMagnify,
-  IconMap,
-  IconStairs,
-  IconTarget,
-  IconTrend,
-  IconWave,
-} from "../components/icons";
 
 interface NavItem {
   path: string;

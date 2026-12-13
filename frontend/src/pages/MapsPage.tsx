@@ -5,10 +5,9 @@ import { useHideMaps, useSuggestions } from "../api/queries";
 import { ExportPanel } from "../components/ExportPanel";
 import { MapTable } from "../components/MapTable";
 import { StageNav } from "../components/StageNav";
-import { QueryView } from "../components/states";
-import { Alert, Button, Card, Field, Input, Page } from "../components/ui";
 import { loadSuggestions, saveSuggestions, STAGE_SIZE, stageMaps, useRounds, type SavedSuggestions } from "../lib/playlist";
 import { speedFitNotice } from "../lib/recommendationFit";
+import { Alert, Button, Card, Field, Input, Page, QueryView } from "../shared";
 
 export default function MapsPage() {
   // the settings applied, as left on another page (#107)

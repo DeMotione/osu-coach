@@ -6,10 +6,8 @@ import { useJob } from "../../api/jobs";
 import { useAnalysisStatus, useInstalls, useMeta, usePatchSettings, useSettings, useUpload } from "../../api/queries";
 import { formatLeft, useSecondsLeft } from "../../lib/eta";
 import { int } from "../../lib/format";
-import { IconArrowLeft, IconArrowRight, IconCheck, IconFolder, IconSearch, IconUpload } from "../icons";
-import { Alert, Checkbox, Dropzone, Field, FileChips, Progress, Segmented, Skeleton } from "../ui";
 import { ChoiceCards, HitCircles, Step } from "./parts";
-import { Button, Input } from "../../components/ui";
+import { Alert, Button, Checkbox, Dropzone, Field, FileChips, IconArrowLeft, IconArrowRight, IconCheck, IconFolder, IconSearch, IconUpload, Input, Progress, Segmented, Skeleton } from "../../shared";
 
 /** The scan and the analysis the guide started (job ids), to tell them from other jobs and to follow them. */
 export interface ReplayRun {

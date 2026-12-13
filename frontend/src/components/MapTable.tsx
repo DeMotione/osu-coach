@@ -4,12 +4,9 @@ import type { Schemas } from "../api/client";
 import { useMeta } from "../api/queries";
 import { breakdownLines } from "../lib/breakdown";
 import { clock, fmt, mapName, NONE } from "../lib/format";
-import { DataTable, type Column } from "./DataTable";
-import { IconCheck, IconExternal } from "./icons";
 import { ModsIcons } from "./ModsIcons";
 import { OpenInLazer } from "./OpenInLazer";
-import { EmptyState } from "./states";
-import { Button, ButtonAnchor } from "./ui";
+import { Button, ButtonAnchor, type Column, DataTable, EmptyState, IconCheck, IconExternal } from "../shared";
 
 type MapRow = Schemas["MapRow"];
 

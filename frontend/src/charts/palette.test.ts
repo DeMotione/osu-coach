@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import tokens from "../styles/tokens.css?raw";
+import tokens from "../shared/styles/tokens.css?raw";
 import { C } from "./palette";
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);

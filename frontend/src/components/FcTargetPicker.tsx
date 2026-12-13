@@ -7,7 +7,7 @@ import { localTime, pct } from "../lib/format";
 import { goalMods, modsText } from "../lib/playGoals";
 import { useReplays } from "../lib/replaySearch";
 import { ReplayPicker } from "./ReplayPicker";
-import { Alert, Button, Dialog, Dropzone, Field, Input } from "./ui";
+import { Alert, Button, Dialog, Dropzone, Field, Input } from "../shared";
 
 type Request = Schemas["PlayGoalRequest"];
 type Replay = Schemas["CheckReplay"];

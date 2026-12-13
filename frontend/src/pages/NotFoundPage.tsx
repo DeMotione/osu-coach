@@ -1,6 +1,5 @@
+import { ButtonLink, Card, EmptyState, Page } from "../shared";
 
-import { EmptyState } from "../components/states";
-import { ButtonLink, Card, Page } from "../components/ui";
 
 export default function NotFoundPage() {
   return (

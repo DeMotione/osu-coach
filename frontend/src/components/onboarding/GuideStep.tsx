@@ -1,9 +1,8 @@
 import { useState } from "react";
 
 import { NAV } from "../../app/nav";
-import { IconArrowLeft, IconArrowRight } from "../icons";
 import { Step } from "./parts";
-import { Button } from "../../components/ui";
+import { Button, IconArrowLeft, IconArrowRight } from "../../shared";
 
 /** Step 4: a quick tour of the app's sections (the sidebar's groups, one at a time), or skip it. */
 export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {

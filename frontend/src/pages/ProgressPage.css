@@ -1,0 +1,6 @@
+/* pages/ProgressPage.css: the styles of ProgressPage.tsx (#165) */
+
+/* a note that belongs to the block above it: closer to it than the page's gap */
+.pull-up {
+  margin-top: calc(-1 * var(--s-2));
+}
