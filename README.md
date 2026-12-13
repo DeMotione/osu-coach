@@ -45,13 +45,18 @@ NOTE: We recommend using osu! coach to improve your raw skillsets rather than fo
 
 ## Installation
 
-Prerequisites
+For users:
+Download the [![latest release](https://img.shields.io/github/v/release/DeMotione/osu-coach?style=flat&color=ff66aa&label=Latest%20Release)](https://github.com/DeMotione/osu-coach/releases), open the launcher, follow the initial setup.
 
+For developers: 
+
+Prerequisites
 ```
 - Python 3.14 (64-bit, 3.11–3.14 supported)
 - Node.js LTS (22.12 or newer)
 ```
 
+Step-by-step:
 ```
 1. Download and extract the repository, or clone it using Git.
 2. Open the extracted folder.
