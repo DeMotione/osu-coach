@@ -1,6 +1,6 @@
 [package]
 name = "osu-coach-desktop"
-version = "0.10.3"
+version = "0.10.4"
 description = "osu! coach desktop app"
 edition = "2021"
 
