@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { api, unwrap, type Schemas } from "../api/client";
+import { ApiError, api, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import {
   useAnalysedReplays,
@@ -51,6 +51,13 @@ export default function ReplaysPage() {
 }
 
 // ------------------------------------------------------------------ 1 · find replays
+/** Where the version played keeps its replays (#189): stable saves an .osr of every play, lazer keeps its replays in
+ * its own database and writes .osr files only when exported. */
+const FOLDER_HELP: Record<Settings["client"], string> = {
+  stable: "osu!stable keeps a replay of every play you finish in <osu!>/Data/r, and exported ones in <osu!>/Replays (osu! is usually in %LOCALAPPDATA%\\osu!).",
+  lazer: "osu!lazer's own replays are read from its data folder (usually %APPDATA%\\osu) without any folder here; replays you export from the results screen land in <lazer data>/exports.",
+};
+
 function FindCard({ settings }: { settings: Settings }) {
   const installs = useInstalls();
   const library = useLibrary();
@@ -66,8 +73,11 @@ function FindCard({ settings }: { settings: Settings }) {
   // files added by hand are kept across scans (#38): the ones the library has, then the ones dropped since
   const kept = library.data?.files ?? [];
   const added = [...kept, ...uploads.filter((u) => !kept.some((k) => k.id === u.id))];
-  // the installs to read are chosen in Settings (osu! installs)
-  const read = (installs.data ?? []).filter((i) => !settings.skipped_installs.includes(i.root));
+  // the installs to read: those of the osu! version played (all when none of it is found), less those switched off,
+  // both chosen in Settings (#189)
+  const all = installs.data ?? [];
+  const mine = all.some((i) => i.kind === settings.client) ? all.filter((i) => i.kind === settings.client) : all;
+  const read = mine.filter((i) => !settings.skipped_installs.includes(i.root));
 
   const addFiles = async (files: File[]) => {
     const added = await upload(files);
@@ -126,7 +136,7 @@ function FindCard({ settings }: { settings: Settings }) {
           </div>
           <Field
             label="Extra folders (one per line)"
-            hint="Searched recursively for .osr replays and .osu beatmaps. osu!stable keeps your replays in <osu!>/Data/r; in lazer use the Export button on the results screen (files land in <lazer data>/exports)."
+            hint={`Searched recursively for .osr replays and .osu beatmaps. ${FOLDER_HELP[settings.client]}`}
           >
             <TextArea value={folders} onChange={(e) => setFolders(e.target.value)} spellCheck={false} rows={3} />
           </Field>
@@ -201,6 +211,9 @@ function EstimateNote({ sel, online }: { sel: Schemas["SelectionOut"]; online: b
   );
 }
 
+/** The selection's answers when none of the scanned replays can be analysed: their message says why. */
+const NO_REPLAYS = ["no_replays", "no_recent_replays", "other_version"];
+
 function AnalyseCard({ settings }: { settings: Settings }) {
   const meta = useMeta();
   const library = useLibrary();
@@ -221,6 +234,8 @@ function AnalyseCard({ settings }: { settings: Settings }) {
   const selection = useSelection(params, scanned && !busy);
   // a failed request keeps the answer before it, e.g. the players of replays deleted since the last scan (#35)
   const sel = selection.isError ? undefined : selection.data;
+  // why none of the found replays can be analysed, in the server's words: e.g. they are the other osu! version's (#189)
+  const none = selection.error instanceof ApiError && NO_REPLAYS.includes(selection.error.code) ? selection.error.message : null;
 
   if (!scanned)
     return (
@@ -261,7 +276,7 @@ function AnalyseCard({ settings }: { settings: Settings }) {
       hint="The time range and Replays to read pick the replays before anything is analysed; Best replays keeps your best play per map afterwards."
     >
       {players.length === 0 ? (
-        <Alert tone="warn">No osu!standard replays found there (relax/autopilot/autoplay replays are skipped).</Alert>
+        <Alert tone="warn">{none ?? "No osu!standard replays found there (relax/autopilot/autoplay replays are skipped)."}</Alert>
       ) : (
         <>
           <Field label="Player">

@@ -108,10 +108,14 @@ def load_cached_analyses(cache: Path, keys) -> list[Play]:
 
 
 class Library:
-    def __init__(self, cache_dir=None):
+    client: str | None = None  # the osu! version whose replays are listed; None: every version
+
+    def __init__(self, cache_dir=None, client: str | None = None):
         self.cache = Path(cache_dir or default_cache_dir())
         self.cache.mkdir(parents=True, exist_ok=True)
+        # every replay read; the selection below lists only those of the osu! version ``client`` (None: every one)
         self.replays: list[dict] = []
+        self.client = client
         self.maps: dict[str, str] = {}
         self.installed: dict[str, set[str]] = {"stable": set(), "lazer": set()}  # beatmap md5s in the game
         self.sources: list[str] = []
@@ -230,21 +234,33 @@ class Library:
         self._add(reps, maps, source)
 
     # -------------------------------------------------------------- selection
+    def of_version(self) -> list[dict]:
+        """The replays of the osu! version followed (:attr:`client`; every one when None, #189). A replay opened
+        by itself (:meth:`add_files`) stays in :attr:`replays` whatever its version."""
+        return eligibility.of_client(self.replays, self.client)
+
+    def other_version(self) -> int:
+        """How many osu!standard replays of the other osu! version were read and are left out (0 when every
+        version is followed)."""
+        if self.client is None:
+            return 0
+        return len(eligibility.standard_replays(self.replays)) - len(self.standard_replays())
+
     def standard_replays(self) -> list[dict]:
-        """Replays that can be analysed (see :func:`analysable`)."""
-        return eligibility.standard_replays(self.replays)
+        """Replays of the version followed that can be analysed (see :func:`analysable`)."""
+        return eligibility.standard_replays(self.of_version())
 
     def left_out(self, player: str | None = None, since: str | None = None) -> Counter:
         """Reasons for osu!standard replays of ``player`` that can't be analysed (lazer mods the
         simulation can't follow), counted.  ``since``: only replays played at or after this
         timestamp (ISO, as in the headers)."""
-        return eligibility.left_out(self.replays, player, since)
+        return eligibility.left_out(self.of_version(), player, since)
 
     def players(self) -> list[tuple[str, int]]:
-        return eligibility.player_counts(self.replays)
+        return eligibility.player_counts(self.of_version())
 
     def eligible(self, player: str | None = None, limit: int | None = None) -> list[dict]:
-        return eligibility.eligible(self.replays, player, limit)
+        return eligibility.eligible(self.of_version(), player, limit)
 
     # -------------------------------------------------------------- beatmaps
     def has_unread_maps(self, kind: str | None = None) -> bool:

@@ -10,8 +10,8 @@ from fastapi.responses import HTMLResponse
 from scalar_fastapi import AgentScalarConfig, get_scalar_api_reference
 
 from osu_coach import __version__
+from osu_coach.app import client_switch, jobs, web
 from osu_coach.app import errors as error_handlers
-from osu_coach.app import jobs, web
 from osu_coach.app.autoanalyze import AutoAnalyzer
 from osu_coach.app.security import LocalOnlyMiddleware
 from osu_coach.app.workspace import Workspace
@@ -99,7 +99,20 @@ def create_app(config: Settings | None = None) -> FastAPI:
     error_handlers.install(app)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(LocalOnlyMiddleware, allowed_hosts=config.allowed_hosts)
-    for module in (system, settings, library, jobs, dashboard, tips, check, progress, maps, exports, play_goals):
+    for module in (
+        system,
+        settings,
+        client_switch,
+        library,
+        jobs,
+        dashboard,
+        tips,
+        check,
+        progress,
+        maps,
+        exports,
+        play_goals,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
     build_openapi = app.openapi
 

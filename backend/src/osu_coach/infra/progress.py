@@ -11,6 +11,10 @@ when replays or the analysis cache are deleted later. Per month and player:
 * and the star levels of every period (``stars_<skill>``, with their range): the Star Levels engine fitted to the
   period's plays. They need no common reference, so a period is fitted again only when its own plays (or the code)
   changed (``star_basis``): a new play refits its day, week, month and rolling days, not the whole history.
+
+Each osu! version (``client``: stable / lazer) has a history of its own (#189): the numbers worked out from the plays
+are kept per player and version, and a history is read for one version (by default the one the player saved most
+plays of). A row saved before the version was kept counts as stable.
 """
 
 from __future__ import annotations
@@ -47,7 +51,7 @@ from osu_coach.infra import clock
 from osu_coach.infra.code_fingerprint import fingerprint
 
 DB_FILE = "progress.sqlite"
-SCHEMA_VERSION = 2  # 2: hp, path
+SCHEMA_VERSION = 3  # 2: hp, path; 3: the numbers worked out per osu! version (client)
 # replays table column -> meta key
 COLUMNS = {
     "player": "player",
@@ -92,15 +96,19 @@ CREATE TABLE IF NOT EXISTS replays (
     {", ".join(f"{c} {'TEXT' if c in TEXT_COLUMNS else 'REAL'}" for c in COLUMNS)}
 );
 CREATE INDEX IF NOT EXISTS replays_player_month ON replays (player, month);
-CREATE TABLE IF NOT EXISTS month_basis (player TEXT PRIMARY KEY, basis TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS month_basis (
+    player TEXT NOT NULL, client TEXT NOT NULL, basis TEXT NOT NULL, PRIMARY KEY (player, client)
+);
 CREATE TABLE IF NOT EXISTS month_metrics (
-    player TEXT NOT NULL, month TEXT NOT NULL, name TEXT NOT NULL, value REAL, n INTEGER, updated_at TEXT,
-    PRIMARY KEY (player, month, name)
+    player TEXT NOT NULL, client TEXT NOT NULL, month TEXT NOT NULL, name TEXT NOT NULL, value REAL, n INTEGER,
+    updated_at TEXT, PRIMARY KEY (player, client, month, name)
 );
 CREATE TABLE IF NOT EXISTS star_basis (
-    player TEXT NOT NULL, month TEXT NOT NULL, basis TEXT NOT NULL, PRIMARY KEY (player, month)
+    player TEXT NOT NULL, client TEXT NOT NULL, month TEXT NOT NULL, basis TEXT NOT NULL,
+    PRIMARY KEY (player, client, month)
 );
 """
+_CLIENT = "COALESCE(client, 'stable')"  # a saved play's osu! version (rows saved before it was kept: stable)
 _NOT_STARS = (
     f"substr(name, 1, {len(STAR_PREFIX)}) != '{STAR_PREFIX}'"  # the metrics the star levels' rebuild leaves alone
 )
@@ -115,14 +123,57 @@ def connect(cache_dir=None) -> sqlite3.Connection:
     path = db_path(cache_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
+    _set_aside_unversioned(conn)
     conn.executescript(SCHEMA)
     have = {r[1] for r in conn.execute("PRAGMA table_info(replays)")}
     with conn:  # databases from older versions: add the new columns (filled in when a replay is analysed again)
         for c in COLUMNS:
             if c not in have:
                 conn.execute(f"ALTER TABLE replays ADD COLUMN {c} {'TEXT' if c in TEXT_COLUMNS else 'REAL'}")
+    _restore_unversioned(conn)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
+
+
+OLD_METRICS = "month_metrics_v2"  # the numbers of a database before schema 3, while they are moved
+
+
+def _set_aside_unversioned(conn: sqlite3.Connection) -> None:
+    """A database before schema 3 kept the numbers worked out per player only, of both osu! versions together: they
+    are set aside (:func:`_restore_unversioned` moves them back), and the bases go, so the next analysis of each
+    version works its own numbers out."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(month_metrics)")}
+    if not have or "client" in have:
+        return
+    with conn:
+        conn.execute(f"ALTER TABLE month_metrics RENAME TO {OLD_METRICS}")
+        conn.execute("DROP TABLE IF EXISTS month_basis")
+        conn.execute("DROP TABLE IF EXISTS star_basis")
+
+
+def _restore_unversioned(conn: sqlite3.Connection) -> None:
+    """The numbers set aside by :func:`_set_aside_unversioned`, as those of the version each player saved most plays
+    of: kept until that version is analysed again (the plays of months whose analyses are gone can't be rated anew)."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (OLD_METRICS,)).fetchone():
+        return
+    main = (
+        "SELECT COALESCE(r.client, 'stable') AS c FROM replays r WHERE r.player = m.player "
+        "GROUP BY c ORDER BY COUNT(*) DESC, c LIMIT 1"
+    )
+    with conn:
+        conn.execute(
+            f"INSERT OR IGNORE INTO month_metrics SELECT m.player, COALESCE(({main}), 'stable'), m.month, m.name, "
+            f"m.value, m.n, m.updated_at FROM {OLD_METRICS} m"
+        )
+        conn.execute(f"DROP TABLE {OLD_METRICS}")
+
+
+def main_version(conn: sqlite3.Connection, player: str) -> str:
+    """The osu! version the player saved most plays of (stable when none): whose history is read by default."""
+    row = conn.execute(
+        f"SELECT {_CLIENT} AS c FROM replays WHERE player = ? GROUP BY c ORDER BY COUNT(*) DESC, c LIMIT 1", (player,)
+    ).fetchone()
+    return row[0] if row else "stable"
 
 
 def _text(v) -> str | None:
@@ -163,60 +214,86 @@ def record(conn: sqlite3.Connection, analyses, tz=None) -> int:
 
 
 def saved_plays(conn: sqlite3.Connection, a) -> pd.DataFrame:
-    """The saved plays of ``a``'s player on ``a``'s map."""
+    """The saved plays of ``a``'s player on ``a``'s map, on ``a``'s osu! version."""
     return pd.read_sql_query(
-        "SELECT * FROM replays WHERE player = ? AND beatmap_md5 = ?",
+        f"SELECT * FROM replays WHERE player = ? AND beatmap_md5 = ? AND {_CLIENT} = ?",
         conn,
-        params=(a.meta.player, a.meta.beatmap_md5),
+        params=(a.meta.player, a.meta.beatmap_md5, a.meta.client or "stable"),
     )
 
 
-def players(conn: sqlite3.Connection) -> list[tuple[str, int]]:
-    return [
-        (p or "", n)
-        for p, n in conn.execute("SELECT player, COUNT(*) FROM replays GROUP BY player ORDER BY COUNT(*) DESC, player")
-    ]
+def players(conn: sqlite3.Connection, client: str | None = None) -> list[tuple[str, int]]:
+    """The players with saved plays (of osu! version ``client``; None: of any), most plays first."""
+    where, params = (f"WHERE {_CLIENT} = ?", (client,)) if client else ("", ())
+    sql = f"SELECT player, COUNT(*) FROM replays {where} GROUP BY player ORDER BY COUNT(*) DESC, player"
+    return [(p or "", n) for p, n in conn.execute(sql, params)]
 
 
-def rebuild_months(conn: sqlite3.Connection, player: str, plays: Sequence[PlaySummary], tz=None) -> None:
-    """Skill scores (rated at the comfort level of all of the player's ``plays``) and stream speed per month."""
-    analyses = [a for a in plays if a.meta.player == (player or "")]
+def _versions(plays: Sequence[PlaySummary], player: str, client: str | None) -> dict[str, list[PlaySummary]]:
+    """The player's ``plays`` by osu! version (``client``: of that one only)."""
+    out: dict[str, list[PlaySummary]] = {}
+    for a in plays:
+        if a.meta.player == (player or "") and (client is None or a.meta.client == client):
+            out.setdefault(a.meta.client or "stable", []).append(a)
+    return out
+
+
+def rebuild_months(
+    conn: sqlite3.Connection, player: str, plays: Sequence[PlaySummary], tz=None, client: str | None = None
+) -> None:
+    """Skill scores (rated at the comfort level of all of the player's ``plays`` of the osu! version) and stream speed
+    per month, of every version of the plays (``client``: of that one only)."""
     now = clock.now().isoformat(timespec="seconds")
-    for month, rows in period_metrics(analyses, tz or clock.local_tz()).items():
-        with conn:
-            conn.execute(f"DELETE FROM month_metrics WHERE player = ? AND month = ? AND {_NOT_STARS}", (player, month))
-            if rows:
-                conn.executemany(
-                    "INSERT INTO month_metrics VALUES (?, ?, ?, ?, ?, ?)",
-                    [(player, month, name, _value(value), n, now) for name, value, n in rows],
+    for version, analyses in _versions(plays, player, client).items():
+        for month, rows in period_metrics(analyses, tz or clock.local_tz()).items():
+            with conn:
+                conn.execute(
+                    f"DELETE FROM month_metrics WHERE player = ? AND client = ? AND month = ? AND {_NOT_STARS}",
+                    (player, version, month),
                 )
+                if rows:
+                    conn.executemany(
+                        "INSERT INTO month_metrics VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        [(player, version, month, name, _value(value), n, now) for name, value, n in rows],
+                    )
 
 
-def rebuild_stars(conn: sqlite3.Connection, player: str, plays: Sequence[PlaySummary], tz=None) -> int:
-    """The star levels of every period of the player's ``plays``, fitted again only where the period's plays (or the
-    code) changed; periods left without plays lose theirs. Returns how many periods were fitted."""
+def rebuild_stars(
+    conn: sqlite3.Connection, player: str, plays: Sequence[PlaySummary], tz=None, client: str | None = None
+) -> int:
+    """The star levels of every period of the player's ``plays``, per osu! version (``client``: of that one only),
+    fitted again only where the period's plays (or the code) changed; periods left without plays lose theirs.
+    Returns how many periods were fitted."""
     zone = tz or clock.local_tz()
-    groups = period_groups([a for a in plays if a.meta.player == (player or "")], zone)
-    saved = dict(conn.execute("SELECT month, basis FROM star_basis WHERE player = ?", (player,)).fetchall())
     now = clock.now().isoformat(timespec="seconds")
     fitted = 0
-    for key, group in groups.items():
-        basis = _basis([a.key for a in group], zone, "stars")
-        if saved.get(key) == basis:
-            continue
-        rows = star_metrics(group) or []
-        fitted += 1
+    for version, analyses in _versions(plays, player, client).items():
+        groups = period_groups(analyses, zone)
+        who = (player, version)
+        saved = dict(conn.execute("SELECT month, basis FROM star_basis WHERE player = ? AND client = ?", who))
+        for key, group in groups.items():
+            basis = _basis([a.key for a in group], zone, "stars")
+            if saved.get(key) == basis:
+                continue
+            rows = star_metrics(group) or []
+            fitted += 1
+            with conn:
+                conn.execute(
+                    f"DELETE FROM month_metrics WHERE player = ? AND client = ? AND month = ? AND {_ONLY_STARS}",
+                    (*who, key),
+                )
+                conn.executemany(
+                    "INSERT INTO month_metrics VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    [(*who, key, name, _value(value), n, now) for name, value, n in rows],
+                )
+                conn.execute("INSERT OR REPLACE INTO star_basis VALUES (?, ?, ?, ?)", (*who, key, basis))
         with conn:
-            conn.execute(f"DELETE FROM month_metrics WHERE player = ? AND month = ? AND {_ONLY_STARS}", (player, key))
-            conn.executemany(
-                "INSERT INTO month_metrics VALUES (?, ?, ?, ?, ?, ?)",
-                [(player, key, name, _value(value), n, now) for name, value, n in rows],
-            )
-            conn.execute("INSERT OR REPLACE INTO star_basis VALUES (?, ?, ?)", (player, key, basis))
-    with conn:
-        for key in set(saved) - set(groups):
-            conn.execute(f"DELETE FROM month_metrics WHERE player = ? AND month = ? AND {_ONLY_STARS}", (player, key))
-            conn.execute("DELETE FROM star_basis WHERE player = ? AND month = ?", (player, key))
+            for key in set(saved) - set(groups):
+                conn.execute(
+                    f"DELETE FROM month_metrics WHERE player = ? AND client = ? AND month = ? AND {_ONLY_STARS}",
+                    (*who, key),
+                )
+                conn.execute("DELETE FROM star_basis WHERE player = ? AND client = ? AND month = ?", (*who, key))
     return fitted
 
 
@@ -233,35 +310,38 @@ def update(
     load_cached: Callable[[list[str]], Iterable[PlaySummary]] | None = None,
     tz=None,
 ) -> list[str]:
-    """Store new plays and recompute the months of their players. ``load_cached(keys)`` returns the summaries of
-    plays stored before but not analysed this time."""
+    """Store new plays and recompute the months of their players, on the osu! versions they were played on.
+    ``load_cached(keys)`` returns the summaries of plays stored before but not analysed this time."""
     conn = connect(cache_dir)
     zone = tz or clock.local_tz()
     try:
         record(conn, analyses, zone)
-        names = sorted({a.meta.player for a in analyses})
-        for player in names:
-            have = {a.key: a for a in analyses if a.meta.player == player}
-            keys = [k for (k,) in conn.execute("SELECT key FROM replays WHERE player = ?", (player,))]
-            # every month is rated against all the player's plays: built again only when they (or the code) changed,
-            # not on every analysis of the same replays (it was most of a repeated analysis, #95)
+        histories = sorted({(a.meta.player, a.meta.client or "stable") for a in analyses})
+        for who in histories:
+            have = {a.key: a for a in analyses if (a.meta.player, a.meta.client or "stable") == who}
+            keys = [k for (k,) in conn.execute(f"SELECT key FROM replays WHERE player = ? AND {_CLIENT} = ?", who)]
+            # every month is rated against all the player's plays of the version: built again only when they (or the
+            # code) changed, not on every analysis of the same replays (it was most of a repeated analysis, #95)
             basis = _basis(keys, zone)
-            same = conn.execute("SELECT basis FROM month_basis WHERE player = ?", (player,)).fetchone() == (basis,)
-            if same and conn.execute("SELECT 1 FROM star_basis WHERE player = ? LIMIT 1", (player,)).fetchone():
+            same = conn.execute("SELECT basis FROM month_basis WHERE player = ? AND client = ?", who).fetchone()
+            stars = conn.execute("SELECT 1 FROM star_basis WHERE player = ? AND client = ? LIMIT 1", who).fetchone()
+            if same == (basis,) and stars:
                 continue
             older = load_cached([k for k in keys if k not in have]) if load_cached else []
-            rebuild_months(conn, player, list(have.values()) + list(older), zone)
-            rebuild_stars(conn, player, list(have.values()) + list(older), zone)
+            plays = list(have.values()) + list(older)
+            rebuild_months(conn, who[0], plays, zone, who[1])
+            rebuild_stars(conn, who[0], plays, zone, who[1])
             with conn:
-                conn.execute("INSERT OR REPLACE INTO month_basis VALUES (?, ?)", (player, basis))
-        return names
+                conn.execute("INSERT OR REPLACE INTO month_basis VALUES (?, ?, ?)", (*who, basis))
+        return sorted({player for player, _ in histories})
     finally:
         conn.close()
 
 
-def monthly(conn: sqlite3.Connection, player: str) -> pd.DataFrame:
-    """One row per month with plays: counts, star rating, accuracy, skills (``skill_<name>``) etc."""
-    return by_period(conn, player, "month")
+def monthly(conn: sqlite3.Connection, player: str, client: str | None = None) -> pd.DataFrame:
+    """One row per month with plays: counts, star rating, accuracy, skills (``skill_<name>``) etc.; ``client``: see
+    :func:`by_period`."""
+    return by_period(conn, player, "month", client=client)
 
 
 def by_period(
@@ -274,34 +354,48 @@ def by_period(
     rolling: bool = False,
     keys=None,
     metrics: pd.DataFrame | None = None,
+    client: str | None = None,
 ) -> pd.DataFrame:
     """Like :func:`monthly`, per ``period`` ("month", "week" or "day"; the ``month`` column holds the period's
     key), only plays from ``since`` to ``until`` (dates in ``tz``, both included); ``rolling``: see
     :func:`summarize_periods`. ``keys``: only these replays; ``metrics``: skill numbers worked out for them
-    (:func:`metrics_frame`) instead of the saved ones."""
-    df = pd.read_sql_query("SELECT * FROM replays WHERE player = ?", conn, params=(player,))
+    (:func:`metrics_frame`) instead of the saved ones. The history of osu! version ``client`` (default: the one the
+    player saved most plays of)."""
+    who = (player, client or main_version(conn, player))
+    df = pd.read_sql_query(f"SELECT * FROM replays WHERE player = ? AND {_CLIENT} = ?", conn, params=who)
     if keys is not None:
         df = df[df["key"].isin(set(keys))]
+    saved = "SELECT month, name, value FROM month_metrics WHERE player = ? AND client = ?"
     if metrics is None:
-        mm = pd.read_sql_query("SELECT month, name, value FROM month_metrics WHERE player = ?", conn, params=(player,))
+        mm = pd.read_sql_query(saved, conn, params=who)
     else:  # the skill scores worked out for ``keys``, and the saved star levels (of every play of the period)
-        stars = pd.read_sql_query(
-            f"SELECT month, name, value FROM month_metrics WHERE player = ? AND {_ONLY_STARS}", conn, params=(player,)
-        )
+        stars = pd.read_sql_query(f"{saved} AND {_ONLY_STARS}", conn, params=who)
         mm = pd.concat([metrics, stars], ignore_index=True) if len(stars) else metrics
     return summarize_periods(df, mm, period, since, until, tz or clock.local_tz(), rolling=rolling)
 
 
 def month_plays(
-    conn: sqlite3.Connection, player: str, month: str, period: str = "month", tz=None, keys=None
+    conn: sqlite3.Connection,
+    player: str,
+    month: str,
+    period: str = "month",
+    tz=None,
+    keys=None,
+    client: str | None = None,
 ) -> pd.DataFrame:
-    """The plays of one month (or of one week / day: ``period`` and its key), newest first; ``keys``: only these."""
+    """The plays of one month (or of one week / day: ``period`` and its key), newest first; ``keys``: only these;
+    ``client``: of that osu! version (default: the one the player saved most plays of)."""
+    who = (player, client or main_version(conn, player))
     if period == "month":
         df = pd.read_sql_query(
-            "SELECT * FROM replays WHERE player = ? AND month = ? ORDER BY played_at DESC", conn, params=(player, month)
+            f"SELECT * FROM replays WHERE player = ? AND {_CLIENT} = ? AND month = ? ORDER BY played_at DESC",
+            conn,
+            params=(*who, month),
         )
     else:
-        df = pd.read_sql_query("SELECT * FROM replays WHERE player = ? ORDER BY played_at DESC", conn, params=(player,))
+        df = pd.read_sql_query(
+            f"SELECT * FROM replays WHERE player = ? AND {_CLIENT} = ? ORDER BY played_at DESC", conn, params=who
+        )
         df = df[[period_of(t, period, tz or clock.local_tz()) == month for t in df["played_at"]]]
     if keys is not None:
         df = df[df["key"].isin(set(keys))]

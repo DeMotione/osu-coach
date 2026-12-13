@@ -243,7 +243,7 @@ function GoalResults({ result }: { result: Result }) {
       {maps.length > 0 && (
         <ExportPanel maps={maps} name={`osu-coach: ${result.request.goal} ${[...new Set(recommendations.map((r) => `+${r.map.mods}`))].join(" ")}`}
           preferred={result.request.client ?? "stable"} title="Get these maps into osu!"
-          sub="Collections import maps, not mods. Set the listed mods manually; the text map list retains your play objectives." />
+          sub="Collections import maps, not mods: set the listed mods and speed in osu! yourself." />
       )}
       {result.warnings.length > 0 && <Card title="Limitations"><details><summary>{result.warnings.length} notes</summary><ul className="list list--bullets">
         {result.warnings.map((warning) => <li key={warning}>{warning}</li>)}
