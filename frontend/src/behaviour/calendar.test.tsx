@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DatePicker } from "../components/DateRangePicker";
+import { DatePicker } from "../shared";
 
 describe("A goal's deadline", () => {
   it("is picked in the same calendar as Progress's dates, not the browser's own date field (#164)", () => {
