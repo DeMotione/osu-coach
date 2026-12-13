@@ -179,8 +179,13 @@ function Sources({ client, r }: { client: Schemas["SetupModel"]["client"]; r: Re
   const go = async () => {
     if (!body) return;
     setStarting(true);
-    // later scans read the same osu! (Settings → osu! installs)
-    if (how === "auto") patch.mutate({ skipped_installs: all.map((i) => i.root).filter((root) => !chosen.has(root)) });
+    // later scans read the same osu! (Settings → osu! installs): the installs of this version left unticked are switched
+    // off, the other version's stay as they were, so switching the version later reads its installs (#189)
+    if (how === "auto") {
+      const shown = new Set(mine.map((i) => i.root));
+      const unticked = mine.map((i) => i.root).filter((root) => !chosen.has(root));
+      patch.mutate({ skipped_installs: [...s.skipped_installs.filter((root) => !shown.has(root)), ...unticked] });
+    }
     await r.start(body);
     setStarting(false);
   };

@@ -21,7 +21,7 @@ from osu_coach.domain.play_goals.reachability import reachability
 from osu_coach.domain.play_goals.recommend import dynamics as strong_demands
 from osu_coach.domain.play_goals.recommend import lacking_focus, level, recommend
 from osu_coach.domain.player import PlaySummary
-from osu_coach.domain.replays.eligibility import analysable
+from osu_coach.domain.replays.eligibility import analysable, client_of
 from osu_coach.features.play_goals import repository, texts
 from osu_coach.features.play_goals.candidates import Wanted, candidates
 from osu_coach.features.play_goals.schemas import PlayGoalOptions, PlayGoalRequest, PlayGoalResult
@@ -168,6 +168,7 @@ def _replay_target(
             for r in lib.replays
             if r.get("beatmap_md5") == ref["beatmap_md5"]
             and r.get("player") == player
+            and client_of(r) == client_of(ref)  # on the same osu! version (#189)
             and str(r["path"]) != str(path)
             and analysable(r)
         ][:30]

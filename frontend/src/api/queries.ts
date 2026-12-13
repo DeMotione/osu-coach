@@ -78,8 +78,25 @@ export function usePatchSettings() {
     onSuccess: (settings, patch) => {
       qc.setQueryData(keys.settings, settings);
       if ("player" in patch || "client" in patch) void qc.invalidateQueries({ queryKey: keys.playGoals });
+      // the osu! version: the setup shows it, and the map lists' exports open on it (#189)
+      if ("client" in patch)
+        for (const queryKey of [keys.setup, keys.maps, keys.playlists, keys.exports]) void qc.invalidateQueries({ queryKey });
       // the change is done once the pages built from the profile have been recalculated: until then it is pending
       if ("replay_set" in patch || "level_override" in patch || "rating_engine" in patch) return invalidateResults(qc);
+    },
+  });
+}
+
+/** Switch the osu! version played (#189). It is saved at once and every page then shows that version's plays only;
+ * the answer's job (a scan, or an analysis when something was analysed) reads them in: follow it (useJobs().start). */
+export function useSwitchClient() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (client: Schemas["ClientChoice"]["client"]) => unwrap(api.POST("/api/settings/client", { body: { client } })),
+    onSuccess: (res) => {
+      qc.setQueryData(keys.settings, res.settings);
+      for (const queryKey of [keys.setup, keys.library, keys.selection]) void qc.invalidateQueries({ queryKey });
+      void invalidateResults(qc);
     },
   });
 }

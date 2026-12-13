@@ -35,7 +35,7 @@ log = logging.getLogger("osu_coach.app.autoanalyze")
 POLL_S = 3.0
 
 
-def _request(ws: Workspace) -> AnalysisRequest:
+def saved_request(ws: Workspace) -> AnalysisRequest:
     """The analysis the Replays page would run now: its choices are saved in the settings."""
     s = app_settings(ws)
     return AnalysisRequest(
@@ -124,7 +124,7 @@ class AutoAnalyzer:
         for kind in {k for _, k in found}:
             lib.add_files([p for p, k in found if k == kind], source=kind)
         paths = {str(p) for p, _ in found}
-        req = _request(self.ws)
+        req = saved_request(self.ws)
         try:
             sel = select(self.ws, req.player, int(req.latest), req.date_range, req.date_from, req.date_to)
         except ApiError:
@@ -137,7 +137,7 @@ class AutoAnalyzer:
         ws = self.ws
         if not ws.plays or ws.library is None:
             return []
-        req = _request(ws)
+        req = saved_request(ws)
         try:
             sel = select(ws, req.player, int(req.latest), req.date_range, req.date_from, req.date_to)
         except ApiError:
@@ -152,7 +152,7 @@ class AutoAnalyzer:
         ]
 
     def _analyze(self, paths: list[str], report: Reporter) -> AnalysisResult:
-        result = session.run_analysis(self.ws, _request(self.ws), report)
+        result = session.run_analysis(self.ws, saved_request(self.ws), report)
         by_key = {a.key: a for a in self.ws.plays}
         new = []
         for path in paths:

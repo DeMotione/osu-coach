@@ -58,7 +58,9 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       if (job.status !== "succeeded") return;
       if (job.kind === "analysis") {
         void invalidateResults(qc);
-        if (job.result?.new_plays?.length) void invalidateLibrary(qc); // the new plays were added to the library
+        // the replays analysed now count as analysed; a new play was added to the library, and a switch of the osu!
+        // version read the library again before analysing (#189)
+        void invalidateLibrary(qc);
       }
       if (job.kind === "play_goal") void qc.invalidateQueries({ queryKey: ["play-goals"] });
     },

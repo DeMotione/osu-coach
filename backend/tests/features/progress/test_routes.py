@@ -414,7 +414,7 @@ def test_star_levels_by_period_and_a_star_goals_daily_line(analysed):
     conn = progress.connect(workspace(analysed).cache_dir)
     with conn:  # what the analysis saves with five plays or more (the three here are too few)
         conn.executemany(
-            "INSERT INTO month_metrics VALUES ('Mot1one', ?, ?, ?, 4, '')",
+            "INSERT INTO month_metrics VALUES ('Mot1one', 'lazer', ?, ?, ?, 4, '')",
             [("2026-09", "stars_aim", 6.4), ("2026-09", "stars_aim_low", 6.1), ("2026-09", "stars_aim_high", 6.7)]
             + [(f"rolling:{day}", "stars_speed", 6.5 + i / 10) for i, day in enumerate(days)],
         )
