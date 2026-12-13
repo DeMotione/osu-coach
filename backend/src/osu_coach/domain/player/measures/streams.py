@@ -212,9 +212,28 @@ def fall_behind(parts: list[tuple[StreamSummary, float]], reach_bpm: float | Non
          "abs_err": by_band_abs[(b, pb)][3] / r[2], "miss_rate": r[1] / r[0], "n": int(r[5])}
         for (b, pb), r in sorted(by_band.items()) if r[5] >= min_notes
     ]  # fmt: skip
-    per_pos = rows(keep, lambda k: 0, lambda k: k[2], False)
-    g = [(pos, r) for (_, pos), r in sorted(per_pos.items(), key=lambda x: x[0][1]) if r[5] >= min_notes and r[2] > 0]
+
+    def positions(step: int) -> list:
+        acc = rows(keep, lambda k: 0, lambda k: k[2] // step * step, False)
+        return [
+            (pos, r) for (_, pos), r in sorted(acc.items(), key=lambda x: x[0][1]) if r[5] >= min_notes and r[2] > 0
+        ]
+
+    step = 1
+    g = positions(step)
     if len(g) < 6:
+        # Too few streams to follow precision note by note: it is followed in the chart's 4-note steps instead, so a
+        # handful of long streams still shows where stamina gives in (#191).
+        step = STREAM_BIN
+        g = positions(step)
+    if len(g) < 6:
+        # Not even that, but the chart's steps still show how far it was measured: that is the comfortable length, and
+        # the practice range goes on from it (#158).
+        reached = max((int(pb) + STREAM_BIN for (_, pb), r in by_group.items() if r[5] >= min_notes), default=0)
+        reached = min(reached, out["longest"] or reached)
+        if reached >= FALL_MIN_RUN:
+            out["comfort_notes"] = reached
+            out["practice_notes"] = _practice_notes(reached)
         return out
     x = np.array([pos + 1 for pos, _ in g], dtype=float)
     y = np.array([r[3] / r[2] for _, r in g])
@@ -242,7 +261,9 @@ def fall_behind(parts: list[tuple[StreamSummary, float]], reach_bpm: float | Non
         sse = float((cw * (y - X @ coef) ** 2).sum())
         if best is None or sse < best[0]:
             best = (sse, float(k), float(coef[0]), float(coef[1]))
-    out["comfort_notes"] = int(x.max())
+    # the last note measured: in 4-note steps, the last step's end (the streams may stop inside it)
+    measured = int(x.max()) + step - 1
+    out["comfort_notes"] = min(measured, out["longest"] or measured)
     if best is not None:
         _, k, base, slope = best
         out["slope_after"], out["base_ms"] = slope, base
@@ -256,9 +277,14 @@ def fall_behind(parts: list[tuple[StreamSummary, float]], reach_bpm: float | Non
             out["comfort_notes"] = int(k)
             if out["bpm"]:
                 out["start_seconds"] = (k - 1) * 15.0 / out["bpm"]
-    c = out["comfort_notes"]
-    out["practice_notes"] = (int(c), int(max(c + 8, round(c * 1.5))))
+    out["practice_notes"] = _practice_notes(out["comfort_notes"])
     return out
+
+
+def _practice_notes(comfort: int) -> tuple[int, int]:
+    """The stream lengths to practise stamina on: from the comfortable length to half as long again (8 notes at
+    least)."""
+    return int(comfort), int(max(comfort + 8, round(comfort * 1.5)))
 
 
 WEAK_UR_FACTOR = 1.15  # a BPM whose UR is this much above the trend (and 15+ UR) is a weak spot

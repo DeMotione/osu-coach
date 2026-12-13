@@ -480,6 +480,9 @@ def _fall_behind(ws: Workspace, p: Profile) -> S.FallBehind:
             easy_lo = max(9, int(comfort * 0.6))
             # every skill with a rating is checked, as on the playlists: no map asks one for much more than the rating
             abilities = make_engine(p.engine).map_scores(p.skill_ratings, t.comfort)
+            # stamina without a rating yet (too few long streams for the Comfort engine): its maps at the player's
+            # level, as a playlist for a weak spot does (#191)
+            abilities.setdefault("stamina", 50.0)
             for low, high, goal in ((easy_lo, comfort, "Comfort"), (int(lo), int(hi), "Push")):
                 subset = pool[(pool["max_run"] >= low) & (pool["max_run"] <= high)]
                 data = recommend(

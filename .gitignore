@@ -4,6 +4,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.import_linter_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 *.egg-info/
 /build/
 /dist/
@@ -36,3 +40,15 @@ desktop/src-tauri/server.zip
 
 # codex
 .codex
+
+# Claude Code: settings.json is shared (it guards the behaviour tests); the rest is personal
+.claude/*
+!.claude/settings.json
+
+# local secrets, editors, OS
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
