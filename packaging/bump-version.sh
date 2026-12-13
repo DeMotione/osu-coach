@@ -53,12 +53,12 @@ found = {
     "desktop/src-tauri/Cargo.toml": first("desktop/src-tauri/Cargo.toml", r'^version = "(.+)"$'),
     "desktop/src-tauri/Cargo.lock": first("desktop/src-tauri/Cargo.lock", r'^name = "osu-coach-desktop"\nversion = "(.+)"$'),
     "packaging/arch/PKGBUILD": first("packaging/arch/PKGBUILD", r"^pkgver=(.+)$"),
-    "frontend/src/api/openapi.json": json.load(open("frontend/src/api/openapi.json"))["info"]["version"],
+    "frontend/src/api/openapi.json": json.load(open("frontend/src/api/openapi.json", encoding="utf-8"))["info"]["version"],
 }
 for path in ("frontend/package.json", "desktop/package.json", "desktop/src-tauri/tauri.conf.json"):
-    found[path] = json.load(open(path))["version"]
+    found[path] = json.load(open(path, encoding="utf-8"))["version"]
 for path in ("frontend/package-lock.json", "desktop/package-lock.json"):
-    lock = json.load(open(path))
+    lock = json.load(open(path, encoding="utf-8"))
     found[path] = lock["version"] if lock["version"] == lock["packages"][""]["version"] else "mismatch"
 bad = {p: f for p, f in found.items() if f != v}
 for p, f in found.items():
