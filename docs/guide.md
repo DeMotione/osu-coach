@@ -68,7 +68,7 @@ For the sample profile in the README, try **Tapping speed**. Start in **Warm-up*
 
 **osu!lazer** — If the app detects the Windows executable, choose **Send the maps to lazer**. Let lazer finish importing, then choose **in lazer** next to a map and **Go to beatmap** in the game. If detection fails, use the map links or download the map sets from the stable tab.
 
-Set the suggested mods and speed yourself. The text list records them. Direct import into lazer brings in maps without creating a collection.
+Set the suggested mods and speed yourself: the list on the page shows them. Direct import into lazer brings in maps without creating a collection.
 
 ## Work towards a goal
 
