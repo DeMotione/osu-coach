@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 
-import { api, downloadFile, saveBlob, unwrap, type Schemas } from "../api/client";
+import { api, downloadFile, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
 import { useExportPreview, useMergeStable, useMeta } from "../api/queries";
-import { IconDownload, IconList } from "./icons";
+import { IconDownload } from "./icons";
 import { JobStatus } from "./states";
 import { Alert, Card, Field, Section, Tabs } from "./ui";
 
 type MapRow = Schemas["MapRow"];
 type Client = "lazer" | "stable";
 
-/** Get a list of pool maps into osu!: maps straight into lazer, stable collection + .osz, or a map list. */
+/** Get a list of pool maps into osu!: maps straight into lazer, or a stable collection + .osz. */
 export function ExportPanel({ maps, name, preferred, title, sub }: {
   maps: MapRow[];
   name: string;
@@ -27,28 +27,14 @@ export function ExportPanel({ maps, name, preferred, title, sub }: {
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const order: Client[] = preferred === "lazer" ? ["lazer", "stable"] : ["stable", "lazer"];
-  const mapList = () => {
-    const text = maps
-      .map((m) => `[${m.stage ?? ""}] ${m.stars !== null ? `${m.stars.toFixed(2)}* ` : ""}${m.artist} - ${m.title} [${m.version}] · ${m.mods} · ${m.rate.toFixed(2)}×  ${m.url}${m.goal ? `  ${m.goal}` : ""}`)
-      .join("\n");
-    saveBlob(new Blob([`${name}\n\n${text}\n`], { type: "text/plain" }), "playlist.txt");
-  };
   const download = (path: string, fallback: string) => {
     setDownloadError(null);
     downloadFile(path, body, fallback).catch((e: Error) => setDownloadError(e.message));
   };
 
   return (
-    <Card
-      title={title}
-      hint={sub}
-      actions={
-        <button type="button" className="btn btn--sm" onClick={mapList} disabled={!maps.length}>
-          <IconList /> Map list (.txt)
-        </button>
-      }
-    >
-      <p className="small muted">The .txt list includes exact mods and speed. Collection and map downloads contain maps only; set the shown mods and speed in osu! before playing.</p>
+    <Card title={title} hint={sub}>
+      <p className="small muted">Collections and map downloads contain the maps only: set the shown mods and speed in osu! before playing.</p>
       <Tabs
         tabs={order.map((c) => ({ value: c, label: c === "lazer" ? "osu!lazer" : "osu!stable" }))}
         value={tab}
@@ -104,7 +90,7 @@ function LazerTab({ body, preview }: {
         </div>
         {meta.data && !found && (
           <Alert tone="warn">
-            osu!lazer wasn't found on this computer. Use the links in the map list, or the osu!stable tab's .osz download.
+            osu!lazer wasn't found on this computer. Use each map's link, or the osu!stable tab's .osz download.
           </Alert>
         )}
         <JobStatus
@@ -121,7 +107,7 @@ function LazerTab({ body, preview }: {
                 {(j.result.not_imported?.length ?? 0) > 0 &&
                   ` It hadn't taken set(s) ${j.result.not_imported?.join(", ")} yet: check lazer's notifications.`}
                 {(j.result.failed?.length ?? 0) > 0 &&
-                  ` Couldn't download set(s) ${j.result.failed?.join(", ")}: use the links in the map list.`}
+                  ` Couldn't download set(s) ${j.result.failed?.join(", ")}: use their maps' links.`}
                 {(j.result.not_found ?? 0) > 0 &&
                   ` ${j.result.not_found} map(s) you don't have weren't found online: you need to get them yourself.`}
               </Alert>
