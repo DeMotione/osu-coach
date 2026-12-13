@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { useJobs } from "../api/jobs";
 import { IconCheck, IconX } from "./icons";
+import { Button } from "./ui";
 
 const SHOW_MS = 20_000;
 
@@ -34,9 +35,9 @@ export function NewPlayNotice() {
           Open in Detailed Map Analysis
         </Link>
       </div>
-      <button type="button" className="btn btn--ghost btn--sm" aria-label="Close" onClick={close}>
+      <Button variant="ghost" size="sm" aria-label="Close" onClick={close}>
         <IconX />
-      </button>
+      </Button>
     </div>
   );
 }

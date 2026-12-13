@@ -6,10 +6,9 @@ import { useMeta, useOverview, usePatchSettings, useSettings } from "../api/quer
 import { Chart } from "../charts/Chart";
 import { compareBars, MISS_SHORT, missCauses, starLevels } from "../charts/overview";
 import type { ChartTheme } from "../charts/palette";
-import { IconCheck } from "../components/icons";
 import { StarPicker } from "../components/StarPicker";
 import { QueryView } from "../components/states";
-import { Alert, Badge, Card, Page, Row, Stat, Switch, Tiles } from "../components/ui";
+import { Alert, ApplyStatus, Badge, Button, Card, Input, Page, Row, Stat, Switch, Tiles } from "../components/ui";
 import { Verdict } from "../components/Verdict";
 import { PRACTISABLE, type PractiseSkill } from "../lib/practise";
 import { fmt, pct, span, stars } from "../lib/format";
@@ -118,32 +117,29 @@ function LevelCard({ ov }: { ov: Overview }) {
 
   const target = patch.variables?.level_override;
   let status: ReactNode = null;
-  if (patch.isPending)
-    status = (
-      <>
-        <span className="spinner" aria-hidden="true" />
-        Recalculating your numbers with {target === null || target === undefined ? "the detected level" : stars(target, 1)}…
-      </>
-    );
-  else if (patch.isError) status = patch.error.message;
-  else if (byHand && value === null) status = "Enter a level from 1 to 12★.";
-  else if (byHand && changed) status = "Not applied yet: press Apply.";
-  else if (done !== null)
-    status = (
-      <>
-        <IconCheck />
-        {done === "detected"
-          ? `Back to the detected level: every number on this page uses ${stars(lv.stars, 1)} again.`
-          : `Applied: every number on this page now uses ${stars(done, 1)}.`}
-      </>
-    );
-  const tone = patch.isPending ? "" : patch.isError || (byHand && value === null) ? " apply-status--bad" : done !== null && !changed ? " apply-status--good" : "";
-
+  let state: "idle" | "pending" | "good" | "bad" = "idle";
+  if (patch.isPending) {
+    state = "pending";
+    status = `Recalculating your numbers with ${target === null || target === undefined ? "the detected level" : stars(target, 1)}…`;
+  } else if (patch.isError) {
+    state = "bad";
+    status = patch.error.message;
+  } else if (byHand && value === null) {
+    state = "bad";
+    status = "Enter a level from 1 to 12★.";
+  } else if (byHand && changed) status = "Not applied yet: press Apply.";
+  else if (done !== null) {
+    state = changed ? "idle" : "good";
+    status =
+      done === "detected"
+        ? `Back to the detected level: every number on this page uses ${stars(lv.stars, 1)} again.`
+        : `Applied: every number on this page now uses ${stars(done, 1)}.`;
+  }
   return (
     <Card>
-      <div className="split" style={{ alignItems: "stretch" }}>
-        <div className="stack" style={{ gap: 8 }}>
-          <p style={{ fontSize: 17 }}>
+      <div className="split split--stretch">
+        <div className="stack stack--2">
+          <p className="lead">
             <strong>Your level: {stars(lv.stars)}</strong>
           </p>
           <p className="muted">
@@ -181,8 +177,7 @@ function LevelCard({ ov }: { ov: Overview }) {
                       if (changed && !patch.isPending) apply(value);
                     }}
                   >
-                    <input
-                      className="input"
+                    <Input
                       aria-label="My level (★)"
                       aria-invalid={value === null}
                       type="number"
@@ -195,17 +190,15 @@ function LevelCard({ ov }: { ov: Overview }) {
                         setDone(null);
                       }}
                     />
-                    <button type="submit" className="btn btn--primary" disabled={!changed || patch.isPending}>
+                    <Button type="submit"  variant="primary" disabled={!changed || patch.isPending}>
                       Apply
-                    </button>
+                    </Button>
                   </form>
                 ) : (
                   lv.detected !== null && <span className="muted small">Detected: {stars(lv.detected)}</span>
                 )}
               </div>
-              <p className={`apply-status${tone}`} role="status">
-                {status}
-              </p>
+              <ApplyStatus state={state}>{status}</ApplyStatus>
             </>
           )}
         </div>
@@ -261,7 +254,7 @@ function CompareCard({
     >
       <SkillVerdict skills={skills} irt={irt} />
       {irt ? (
-        <div className="stack" style={{ gap: 14 }}>
+        <div className="stack">
           <Chart build={build} height={Math.max(300, height - 44)} label="Skill levels in map stars" />
           {noLimit.map((s) => (
             <p key={s.key} className="small muted">
@@ -273,7 +266,7 @@ function CompareCard({
       ) : target === null || compare.comfort === null ? (
         <Alert>Your comfort level isn't known yet: analyse at least 3 recent maps you finished cleanly.</Alert>
       ) : (
-        <div className="stack" style={{ gap: 14 }}>
+        <div className="stack">
           <StarPicker label="Compare with" options={options} value={target.stars} onChange={setPicked} />
           <Chart build={build} height={height} label={`Skill scores at ${starLabel(target.stars)}`} />
         </div>
@@ -333,7 +326,7 @@ function StrengthsCard({ ov }: { ov: Overview }) {
   return (
     <Card title="Strengths & weaknesses" hint="Your three best skills (score ≥ 55) and up to three to work on (≤ 45).">
       <div className="split">
-        <div className="stack" style={{ gap: 8 }}>
+        <div className="stack stack--2">
           <Badge tone="good">Strong</Badge>
           {ov.strengths.length ? (
             <ul className="list list--bullets">{ov.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -341,7 +334,7 @@ function StrengthsCard({ ov }: { ov: Overview }) {
             <p className="muted">not clear yet</p>
           )}
         </div>
-        <div className="stack" style={{ gap: 8 }}>
+        <div className="stack stack--2">
           <Badge tone="bad">Work on</Badge>
           {ov.weaknesses.length ? (
             <ul className="list list--bullets">{ov.weaknesses.map((s) => <li key={s}>{s}</li>)}</ul>

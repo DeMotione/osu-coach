@@ -7,6 +7,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    // styles stay out of the tests, but the design tokens, which charts/palette.test.ts holds the charts to (#165)
+    css: { include: [/tokens\.css/] },
   },
 });

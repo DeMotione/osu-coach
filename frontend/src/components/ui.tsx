@@ -1,7 +1,26 @@
-import { Children, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Children,
+  useId,
+  useRef,
+  useState,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { Link, type LinkProps } from "react-router";
 
+import { cx } from "../lib/cx";
+import { useModal } from "../lib/dialog";
 import { int } from "../lib/format";
-import { IconCheck, IconHelp, IconInfo, IconUpload, IconWarn } from "./icons";
+import { IconCheck, IconHelp, IconInfo, IconUpload, IconWarn, IconX } from "./icons";
+
+// The app's shared building blocks (#165): look here first, and extend one (a prop, a variant) before writing another.
+// They keep the class names the styles and the e2e tests know (.btn, .input, .card, …).
 
 // ------------------------------------------------------------------ page structure
 /** A page. Its title is a heading for screen readers only: the sidebar and the toolbar show which page this is. */
@@ -183,7 +202,137 @@ export function Progress({ value, text, right }: { value: number | null | undefi
   );
 }
 
+/** A loading placeholder as tall as what it stands for (its height in px). */
+export function Skeleton({ height, minHeight, className }: { height?: number; minHeight?: number; className?: string }) {
+  return <div className={cx("skeleton", className)} style={{ height, minHeight }} />;
+}
+
+/** Work going on, next to the words that say what it is. */
+export function Spinner() {
+  return <span className="spinner" aria-hidden="true" />;
+}
+
+/**
+ * Whether a change took: a line under the control that makes it. ``pending``: being applied (a spinner); ``good``: it
+ * is (a tick); ``bad``: it isn't, or can't be (e.g. an invalid value); ``idle``: nothing to say yet but the text.
+ */
+export function ApplyStatus({ state = "idle", children }: { state?: "idle" | "pending" | "good" | "bad"; children: ReactNode }) {
+  return (
+    <p className={cx("apply-status", state === "good" && "apply-status--good", state === "bad" && "apply-status--bad")} role="status">
+      {state === "pending" && <Spinner />}
+      {state === "good" && <IconCheck />}
+      {children}
+    </p>
+  );
+}
+
+// ------------------------------------------------------------------ buttons
+export interface ButtonLook {
+  /** primary: the card's or the page's main action, one at a time; ghost: a quiet one (close, cancel, an action in a
+   * row); none: every other button */
+  variant?: "primary" | "ghost";
+  size?: "sm" | "lg";
+  /** square, holding only an icon: give it an aria-label */
+  icon?: boolean;
+  /** as wide as its container */
+  block?: boolean;
+  /** it deletes or removes something */
+  danger?: boolean;
+}
+
+/** The classes of a button that looks so (``className`` added). */
+function buttonClass({ variant, size, icon, block, danger }: ButtonLook = {}, className?: string): string {
+  return cx("btn", variant && `btn--${variant}`, size && `btn--${size}`, icon && "btn--icon", block && "btn--block", danger && "btn--danger", className);
+}
+
+type ButtonProps = ButtonLook & ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> };
+
+/** A button: every one in the app (#165). ``type`` is "button" unless it submits a form. */
+export function Button({ variant, size, icon, block, danger, className, type = "button", ...rest }: ButtonProps) {
+  return <button type={type} className={buttonClass({ variant, size, icon, block, danger }, className)} {...rest} />;
+}
+
+/** A link to a page of the app that looks like a button. */
+export function ButtonLink({ variant, size, icon, block, danger, className, ...rest }: ButtonLook & LinkProps) {
+  return <Link className={buttonClass({ variant, size, icon, block, danger }, className)} {...rest} />;
+}
+
+/** A link out of the app (a map's page, the API reference) that looks like a button: opens in a new tab. */
+export function ButtonAnchor({ variant, size, icon, block, danger, className, ...rest }: ButtonLook & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return <a className={buttonClass({ variant, size, icon, block, danger }, className)} target="_blank" rel="noreferrer noopener" {...rest} />;
+}
+
+/** A button that is on or off: one choice of several that can be on together (a mod, a speed, a skill, a deadline).
+ * Every one shows "on" the same way; ``className`` gives its size and what it holds. */
+export function Toggle({ pressed, className, ...rest }: { pressed: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-pressed">) {
+  return <button type="button" aria-pressed={pressed} className={cx("toggle", className)} {...rest} />;
+}
+
+// ------------------------------------------------------------------ dialogs
+/**
+ * A dialog over the app (a modal): its title and a close button, a body that scrolls, and its buttons at the foot.
+ * Esc, the close button and ``onClose`` close it.
+ */
+export function Dialog({ title, onClose, foot, children, className }: {
+  title: ReactNode;
+  onClose: () => void;
+  /** the dialog's buttons: Cancel, then its action */
+  foot?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useModal(ref);
+  return (
+    <dialog ref={ref} className={cx("dialog", className)} aria-labelledby={`${id}-title`} onClose={onClose}>
+      <div className="dialog__head">
+        <h2 id={`${id}-title`} className="card__title">{title}</h2>
+        <Button variant="ghost" size="sm" aria-label="Close" onClick={onClose}>
+          <IconX />
+        </Button>
+      </div>
+      <div className="dialog__body">{children}</div>
+      {foot && <div className="dialog__foot">{foot}</div>}
+    </dialog>
+  );
+}
+
 // ------------------------------------------------------------------ controls
+/** A text or number field. */
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  return <input className={cx("input", className)} {...rest} />;
+}
+
+/** A drop-down list. */
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cx("select", className)} {...rest} />;
+}
+
+/** A field of several lines (e.g. folders, one per line). */
+export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cx("textarea", className)} {...rest} />;
+}
+
+/**
+ * A checkbox and what it says. ``boxed``: a row of a list of things to pick (osu! installs); otherwise inline, as one
+ * option among others. A setting that is on or off is a {@link Switch}.
+ */
+export function Checkbox({ checked, onChange, disabled, boxed = false, children }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  boxed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className={boxed ? "check" : "check check--inline"}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="check__text">{children}</span>
+    </label>
+  );
+}
+
 export function Field({ label, hint, help, children }: { label: ReactNode; hint?: ReactNode; help?: ReactNode; children: ReactNode }) {
   return (
     <label className="field">
@@ -281,16 +430,15 @@ export function Pills<T extends string>({
       {options.map((o) => {
         const on = value.includes(o.value);
         return (
-          <button
+          <Toggle
             key={o.value}
-            type="button"
             className="pill"
-            aria-pressed={on}
+            pressed={on}
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
           >
             {o.color && <span className="pill__dot" style={{ background: o.color }} />}
             {o.label}
-          </button>
+          </Toggle>
         );
       })}
     </div>

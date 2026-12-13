@@ -7,8 +7,9 @@ import { useAnalysisStatus, useInstalls, useMeta, usePatchSettings, useSettings,
 import { formatLeft, useSecondsLeft } from "../../lib/eta";
 import { int } from "../../lib/format";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconFolder, IconSearch, IconUpload } from "../icons";
-import { Alert, Dropzone, Field, FileChips, Progress, Segmented } from "../ui";
+import { Alert, Checkbox, Dropzone, Field, FileChips, Progress, Segmented, Skeleton } from "../ui";
 import { ChoiceCards, HitCircles, Step } from "./parts";
+import { Button, Input } from "../../components/ui";
 
 /** The scan and the analysis the guide started (job ids), to tell them from other jobs and to follow them. */
 export interface ReplayRun {
@@ -90,22 +91,22 @@ export function ReplaysStep({ client, r, onBack, onNext }: { client: Schemas["Se
       sub="osu! coach replays every note of your plays against the beatmap to see how you aim and tap. Everything runs on this computer."
       foot={
         <>
-          <button type="button" className="btn btn--ghost" onClick={onBack}>
+          <Button variant="ghost" onClick={onBack}>
             <IconArrowLeft /> Back
-          </button>
+          </Button>
           <span className="grow" />
           {r.phase === "done" || (r.phase === "analysing" && r.started) || (had && !working) ? (
-            <button type="button" className="btn btn--primary" onClick={onNext}>
+            <Button variant="primary" onClick={onNext}>
               {r.phase === "analysing" ? "Continue while it runs" : "Continue"} <IconArrowRight />
-            </button>
+            </Button>
           ) : working ? (
-            <button type="button" className="btn btn--primary" disabled title="Wait until your replays are found">
+            <Button variant="primary" disabled title="Wait until your replays are found">
               Continue <IconArrowRight />
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="btn btn--ghost" onClick={onNext}>
+            <Button variant="ghost" onClick={onNext}>
               Skip for now
-            </button>
+            </Button>
           )}
         </>
       }
@@ -162,7 +163,7 @@ function Sources({ client, r }: { client: Schemas["SetupModel"]["client"]; r: Re
     if (added) setUploads((u) => [...u.filter((x) => !added.some((a) => a.id === x.id)), ...added]);
   };
 
-  if (!s) return <div className="skeleton" style={{ height: 240 }} />;
+  if (!s) return <Skeleton height={240} />;
 
   const body: ScanRequest | null =
     how === "auto"
@@ -201,21 +202,21 @@ function Sources({ client, r }: { client: Schemas["SetupModel"]["client"]; r: Re
           {installs.isPending ? (
             <p className="muted small">Looking for osu! on this computer…</p>
           ) : all.length > 0 ? (
-            <div className="stack" style={{ gap: 8 }}>
+            <div className="stack stack--2">
               {all.map((inst) => (
-                <label key={inst.root} className="check">
-                  <input
-                    type="checkbox"
-                    checked={chosen.has(inst.root)}
-                    onChange={(e) => {
-                      const next = new Set(chosen);
-                      if (e.target.checked) next.add(inst.root);
-                      else next.delete(inst.root);
-                      setPicked(next);
-                    }}
-                  />
-                  <span className="check__text">{inst.label}</span>
-                </label>
+                <Checkbox
+                  key={inst.root}
+                  boxed
+                  checked={chosen.has(inst.root)}
+                  onChange={(on) => {
+                    const next = new Set(chosen);
+                    if (on) next.add(inst.root);
+                    else next.delete(inst.root);
+                    setPicked(next);
+                  }}
+                >
+                  {inst.label}
+                </Checkbox>
               ))}
             </div>
           ) : (
@@ -237,7 +238,7 @@ function Sources({ client, r }: { client: Schemas["SetupModel"]["client"]; r: Re
           <FileChips files={uploads} />
           {uploadError && <Alert tone="bad">{uploadError}</Alert>}
           <Field label="…or a folder with replays" hint="Searched with its subfolders for .osr replays and .osu beatmaps.">
-            <input className="input" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="A folder with .osr files" spellCheck={false} autoComplete="off" />
+            <Input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="A folder with .osr files" spellCheck={false} autoComplete="off" />
           </Field>
         </>
       )}
@@ -257,9 +258,9 @@ function Sources({ client, r }: { client: Schemas["SetupModel"]["client"]; r: Re
           Another task is running ({r.other.message || "working"}). You can start once it has finished.
         </Alert>
       )}
-      <button type="button" className="btn btn--primary btn--lg" disabled={!body || !!r.other || starting} onClick={() => void go()}>
+      <Button variant="primary" size="lg" disabled={!body || !!r.other || starting} onClick={() => void go()}>
         {how === "auto" ? <IconSearch /> : <IconFolder />} Find and analyse my replays
-      </button>
+      </Button>
     </>
   );
 }

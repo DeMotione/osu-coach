@@ -6,7 +6,7 @@ import { ExportPanel } from "../components/ExportPanel";
 import { MapTable } from "../components/MapTable";
 import { StageNav } from "../components/StageNav";
 import { QueryView } from "../components/states";
-import { Alert, Card, Field, Page } from "../components/ui";
+import { Alert, Button, Card, Field, Input, Page } from "../components/ui";
 import { loadSuggestions, saveSuggestions, STAGE_SIZE, stageMaps, useRounds, type SavedSuggestions } from "../lib/playlist";
 import { speedFitNotice } from "../lib/recommendationFit";
 
@@ -54,12 +54,12 @@ function Body({ s, options, applied, onApply }: {
       <Card title="Tune your suggestions" hint="Weak skills and player ratings come from your replay analysis. Results update when you apply these values.">
         <div className="controls">
           <Field label="Skill star adjustment κₛ (stars)">
-            <input className="input" type="number" min="0" step="0.1" value={kappa} onChange={(e) => setKappa(e.target.value)} />
+            <Input type="number" min="0" step="0.1" value={kappa} onChange={(e) => setKappa(e.target.value)} />
           </Field>
           <Field label="Minimum target-skill relevance">
-            <input className="input" type="number" min="0" max="1" step="0.05" value={relevance} onChange={(e) => setRelevance(e.target.value)} />
+            <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(e) => setRelevance(e.target.value)} />
           </Field>
-          <button type="button" className="btn" disabled={!valid} onClick={() => onApply({ kappa: Number(kappa), min_relevance: Number(relevance) })}>Show maps</button>
+          <Button disabled={!valid} onClick={() => onApply({ kappa: Number(kappa), min_relevance: Number(relevance) })}>Show maps</Button>
         </div>
       </Card>
       {!s.has_profile ? <Alert tone="info">Analyze replays to measure weak skills before map suggestions can be made.</Alert> :
@@ -90,9 +90,9 @@ function Body({ s, options, applied, onApply }: {
         <Alert tone="info">
           <span>
             {s.hidden} map(s) you marked as not for you are never suggested.{" "}
-            <button type="button" className="btn btn--sm" onClick={() => hide.mutate(null)} disabled={hide.isPending}>
+            <Button size="sm" onClick={() => hide.mutate(null)} disabled={hide.isPending}>
               Show the {s.hidden} hidden maps again
-            </button>
+            </Button>
           </span>
         </Alert>
       )}

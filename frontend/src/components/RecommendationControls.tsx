@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 
+import { IconX } from "./icons";
 import { RangeSlider } from "./RangeSlider";
-import { Card, Field, Segmented } from "./ui";
+import { Button, Card, Checkbox, Field, Input, Segmented, Select } from "./ui";
 
 export interface RecommendationOptions {
   skill?: string;
@@ -131,14 +132,14 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
     <Card className="recommendation-controls" title="Choose your practice target" hint="Pick a skill, then explore the warm-up, comfort, and push map tables below.">
       <div className="recommendation-target">
         <Field label="Target skill">
-          <select className="select" value={skill} onChange={(event) => {
+          <Select value={skill} onChange={(event) => {
             setAssessed((previous) => previous?.filter((id) => id !== skill) ?? null);
             setSkill(event.target.value);
           }}>
             {offered.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          </Select>
         </Field>
-        <button type="button" className="btn btn--primary" disabled={!valid} onClick={showMaps}>Show maps</button>
+        <Button variant="primary" disabled={!valid} onClick={showMaps}>Show maps</Button>
       </div>
 
       <div className="recommendation-modes">
@@ -151,7 +152,9 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
       {panel && !(byLevel && panel === "ratings") && <div className="recommendation-panel" id={panelId} role="region" aria-label={panel === "fine" ? "Fine-tune" : "Skill ratings"}>
         <div className="recommendation-panel__head">
           <h3>{panel === "fine" ? "Fine-tune" : "Try other skill ratings"}</h3>
-          <button type="button" className="recommendation-close" aria-label="Close settings" onClick={() => setPanel(null)}>×</button>
+          <Button variant="ghost" size="sm" icon aria-label="Close settings" onClick={() => setPanel(null)}>
+            <IconX />
+          </Button>
         </div>
         {panel === "fine" ? <>
           {byLevel ? (
@@ -164,28 +167,27 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
           ) : (
             <div className="recommendation-grid">
               <Field label="Comfort difficulty" help="Your starting difficulty in stars.">
-                <input className="input" type="number" min="0.1" step="0.01" value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
+                <Input type="number" min="0.1" step="0.01" value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
               </Field>
               <Field label="Skill star adjustment κₛ (stars)" help="How much your skill rating shifts the star target.">
-                <input className="input" type="number" min="0" step="0.1" value={kappa} onChange={(event) => setKappa(event.target.value)} />
+                <Input type="number" min="0" step="0.1" value={kappa} onChange={(event) => setKappa(event.target.value)} />
               </Field>
               <Field label="Minimum target-skill relevance" help="Only maps with at least this much material for the target skill (0–1).">
-                <input className="input" type="number" min="0" max="1" step="0.05" value={relevance} onChange={(event) => setRelevance(event.target.value)} />
+                <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(event) => setRelevance(event.target.value)} />
               </Field>
             </div>
           )}
-          <label className="recommendation-check">
-            <input type="checkbox" checked={excludePlayed} onChange={(event) => setExcludePlayed(event.target.checked)} />
+          <Checkbox checked={excludePlayed} onChange={setExcludePlayed}>
             Hide maps I have already completed
-          </label>
+          </Checkbox>
           <div className="recommendation-grid">
-            <label className="recommendation-check"><input type="checkbox" checked={allowHr} onChange={(event) => setAllowHr(event.target.checked)} />Allow Hard Rock</label>
-            <label className="recommendation-check"><input type="checkbox" checked={allowHd} onChange={(event) => setAllowHd(event.target.checked)} />Allow Hidden</label>
-            <label className="recommendation-check"><input type="checkbox" checked={adjustableDt} onChange={(event) => setAdjustableDt(event.target.checked)} />Search adjustable DT</label>
+            <Checkbox checked={allowHr} onChange={setAllowHr}>Allow Hard Rock</Checkbox>
+            <Checkbox checked={allowHd} onChange={setAllowHd}>Allow Hidden</Checkbox>
+            <Checkbox checked={adjustableDt} onChange={setAdjustableDt}>Search adjustable DT</Checkbox>
           </div>
           {adjustableDt && <div className="recommendation-grid">
-            <Field label="Minimum DT rate"><input className="input" type="number" min="1.10" max="2.00" step="0.01" value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
-            <Field label="Maximum DT rate"><input className="input" type="number" min="1.10" max="2.00" step="0.01" value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
+            <Field label="Minimum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
+            <Field label="Maximum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
           </div>}
           <div className="recommendation-assessed">
             <h4>Approach rate</h4>
@@ -218,12 +220,10 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
             <p className="small muted">Every skill with a rating is checked: a map that asks one for more than half a star beyond your rating (a warm-up: beyond your rating) is left out, and one that asks it for more than your rating ranks lower. The target skill is always included; unchecked demands are unassessed; a checked skill with unknown player ability excludes the map. Accuracy, reading and consistency aren't checked: accuracy can't be trained apart from the rest, the approach rate above takes reading's place, and consistency is rated by how steadily you hold combo and accuracy, not against what a map asks.</p>
             <div className="recommendation-skills">
               {SKILLS.filter(([id]) => id === skill || !NOT_ASSESSED.has(id)).map(([id, label]) => (
-                <label key={id} className="recommendation-check">
-                  <input type="checkbox" checked={selected.includes(id)} disabled={id === skill} onChange={(event) => setAssessed(
-                    event.target.checked ? [...selected, id] : selected.filter((value) => value !== id),
-                  )} />
+                <Checkbox key={id} checked={selected.includes(id)} disabled={id === skill}
+                  onChange={(on) => setAssessed(on ? [...selected, id] : selected.filter((value) => value !== id))}>
                   {label}{id === skill ? " · target" : ""}
-                </label>
+                </Checkbox>
               ))}
             </div>
           </div>
@@ -232,7 +232,7 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
           <div className="recommendation-grid recommendation-grid--ratings">
             {SKILLS.map(([id, label]) => (
               <Field key={id} label={label} help={`Measured: ${measured[id] === undefined ? "unknown" : measured[id].toFixed(0)}`}>
-                <input className="input" type="number" min="0" max="100" step="1"
+                <Input type="number" min="0" max="100" step="1"
                   value={ratings[id] ?? (measured[id] === undefined ? "" : String(Math.round(measured[id])))}
                   onChange={(event) => setRatings({ ...ratings, [id]: event.target.value })} />
               </Field>

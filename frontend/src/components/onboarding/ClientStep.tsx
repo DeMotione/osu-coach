@@ -5,6 +5,7 @@ import { IconOsu, IconTriangles } from "../icons";
 import type { Setup, SetupPatch } from "../SetupForm";
 import { Alert } from "../ui";
 import { ChoiceCards, Step } from "./parts";
+import { Button, Input } from "../../components/ui";
 
 type Client = Setup["client"];
 
@@ -55,9 +56,9 @@ export function ClientStep({ setup, onChange, foot }: { setup: Setup; onChange: 
           {elsewhere ? (
             <FolderForm key={client} client={client} />
           ) : (
-            <button type="button" className="btn btn--ghost btn--sm onboarding__aside" onClick={() => setElsewhere(true)}>
+            <Button variant="ghost" size="sm" className="onboarding__aside" onClick={() => setElsewhere(true)}>
               Is {NAME[client]} somewhere else too?
-            </button>
+            </Button>
           )}
         </>
       ) : (
@@ -89,18 +90,17 @@ function FolderForm({ client }: { client: Client }) {
         {NAME[client]} folder
       </label>
       <div className="input-row">
-        <input
+        <Input
           id={id}
-          className="input"
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder={PLACEHOLDER[client]}
           spellCheck={false}
           autoComplete="off"
         />
-        <button type="submit" className="btn" disabled={!path.trim() || add.isPending}>
+        <Button type="submit"  disabled={!path.trim() || add.isPending}>
           {add.isPending ? "Checking…" : "Check folder"}
-        </button>
+        </Button>
       </div>
       <span className="field__help">{WHERE[client]}</span>
       {add.isError && <Alert tone="bad">{add.error.message}</Alert>}

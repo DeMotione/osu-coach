@@ -7,7 +7,7 @@ import { esc } from "../lib/format";
 import { share, times, type Judged } from "../lib/verdict";
 import { base, categoryAxis, grid, niceMax, responsive, tooltip, valueAxis } from "./base";
 import type { Option } from "./echarts";
-import { C, faded, type ChartTheme } from "./palette";
+import { C, type ChartTheme, faded, neutral } from "./palette";
 import { params } from "./types";
 
 export interface JudgedBars {
@@ -34,9 +34,9 @@ export function standingColor(g: Judged, t: ChartTheme): string {
     case "better":
       return C.good;
     case "few":
-      return faded(t.dark ? "#ffffff" : "#000000", 0.14, t.surface);
+      return faded(neutral(t), 0.14, t.surface);
     default:
-      return faded(t.dark ? "#ffffff" : "#000000", 0.38, t.surface);
+      return faded(neutral(t), 0.38, t.surface);
   }
 }
 

@@ -15,6 +15,7 @@ import {
 import { useModal } from "../lib/dialog";
 import { isoDay } from "../lib/format";
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconX } from "./icons";
+import { Button } from "./ui";
 
 /** A button naming the days chosen ("All dates" when none) that opens a calendar to pick the first and the last
  * day. Only the days in ``played`` (the days with plays) can be picked, or every day in ``span`` when those aren't
@@ -29,15 +30,14 @@ export function DateRangePicker({ value, onChange, played, span, label = "Dates"
   const [open, setOpen] = useState(false);
   return (
     <div className="date-range">
-      <button type="button" className="btn btn--sm date-range__button" aria-label={`${label}: ${value ? rangeLabel(value) : "all dates"}`}
+      <Button size="sm" className="date-range__button" aria-label={`${label}: ${value ? rangeLabel(value) : "all dates"}`}
         disabled={played ? !played.size : !span} onClick={() => setOpen(true)}>
         <IconCalendar /> <span>{value ? rangeLabel(value) : "All dates"}</span>
-      </button>
+      </Button>
       {value && (
-        <button type="button" className="btn btn--ghost btn--sm btn--icon" aria-label="All dates" title="All dates"
-          onClick={() => onChange(null)}>
+        <Button variant="ghost" size="sm" icon aria-label="All dates" title="All dates" onClick={() => onChange(null)}>
           <IconX />
-        </button>
+        </Button>
       )}
       {open && (
         <RangeDialog value={value} played={played} span={span} onClose={() => setOpen(false)}
@@ -59,10 +59,10 @@ export function DatePicker({ value, onChange, min, label }: {
   const [open, setOpen] = useState(false);
   return (
     <div className="date-range">
-      <button type="button" className="btn btn--sm date-range__button" aria-label={`${label}: ${rangeLabel({ from: value, to: null })}`}
+      <Button size="sm" className="date-range__button" aria-label={`${label}: ${rangeLabel({ from: value, to: null })}`}
         onClick={() => setOpen(true)}>
         <IconCalendar /> <span>{rangeLabel({ from: value, to: null })}</span>
-      </button>
+      </Button>
       {open && (
         <CalendarDialog title="Pick a day" ends={(r) => [[label, r ? dayLabel(r.from) : "–"]]}
           start={{ from: value, to: value }} month={monthOf(value)} can={(day) => !min || day >= min}
@@ -128,7 +128,7 @@ function CalendarDialog({ title, ends, start, month: startMonth, can, played, ea
 
   return (
     // its close stays its own: it may open from another dialog (Add a goal), which closes on its own close event
-    <dialog ref={ref} className="calendar" aria-label={title} onClose={(e) => { e.stopPropagation(); onClose(); }}
+    <dialog ref={ref} className="dialog calendar" aria-label={title} onClose={(e) => { e.stopPropagation(); onClose(); }}
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div className={header.length === 1 ? "calendar__ends calendar__ends--one" : "calendar__ends"}>
         {header.map(([name, day]) => (
@@ -174,11 +174,10 @@ function CalendarDialog({ title, ends, start, month: startMonth, can, played, ea
         })}
       </div>
       <div className="calendar__foot">
-        <button type="button" className="btn calendar__action" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn btn--primary calendar__action" disabled={!range}
-          onClick={() => range && onApply(range)}>
+        <Button className="calendar__action" onClick={onClose}>Cancel</Button>
+        <Button variant="primary" className="calendar__action" disabled={!range} onClick={() => range && onApply(range)}>
           Apply
-        </button>
+        </Button>
       </div>
     </dialog>
   );

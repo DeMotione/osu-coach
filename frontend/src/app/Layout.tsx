@@ -6,20 +6,7 @@ import { prefetchPage } from "./prefetch";
 import { OFFLINE, isApiError } from "../api/client";
 import { useJobs } from "../api/jobs";
 import { useAnalysisStatus, useHealth, useMeta, useProfileSummary, useSettings } from "../api/queries";
-import {
-  IconBook,
-  IconCompass,
-  IconMenu,
-  IconMonitor,
-  IconMoon,
-  IconSidebar,
-  IconSun,
-  IconWarn,
-  IconWinMaximize,
-  IconWinMinimize,
-  IconWinRestore,
-  IconX,
-} from "../components/icons";
+import { BrandMark, IconBook, IconCompass, IconMenu, IconMonitor, IconMoon, IconSidebar, IconSun, IconWarn, IconWinMaximize, IconWinMinimize, IconWinRestore, IconX } from "../components/icons";
 import { AnalysisLock } from "../components/AnalysisLock";
 import { NewPlayNotice } from "../components/NewPlayNotice";
 import { Onboarding } from "../components/onboarding/Onboarding";
@@ -28,15 +15,12 @@ import { localTime, stars } from "../lib/format";
 import { useSidebarCollapsed } from "../lib/sidebar";
 import { useTheme, type ThemeChoice } from "../lib/theme";
 import { NAV, PAGES, SETTINGS, currentPage } from "./nav";
+import { Button, ButtonAnchor } from "../components/ui";
 
 function Brand({ onClick }: { onClick?: () => void }) {
   return (
     <Link className="brand" to="/replays" onClick={onClick} aria-label="osu! coach">
-      <svg className="brand__mark" viewBox="0 0 256 256" aria-hidden="true">
-        <circle cx="128" cy="128" r="120" className="brand__disc" />
-        <circle cx="128" cy="128" r="85" className="brand__ring" />
-        <circle cx="128" cy="128" r="36" className="brand__dot" />
-      </svg>
+      <BrandMark />
       <span className="brand__name">
         osu!<b>coach</b>
       </span>
@@ -186,9 +170,8 @@ function Toolbar({
   const here = currentPage(pathname);
   return (
     <header className={`toolbar${isDesktop ? " toolbar--desktop" : ""}`} data-tauri-drag-region inert={inert}>
-      <button
-        type="button"
-        className="btn btn--ghost btn--icon toolbar__drawer"
+      <Button
+        variant="ghost" icon className="toolbar__drawer"
         aria-label="Menu"
         aria-controls="sidebar"
         aria-expanded={drawerOpen}
@@ -196,36 +179,35 @@ function Toolbar({
         onClick={onToggleDrawer}
       >
         {drawerOpen ? <IconX /> : <IconMenu />}
-      </button>
+      </Button>
       {isDesktop && (
         <div className="toolbar__brand">
           <Brand />
         </div>
       )}
-      <button
-        type="button"
-        className="btn btn--ghost btn--icon toolbar__fold"
+      <Button
+        variant="ghost" icon className="toolbar__fold"
         aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
         title={`${collapsed ? "Show" : "Hide"} sidebar (Ctrl+B)`}
         aria-pressed={!collapsed}
         onClick={onToggleSidebar}
       >
         <IconSidebar />
-      </button>
+      </Button>
       {here && (
         <div className="toolbar__title" data-testid="toolbar-title" data-tauri-drag-region>
           {here.item.label}
         </div>
       )}
       <div className="toolbar__end">
-        <button type="button" className="btn btn--ghost btn--icon" title="Setup guide" aria-label="Setup guide" onClick={onOpenGuide}>
+        <Button variant="ghost" icon title="Setup guide" aria-label="Setup guide" onClick={onOpenGuide}>
           <IconCompass />
-        </button>
+        </Button>
         <ThemeSwitch />
         {meta.data?.api_docs && (
-          <a className="btn btn--ghost btn--icon" href="/docs" target="_blank" rel="noreferrer" title="API reference" aria-label="API reference">
+          <ButtonAnchor variant="ghost" icon href="/docs" title="API reference" aria-label="API reference">
             <IconBook />
-          </a>
+          </ButtonAnchor>
         )}
       </div>
       {isDesktop && <WindowControls />}

@@ -10,7 +10,7 @@ import { DateRangePicker } from "../components/DateRangePicker";
 import { PlayfieldGrid, QuadrantGrid } from "../components/Heat";
 import { RangeSlider } from "../components/RangeSlider";
 import { QueryView } from "../components/states";
-import { Card, Page, Row, Segmented, Stat, Tiles } from "../components/ui";
+import { Card, Page, Row, Segmented, Skeleton, Stat, Tiles } from "../components/ui";
 import { ChartNote } from "../components/ChartNote";
 import { PractiseLink, Verdict } from "../components/Verdict";
 import { type AimKind, aimSpot } from "../lib/practise";
@@ -249,7 +249,7 @@ function ClicksCard() {
       {q.data ? (
         <ClicksView clicks={q.data} empty={Object.keys(filter).length ? "Not enough clicks in these plays" : undefined} />
       ) : (
-        <div className="skeleton grow" style={{ minHeight: 360 }} />
+        <Skeleton className="grow" minHeight={360} />
       )}
     </Card>
   );

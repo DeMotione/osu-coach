@@ -3,7 +3,7 @@ import { esc } from "../lib/format";
 import { base, categoryAxis, grid, legend, refLine, tooltip, valueAxis } from "./base";
 import type { Option } from "./echarts";
 import { MIN_NOTES } from "../lib/verdict";
-import { C, faded, RESULT_COLORS, SERIES, type ChartTheme } from "./palette";
+import { C, type ChartTheme, faded, neutral, RESULT_COLORS, SERIES } from "./palette";
 import { params } from "./types";
 
 export type TimingScale = "normal" | "zoom" | "log";
@@ -115,7 +115,7 @@ export function streamSpeedChart(sp: Schemas["StreamSpeed"], t: ChartTheme): Opt
         data: sp.rows.map((r) => ({
           value: r.ur,
           itemStyle: {
-            color: r.weak && !few(r) ? C.bad : faded(t.dark ? "#ffffff" : "#000000", few(r) ? 0.14 : 0.38, t.surface),
+            color: r.weak && !few(r) ? C.bad : faded(neutral(t), few(r) ? 0.14 : 0.38, t.surface),
             borderRadius: [3, 3, 0, 0],
           },
         })),

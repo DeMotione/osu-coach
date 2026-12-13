@@ -5,7 +5,7 @@ import { useSaveSetup, useSettings, useSetup, useSetupTips } from "../api/querie
 import { IconCheck, IconSliders } from "../components/icons";
 import { SetupDetails, setupToSave, type Setup } from "../components/SetupForm";
 import { QueryView } from "../components/states";
-import { Alert, Card, Field, Hint, Page, Segmented } from "../components/ui";
+import { Alert, Button, Card, Field, Hint, Page, Segmented } from "../components/ui";
 
 type Advice = Schemas["SetupAdvice"];
 
@@ -86,7 +86,7 @@ function SetupCard({ setup, open }: { setup: Setup; open: boolean }) {
       <summary className="card__head">
         <div>
           <h2 className="card__title">
-            <IconSliders width={16} height={16} style={{ verticalAlign: "-3px", marginRight: 8 }} />
+            <IconSliders width={16} height={16} className="card__title-icon" />
             Your setup
             <Hint text="Makes the setup tips exact: your tablet area, sensitivity, keyboard / SayoDevice values. Click the title to open or fold it." />
           </h2>
@@ -114,9 +114,9 @@ function SetupCard({ setup, open }: { setup: Setup; open: boolean }) {
         <SetupDetails value={s} onChange={(patch) => setS((x) => ({ ...x, ...patch }))} />
         {save.isError && <Alert tone="bad">{save.error.message}</Alert>}
         <div className="btn-row">
-          <button type="button" className="btn btn--primary" disabled={save.isPending} onClick={() => save.mutate(setupToSave(s))}>
+          <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate(setupToSave(s))}>
             {save.isPending ? "Saving…" : "Save setup"}
-          </button>
+          </Button>
         </div>
       </div>
     </details>

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the form and the shape it saves in belong together */
 /** The player's setup as a form: shared by Setup Tips and the first-start setup guide, so both ask the same. */
 import type { Schemas } from "../api/client";
-import { Field, Segmented, Switch } from "./ui";
+import { Field, Input, Segmented, Switch } from "./ui";
 
 export type Setup = Schemas["SetupModel"];
 export type SetupPatch = Partial<Setup>;
@@ -18,8 +18,7 @@ function NumberField({ label, value, onChange, step, min, max, hint, placeholder
 }) {
   return (
     <Field label={label} hint={hint}>
-      <input
-        className="input"
+      <Input
         type="number"
         inputMode="decimal"
         step={step}

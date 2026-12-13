@@ -12,6 +12,15 @@ function I({ children, ...p }: P) {
   );
 }
 
+/** osu! coach's mark: a disc, a ring and a dot (the sidebar's brand, the setup guide's header). */
+export const BrandMark = (p: P) => (
+  <svg className="brand__mark" viewBox="0 0 256 256" aria-hidden="true" {...p}>
+    <circle cx="128" cy="128" r="120" className="brand__disc" />
+    <circle cx="128" cy="128" r="85" className="brand__ring" />
+    <circle cx="128" cy="128" r="36" className="brand__dot" />
+  </svg>
+);
+
 export const IconFolder = (p: P) => (
   <I {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></I>
 );
