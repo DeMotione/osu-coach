@@ -593,6 +593,19 @@
   color: var(--text-2);
 }
 
+/* the osu! version analysed (#189): a link to Settings, as quiet as the player line until pointed at */
+.statusbar__client {
+  color: var(--text-2);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.statusbar__client:hover,
+.statusbar__client:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .statusbar__offline {
   color: var(--warn);
   font-weight: 560;

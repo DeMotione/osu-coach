@@ -51,19 +51,41 @@ function useHasAnalysis() {
   return !!status.data && (status.data.profile_replays !== null || !!status.data.snapshot_at);
 }
 
+/** The osu! version chosen in Settings, whose replays every page shows (#189); null until it is chosen. */
+function useVersionName(): string | null {
+  const settings = useSettings().data;
+  return settings?.client_chosen ? (settings.client === "lazer" ? "osu!lazer" : "osu!stable") : null;
+}
+
+/** The version being analysed, always in sight in the status bar: a link to change it in Settings (#189). */
+export function VersionBadge() {
+  const version = useVersionName();
+  return (
+    <Link
+      className="statusbar__item status-line statusbar__client"
+      to="/settings"
+      title={version ? `Every page shows your ${version} replays only. Change the osu! version in Settings.` : "The replays of both osu! versions are shown. Choose the one you play in Settings."}
+    >
+      {version ?? "osu!stable + osu!lazer"}
+    </Link>
+  );
+}
+
 function PlayerCard({ onClick }: { onClick?: () => void }) {
   const has = useHasAnalysis();
   const summary = useProfileSummary(has);
+  const version = useVersionName();
   const s = has ? summary.data : undefined;
   const name = s ? s.player_label || "(no name)" : "No player yet";
+  const level = s ? `Level ${stars(s.level_stars)}` : "Scan your replays";
   return (
-    <Link className="player" to="/replays" onClick={onClick} title={s ? `${name} · level ${stars(s.level_stars)}` : "Start on the Replays page"}>
+    <Link className="player" to="/replays" onClick={onClick} title={[s ? `${name} · level ${stars(s.level_stars)}` : "Start on the Replays page", version].filter(Boolean).join(" · ")}>
       <span className="player__avatar" aria-hidden="true">
         {s ? (name.trim()[0] ?? "?").toUpperCase() : "?"}
       </span>
       <span className="player__text">
         <strong>{name}</strong>
-        <span>{s ? `Level ${stars(s.level_stars)}` : "Scan your replays"}</span>
+        <span>{version ? `${level} · ${version}` : level}</span>
       </span>
     </Link>
   );
@@ -294,6 +316,7 @@ function StatusBar({ inert }: { inert?: boolean }) {
               Last analysis ({localTime(snapshotAt)}) · updating…
             </p>
           )}
+          <VersionBadge />
           <JobIndicator />
         </>
       )}
