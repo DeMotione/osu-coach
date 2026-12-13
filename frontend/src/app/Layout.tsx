@@ -62,7 +62,7 @@ export function VersionBadge() {
   const version = useVersionName();
   return (
     <Link
-      className="statusbar__item status-line statusbar__client"
+      className="statusbar__item statusbar__client"
       to="/settings"
       title={version ? `Every page shows your ${version} replays only. Change the osu! version in Settings.` : "The replays of both osu! versions are shown. Choose the one you play in Settings."}
     >
