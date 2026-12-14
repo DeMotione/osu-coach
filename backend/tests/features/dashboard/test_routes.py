@@ -108,9 +108,26 @@ def test_overview_explains_every_skill(analysed):
 def test_aim_page_shapes(analysed):
     aim = analysed.get("/api/profile/aim").json()
     assert [q["quadrant"] for q in aim["quadrants"]] == ["top-left", "top-right", "bottom-left", "bottom-right"]
-    assert len(aim["grid"]["rate"]) == 6 and all(len(row) == 8 for row in aim["grid"]["rate"])
+    assert "grid" not in aim  # the playfield grid became the heat map (#199)
     assert len(aim["directions"]) == 8 and {d["angle"] for d in aim["directions"]} == set(range(0, 360, 45))
     assert aim["distances"] and aim["angles"]
+
+
+def test_aim_heat(analysed):
+    """Where on the playfield you miss: the notes, or the slider ends, of the plays of some days (#199)."""
+    every = analysed.get("/api/profile/aim-heat").json()
+    assert every["kind"] == "misses" and len(every["rate"]) == every["rows"] and len(every["rate"][0]) == every["cols"]
+    assert every["plays"] == 3 and every["notes"] > every["misses"] > 0
+    assert all(v is None or 0 <= v <= 1 for row in every["rate"] for v in row)
+    ends = analysed.get("/api/profile/aim-heat", params={"kind": "slider_ends"}).json()
+    assert ends["kind"] == "slider_ends" and 0 < ends["notes"] < every["notes"]
+    plays = analysed.get("/api/profile/replays").json()
+    last = max(r["played_at"] for r in plays)
+    since = analysed.get("/api/profile/aim-heat", params={"since": last}).json()
+    assert since["plays"] == 1 and since["notes"] < every["notes"]
+    assert analysed.get("/api/profile/aim-heat", params={"kind": "jumps"}).status_code == 422
+    bad = analysed.get("/api/profile/aim-heat", params={"since": "2024-02-01T00:00:00Z", "until": "2024-01-01"})
+    assert bad.status_code == 422 and bad.json()["code"] == "invalid_date_range"
 
 
 @pytest.mark.parametrize("view", ["screen", "movement"])

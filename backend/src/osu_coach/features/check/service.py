@@ -13,6 +13,9 @@ from osu_coach.common import frames
 from osu_coach.common.clicks import clicks
 from osu_coach.common.convert import flag, integer, iso, num, text
 from osu_coach.common.errors import ApiError, Invalid
+from osu_coach.domain.analysis.events import timestamp
+from osu_coach.domain.analysis.models import UnsupportedReplay
+from osu_coach.domain.analysis.playback import playback as replay_playback
 from osu_coach.domain.player import build_profile
 from osu_coach.domain.replays.eligibility import EXCLUDE_MODS, analysable, client_of, skip_reason
 from osu_coach.domain.replays.models import mods_label, rate_from_mods
@@ -25,15 +28,20 @@ from osu_coach.features.check.schemas import (
     CheckSummary,
     MapPlay,
     MapPlays,
+    Playback,
+    PlaybackFrames,
+    PlaybackMistake,
+    PlaybackNote,
     PlayTiming,
     PracticeSection,
     SectionReason,
     TimingMark,
 )
 from osu_coach.infra import progress
-from osu_coach.infra.beatmaps.parser import read_metadata
+from osu_coach.infra.beatmaps.parser import parse_beatmap_bytes, read_metadata
 from osu_coach.infra.library import Library
 from osu_coach.infra.replays import locate
+from osu_coach.infra.replays.osr import parse_replay
 from osu_coach.infra.uploads import known_replay, same_file
 
 if TYPE_CHECKING:
@@ -282,6 +290,94 @@ def _report(a, cmp: dict, path: str) -> CheckReport:
         map_plays=_map_plays(cmp),
         clicks_screen=clicks(frames.objects(prof), "screen") if prof else None,
         clicks_movement=clicks(frames.objects(prof), "movement") if prof else None,
+    )
+
+
+# ------------------------------------------------------------------ the replay player (#199)
+SLIDER_WORDS = {
+    "head": "Combo break: slider head missed",
+    "follow": "Slider break: left the slider",
+    "released": "Slider break: released the key",
+    "key_swap": "Slider break: swapped keys",
+}
+
+
+def _mistake_label(kind: str, reason: str) -> str:
+    if kind == "miss":
+        return "Spinner not finished" if reason == "spinner" else f"Miss: {check.REASON_WORDS.get(reason, reason)}"
+    if kind == "slider_break":
+        return SLIDER_WORDS.get(reason, "Slider break")
+    return "Slider end missed"
+
+
+def playback(ws: Workspace, path: str, online: bool | None) -> Playback:
+    """The replay to watch: the map as it was played, the cursor, and its misses, slider breaks and missed slider
+    ends with their times. ``online``: download the map if it's missing (None: the ``download_maps`` setting)."""
+    p = known_replay(path, ws.cache_dir, ws.libraries())
+    with _hold(ws):
+        lib, ref = ws.open_replay(p)
+        if ref is None:
+            raise Invalid("Not an osu! replay.", "not_a_replay")
+        reason = _reason(ref)
+        if reason:
+            raise ApiError(422, "not_checkable", f"This replay can't be watched: {reason}.")
+        missing = lib.missing_maps([ref])
+        if missing and ws.settings().online(online):
+            lib.fetch_missing(missing)
+        osu = lib.maps.get(ref.get("beatmap_md5"))
+        if not osu:
+            raise ApiError(422, "map_missing", "The replay's map isn't on this computer.")
+        try:
+            raw, osu_bytes = Path(ref["path"]).read_bytes(), Path(osu).read_bytes()
+        except OSError as exc:
+            raise ApiError(404, "replay_not_found", "The replay file is no longer on this computer.") from exc
+    try:
+        pb = replay_playback(parse_replay(raw, source_path=str(ref["path"])), parse_beatmap_bytes(osu_bytes))
+    except UnsupportedReplay as exc:
+        raise ApiError(422, "not_checkable", f"This replay can't be watched: {exc}.") from exc
+    return Playback(
+        radius=pb.radius,
+        preempt=pb.preempt,
+        fade_in=pb.fade_in,
+        hidden=pb.hidden,
+        rate=pb.rate,
+        start=pb.start,
+        end=pb.end,
+        frames=PlaybackFrames(
+            t=pb.t.round(1).tolist(),
+            x=pb.x.round(1).tolist(),
+            y=pb.y.round(1).tolist(),
+            keys=pb.keys.tolist(),
+        ),
+        notes=[
+            PlaybackNote(
+                kind=n.kind,
+                time=n.time,
+                end_time=n.end_time,
+                x=n.x,
+                y=n.y,
+                combo=n.combo,
+                colour=n.colour,
+                spans=n.spans,
+                path=list(n.path),
+                result=n.result,
+                head_hit=n.head_hit,
+                end_hit=n.end_hit,
+            )
+            for n in pb.notes
+        ],
+        mistakes=[
+            PlaybackMistake(
+                time=m.time,
+                kind=m.kind,
+                x=round(m.x, 1),
+                y=round(m.y, 1),
+                reason=m.reason,
+                label=_mistake_label(m.kind, m.reason),
+                timestamp=timestamp(m.time),
+            )
+            for m in pb.mistakes
+        ],
     )
 
 

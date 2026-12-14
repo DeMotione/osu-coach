@@ -227,6 +227,20 @@ export const useClicks = (view: "screen" | "movement", filter: ClickFilter = {})
     placeholderData: keepPreviousData,
   });
 
+/** Which plays the heat map of misses counts: a time range (``until`` not included). */
+export interface DayFilter {
+  since?: string;
+  until?: string;
+}
+
+/** Where on the playfield the notes (or slider ends) were missed, as a share of what was there (#199). */
+export const useAimHeat = (kind: Schemas["AimHeat"]["kind"], filter: DayFilter = {}) =>
+  useQuery({
+    ...page(`aim-heat:${kind}`, () => unwrap(api.GET("/api/profile/aim-heat", { params: { query: { kind, ...filter } } }))),
+    queryKey: [...keys.profile, `aim-heat:${kind}`, filter],
+    placeholderData: keepPreviousData,
+  });
+
 // ------------------------------------------------------------------ detailed map analysis
 /** Uploads files: ``upload`` gives the files the server keeps, or undefined when it failed (``error`` says why). */
 export function useUpload() {
@@ -262,6 +276,15 @@ export const useCheckReport = (path: string | null, online: boolean) =>
   useQuery({
     queryKey: [...keys.check, "report", path, online],
     queryFn: () => unwrap(api.POST("/api/check/report", { body: { path: path as string, online } })),
+    enabled: !!path,
+    staleTime: Infinity,
+  });
+
+/** The replay to watch: the notes as played, the cursor, and the moments it went wrong (#199). */
+export const usePlayback = (path: string | null, online: boolean) =>
+  useQuery({
+    queryKey: [...keys.check, "playback", path, online],
+    queryFn: () => unwrap(api.POST("/api/check/playback", { body: { path: path as string, online } })),
     enabled: !!path,
     staleTime: Infinity,
   });

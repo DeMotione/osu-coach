@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from osu_coach.common.clicks import Clicks
@@ -145,3 +147,55 @@ class CheckReport(BaseModel):
     map_plays: MapPlays
     clicks_screen: Clicks | None
     clicks_movement: Clicks | None
+
+
+# ------------------------------------------------------------------ the replay player (#199)
+class PlaybackFrames(BaseModel):
+    """The cursor frame by frame, one list per field (the same length)."""
+
+    t: list[float] = Field(description="Map time, ms.")
+    x: list[float] = Field(description="osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here).")
+    y: list[float] = Field(description="osu!px, 0–384.")
+    keys: list[int] = Field(description="The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16).")
+
+
+class PlaybackNote(BaseModel):
+    kind: Literal["circle", "slider", "spinner"]
+    time: float = Field(description="Map time, ms.")
+    end_time: float
+    x: float = Field(description="osu!px as played (stacked, flipped by HR / Mirror).")
+    y: float
+    combo: int = Field(description="Its number in its combo, 1 first.")
+    colour: int = Field(description="Which combo colour (0–3).")
+    spans: int = Field(description="A slider's runs along its path (1 + repeats).")
+    path: list[float] = Field(description="A slider's body: x0, y0, x1, y1, … from the head (empty for the rest).")
+    result: int = Field(description="300 / 100 / 50 / 0; -1: not judged (the play ended before it).")
+    head_hit: bool
+    end_hit: bool | None = Field(description="Whether a slider's end was held; null for the rest.")
+
+
+class PlaybackMistake(BaseModel):
+    time: float = Field(description="Map time, ms: when it happened.")
+    kind: Literal["miss", "slider_break", "slider_end"]
+    x: float = Field(description="Where: the note, the point of the slider where it broke, or its end (osu!px).")
+    y: float
+    reason: str = Field(
+        description="aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end."
+    )
+    label: str = Field(description="What happened, in words.")
+    timestamp: str = Field(description="Map time as the osu! editor shows it (mm:ss:mmm).")
+
+
+class Playback(BaseModel):
+    """One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong."""
+
+    radius: float = Field(description="A circle's radius, osu!px.")
+    preempt: float = Field(description="ms a note shows before its time.")
+    fade_in: float = Field(description="ms a note takes to appear.")
+    hidden: bool
+    rate: float = Field(description="The play's speed (DT 1.5): map ms per real ms.")
+    start: float = Field(description="Map time (ms) the player starts at.")
+    end: float = Field(description="Map time (ms) the player ends at.")
+    frames: PlaybackFrames
+    notes: list[PlaybackNote]
+    mistakes: list[PlaybackMistake] = Field(description="Misses, slider breaks and missed slider ends, in time order.")

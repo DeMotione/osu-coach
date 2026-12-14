@@ -58,6 +58,11 @@ def miss_causes(notes: HitObjects) -> np.ndarray:
     return cause
 
 
+def end_missed(notes: HitObjects) -> np.ndarray:
+    """Whether each note is a slider whose end was missed (the analysis stores True / False / None)."""
+    return np.fromiter((v is False or v is np.False_ for v in notes.end_hit.tolist()), dtype=bool, count=len(notes))
+
+
 def note_summary(notes: HitObjects) -> NoteSummary:
     """The :class:`NoteSummary` of the played notes of one replay (:meth:`HitObjects.played_notes`)."""
     hit = notes.head_hit
@@ -66,9 +71,7 @@ def note_summary(notes: HitObjects) -> NoteSummary:
     sliders = notes.kind == "slider"
     broke = sliders & notes.broke
     breaks = Counter("follow" if r is None else r for r in notes.break_reason[broke].tolist())
-    end_missed = np.fromiter(
-        (v is False or v is np.False_ for v in notes.end_hit.tolist()), dtype=bool, count=len(notes)
-    )
+    ends = end_missed(notes)
     return NoteSummary(
         notes=len(notes),
         misses=int(missed.sum()),
@@ -76,14 +79,14 @@ def note_summary(notes: HitObjects) -> NoteSummary:
         sliders=int(sliders.sum()),
         slider_heads_hit=int((sliders & hit).sum()),
         slider_breaks=dict(breaks),
-        slider_end_misses=int((sliders & hit & end_missed).sum()),
+        slider_end_misses=int((sliders & hit & ends).sum()),
     )
 
 
 CHART_FIELDS = (
     "time", "x", "y", "kind", "head_hit", "head_result", "err_real", "err_dx", "err_dy", "radius", "along",
     "cross", "dist_norm", "miss_reason", "start_x", "start_y", "slider_len", "slider_vel_real", "broke",
-    "pattern", "stream_bpm", "run_len", "spaced_stream",
+    "pattern", "stream_bpm", "run_len", "spaced_stream", "end_x", "end_y",
 )  # fmt: skip
 
 
@@ -114,6 +117,9 @@ class ChartNotes(ArrayRecord):
     stream_bpm: Floats
     run_len: Ints
     spaced_stream: Bools
+    end_x: Floats  # where a slider ends (osu!px as played; a circle's own position)
+    end_y: Floats
+    end_missed: Bools  # a slider whose end was missed
     miss_cause: Texts
     replay_key: Texts
     w: Floats  # the play's weight; 1 until the profile sets it
@@ -166,6 +172,7 @@ def summarize(play: Play) -> PlaySummary:
         streams=stream_summary(played),
         chart=ChartNotes(
             **{name: getattr(played, name) for name in CHART_FIELDS},
+            end_missed=end_missed(played),
             miss_cause=miss_causes(played),
             replay_key=np.full(len(played), play.key, dtype=object),
             w=np.ones(len(played)),

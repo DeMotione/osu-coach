@@ -154,6 +154,38 @@ def test_a_dropped_replay_is_checked_and_saved_in_the_history(tmp_path, client):
         conn.close()
 
 
+def test_the_replay_to_watch(tmp_path, client):
+    """The player gets the notes as played, the cursor frame by frame and the moments to jump to (#199)."""
+    scan(client, plays_folder(tmp_path))
+    lst = client.get("/api/check/replays").json()
+    nm = next(r for r in lst["replays"] if _title("mot1one__lazer_nm.osr") in r["map"])
+    pb = client.post("/api/check/playback", json={"path": nm["path"], "online": False})
+    assert pb.status_code == 200, pb.text
+    p = pb.json()
+    f = p["frames"]
+    assert len(f["t"]) == len(f["x"]) == len(f["y"]) == len(f["keys"]) > 1000
+    assert f["t"] == sorted(f["t"])
+    assert p["start"] < p["notes"][0]["time"] < p["notes"][-1]["end_time"] <= p["end"] + 1000
+    assert 0 < p["radius"] < 60 and p["preempt"] > p["fade_in"] > 0 and p["rate"] == 1.0
+    sliders = [n for n in p["notes"] if n["kind"] == "slider"]
+    assert sliders and all(len(n["path"]) >= 4 and len(n["path"]) % 2 == 0 for n in sliders)
+    assert all(n["path"] == [] for n in p["notes"] if n["kind"] != "slider")
+    assert [n["combo"] for n in p["notes"][:1]] == [1]
+    # the same misses as the report, each with a time to jump to and words saying what happened
+    report = client.post("/api/check/report", json={"path": nm["path"], "online": False}).json()
+    misses = [m for m in p["mistakes"] if m["kind"] == "miss"]
+    assert [m["time"] for m in misses] == [e["time"] for e in report["events"] if e["what"] == "miss"]
+    assert all(m["label"].startswith("Miss: ") and len(m["timestamp"]) == 9 for m in misses)
+    assert [m["time"] for m in p["mistakes"]] == sorted(m["time"] for m in p["mistakes"])
+
+
+def test_a_replay_that_cant_be_watched(tmp_path, client):
+    r = client.post("/api/check/playback", json={"path": str(tmp_path / "notes.txt")})
+    assert r.status_code == 422 and r.json()["code"] == "not_a_replay"
+    r = client.post("/api/check/playback", json={"path": str(tmp_path / "gone.osr")})
+    assert r.status_code == 404 and r.json()["code"] == "replay_not_found"
+
+
 def test_bad_paths(tmp_path, client):
     r = client.post("/api/check/report", json={"path": str(tmp_path / "notes.txt")})
     assert r.status_code == 422 and r.json()["code"] == "not_a_replay"

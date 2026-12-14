@@ -1,0 +1,41 @@
+/* components/TabletHeat.css: the styles of TabletHeat.tsx (#199) */
+
+.tablet-heat { display: grid; gap: var(--s-3); min-width: 0; }
+
+.tablet-heat__drawing { min-width: 0; }
+
+.tablet-heat__svg { display: block; max-width: 100%; }
+
+.tablet-heat__tick line { stroke: var(--border-strong); }
+
+.tablet-heat__tick text { fill: var(--muted); font-size: var(--t-2xs); font-variant-numeric: tabular-nums; }
+
+/* the tablet; a plain surface when it isn't known; the screen of a mouse player */
+.tablet-heat__tablet { fill: var(--surface-3); stroke: var(--border-strong); rx: var(--radius-btn); }
+
+.tablet-heat__surface { fill: var(--well); stroke: var(--border-strong); stroke-dasharray: 4 4; rx: var(--radius-btn); }
+
+.tablet-heat__area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+
+.tablet-heat__playfield { fill: none; stroke: var(--text-2); stroke-dasharray: 3 3; }
+
+.tablet-heat__label { fill: var(--accent-text); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the colour scale, then what the outlines are */
+.tablet-heat__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1-5) var(--s-3);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablet-heat__key { display: inline-flex; align-items: center; gap: var(--s-1-5); }
+
+.tablet-heat__key::before { content: ""; width: var(--s-3); height: var(--s-2); border-radius: var(--radius-xs); }
+
+.tablet-heat__key--area::before { border: 1.5px solid var(--accent); background: var(--accent-soft); }
+
+.tablet-heat__key--playfield::before { border: 1px dashed var(--text-2); }

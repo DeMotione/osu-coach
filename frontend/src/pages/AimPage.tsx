@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { useAim, useAnalysedReplays, useClicks } from "../api/queries";
+import { useAim, useAimHeat, useAnalysedReplays, useClicks, useSetup } from "../api/queries";
 import { Chart } from "../charts/Chart";
 import { judgedBars } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
 import { ClicksView } from "../components/Clicks";
-import { PlayfieldGrid, QuadrantGrid } from "../components/Heat";
 import { ChartNote } from "../components/ChartNote";
+import { TabletHeat } from "../components/TabletHeat";
 import { type AimKind, aimSpot } from "../lib/practise";
 import { ANGLE_SHORT, averageAlong, jumpAngle, jumpDirection, jumpDistance, overshoot, screenPart } from "../lib/aimWords";
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
-import { dayOf, type DayRange } from "../lib/dateRange";
+import { dayOf, utcRange, type DayRange } from "../lib/dateRange";
 import { int, pct, signed } from "../lib/format";
+import { mm, playfieldIn, ratio, size, tabletView, type TabletView } from "../lib/tablet";
 import { judge, type Judged, listed, MIN_NOTES, share, times, weakest } from "../lib/verdict";
-import { Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
+import { ButtonLink, Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
 export default function AimPage() {
   const q = useAim();
@@ -45,15 +46,8 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
         <Stat label="Near misses" value={pct(k.near_miss_share, 0)} hint="Aim misses that landed within a 1.4 radius of the circle, where the base circle size is 1." />
         <Stat label="Jump distance error" value={signed(k.jump_along_pct, 1, "%")} hint="Median over/undershoot along the jump direction, as % of the jump length." />
       </Tiles>
+      <TabletHeatCard />
       <WeakSpotsCard groups={groups} />
-      <Row>
-        <Card title="Miss rate by screen quadrant" hint="The playfield cut into four. Each cell: share of the notes there you missed, and misses / notes. Pinker = more misses.">
-          <QuadrantGrid cells={aim.quadrants} />
-        </Card>
-        <Card title="Where on the playfield you miss" hint="A finer grid of the playfield as you see it: the pinker a cell, the more of its notes you missed. Empty cells: too few notes there.">
-          <PlayfieldGrid grid={aim.grid} />
-        </Card>
-      </Row>
       <Row>
         <ClicksCard />
         <DirectionsCard groups={groups.directions} />
@@ -63,6 +57,126 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
         <AnglesCard groups={groups.angles} />
       </Row>
     </>
+  );
+}
+
+type HeatKind = Schemas["AimHeat"]["kind"];
+
+const HEAT_HINT =
+  "Your tablet, its area (pink) and osu!'s playfield inside it (dashed), where the notes are: the pinker a spot, the larger the share of what was there you missed. Blank: too few notes there. Misses: every note missed, where it was. Slider ends: the sliders whose head you hit, at their end, where you let go too early or left the ball. The tablet, the area and its position come from Setup.";
+
+/** Where on the tablet (or the screen) you miss: notes or slider ends, on the days chosen (#199). */
+function TabletHeatCard() {
+  const [kind, setKind] = useState<HeatKind>("misses");
+  const [dates, setDates] = useState<DayRange | null>(null);
+  const replays = useAnalysedReplays();
+  const plays = useMemo(() => replays.data ?? [], [replays.data]);
+  const played = useMemo(() => new Set(plays.flatMap((r) => (r.played_at ? [dayOf(r.played_at)] : []))), [plays]);
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const q = useAimHeat(kind, filter);
+  const setup = useSetup();
+  const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
+  const what = kind === "misses" ? "notes" : "slider ends";
+  const d = q.data;
+  return (
+    <Card
+      className="tablet-heat-card"
+      title={view && !view.area ? "Where you miss on the screen" : "Where you miss on your tablet"}
+      hint={HEAT_HINT}
+      actions={
+        <Segmented
+          label="Show"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "misses", label: "Misses" },
+            { value: "slider_ends", label: "Slider ends" },
+          ]}
+        />
+      }
+    >
+      <div className="aim-filters">
+        <div className="labelled">
+          <div className="labelled__head">
+            <span className="field__label">Played</span>
+            {d && plays.length > 0 && (
+              <span className="labelled__value">
+                {int(d.plays)} of {int(plays.length)} plays
+              </span>
+            )}
+          </div>
+          <DateRangePicker value={dates} onChange={setDates} played={played} label="Heat map dates" />
+        </div>
+      </div>
+      {view && d ? (
+        <>
+          <TabletHeat view={view} data={d} what={what} />
+          <p className="small muted">
+            {d.notes
+              ? `${int(d.misses)} of ${int(d.notes)} ${what} missed (${pct(d.average)}).`
+              : dates
+                ? `No ${what} in the plays of these days.`
+                : `No ${what} yet.`}{" "}
+            {setupNote(view, setup.data)}
+          </p>
+          {setupNote(view, setup.data) && (
+            <ButtonLink size="sm" to="/setup" className="tablet-heat-card__setup">
+              Open Setup Tips
+            </ButtonLink>
+          )}
+        </>
+      ) : (
+        <Skeleton className="grow" minHeight={300} />
+      )}
+      {view && setup.data && <AreaTiles view={view} setup={setup.data} />}
+    </Card>
+  );
+}
+
+/** What the drawing assumes for want of a setting, and where to set it. */
+function setupNote(view: TabletView, s?: Schemas["SetupModel"]): string {
+  if (!s) return "";
+  if (s.device !== "tablet") return "With a mouse, the playfield is drawn on your screen.";
+  if (!view.area) return "Set your tablet area in Setup to see it on your tablet.";
+  if (!view.tablet) return "Pick your tablet in Setup to see the area on it.";
+  if (view.assumed) return "The area's position isn't set in Setup, so it is drawn in the middle of the tablet.";
+  return "";
+}
+
+/** The area in use and where it sits (a tablet), or the screen and the mouse's settings. */
+function AreaTiles({ view, setup: s }: { view: TabletView; setup: Schemas["SetupModel"] }) {
+  const screenW = s.screen_w_px || 1920;
+  const screenH = s.screen_h_px || 1080;
+  const fix = "not set in Setup";
+  if (s.device !== "tablet") {
+    const pf = playfieldIn(screenW, screenH, view.surface);
+    return (
+      <Tiles n={4}>
+        <Stat label="Screen" value={`${screenW} × ${screenH}`} note="px" />
+        <Stat label="Playfield" value={`${Math.round(pf.w)} × ${Math.round(pf.h)}`} note="px: where the notes are" />
+        <Stat label="Mouse DPI" value={s.mouse_dpi ? int(s.mouse_dpi) : "–"} note={s.mouse_dpi ? undefined : fix} />
+        <Stat label="osu! sensitivity" value={s.ingame_sens ? `${s.ingame_sens}×` : "–"} note={s.ingame_sens ? undefined : fix} />
+      </Tiles>
+    );
+  }
+  const a = view.area;
+  const tw = s.tablet_w_mm;
+  const th = s.tablet_h_mm;
+  return (
+    <Tiles n={4}>
+      <Stat label="Area" value={a ? `${size(a.w, a.h)} mm` : "–"} note={a ? `playfield ${size(view.playfield.w, view.playfield.h)} mm` : fix} />
+      <Stat
+        label="Position"
+        value={a && !view.assumed && view.tablet ? `${mm(a.x + a.w / 2)}, ${mm(a.y + a.h / 2)} mm` : "–"}
+        note={a && !view.assumed && view.tablet ? "centre, from the tablet's top-left corner" : fix}
+      />
+      <Stat label="Aspect" value={a ? ratio(a.w, a.h) : "–"} note={`screen ${ratio(screenW, screenH)}`} />
+      <Stat
+        label="Covers"
+        value={a && tw && th ? pct((a.w * a.h) / (tw * th), 0) : "–"}
+        note={tw && th ? `of ${size(tw, th)} mm` : fix}
+      />
+    </Tiles>
   );
 }
 
@@ -225,7 +339,7 @@ function ClicksCard() {
       }
     >
       {/* two equal columns, each a label and its value over a control, one column on narrow cards */}
-      <div className="clicks-filters">
+      <div className="aim-filters">
         {bounds && bounds[1] > bounds[0] && (
           <RangeSlider label="Star rating" min={bounds[0]} max={bounds[1]} step={0.1} value={[low, high]}
             onChange={setStars} format={(v) => `${v.toFixed(1)}★`} />

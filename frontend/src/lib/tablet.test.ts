@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import type { Schemas } from "../api/client";
+import { playfieldIn, ratio, size, tabletOf, tabletView, ticks } from "./tablet";
+
+const setup = (over: Partial<Schemas["SetupModel"]>) =>
+  ({ device: "tablet", screen_w_px: 1920, screen_h_px: 1080, ...over }) as Schemas["SetupModel"];
+
+describe("the tablet, its area and the playfield", () => {
+  it("puts the playfield at 80 % of the screen's height, 4 : 3, centred and shifted down by 8 osu!px", () => {
+    const pf = playfieldIn(1920, 1080, { x: 0, y: 0, w: 1920, h: 1080 });
+    expect(pf.h).toBeCloseTo(864);
+    expect(pf.w).toBeCloseTo(1152);
+    expect(pf.x).toBeCloseTo(384);
+    expect(pf.y).toBeCloseTo(108 + 8 * (864 / 384));
+  });
+
+  it("maps the screen onto the area: the playfield in mm", () => {
+    const v = tabletView(setup({ area_w_mm: 96, area_h_mm: 54, area_x_mm: 76, area_y_mm: 47.5, tablet_w_mm: 152, tablet_h_mm: 95 }));
+    expect(v.unit).toBe("mm");
+    expect(v.tablet && !v.assumed).toBe(true);
+    expect(v.area).toEqual({ x: 28, y: 20.5, w: 96, h: 54 });
+    expect(v.playfield.w).toBeCloseTo(57.6);
+    expect(v.playfield.h).toBeCloseTo(43.2);
+    expect(v.playfield.x).toBeCloseTo(28 + 19.2);
+  });
+
+  it("draws an area without a position in the tablet's middle, and one without a tablet on a plain surface", () => {
+    const centred = tabletView(setup({ area_w_mm: 60, area_h_mm: 40, tablet_w_mm: 152, tablet_h_mm: 95 }));
+    expect(centred.assumed).toBe(true);
+    expect(centred.area).toEqual({ x: 46, y: 27.5, w: 60, h: 40 });
+    const plain = tabletView(setup({ area_w_mm: 60, area_h_mm: 40 }));
+    expect(plain.tablet).toBe(false);
+    expect(plain.surface.w).toBeGreaterThan(60);
+  });
+
+  it("shows the screen for a mouse or an area not set", () => {
+    expect(tabletView(setup({ device: "mouse", area_w_mm: 60, area_h_mm: 40 })).unit).toBe("px");
+    expect(tabletView(setup({})).area).toBeNull();
+  });
+
+  it("keeps an area reaching past the tablet's edge whole", () => {
+    const v = tabletView(setup({ area_w_mm: 100, area_h_mm: 60, area_x_mm: 20, area_y_mm: 30, tablet_w_mm: 152, tablet_h_mm: 95 }));
+    expect(v.frame.x).toBe(-30);
+    expect(v.frame.w).toBe(182);
+    expect(v.surface).toEqual({ x: 0, y: 0, w: 152, h: 95 });
+  });
+
+  it("knows tablets by their size, and writes sizes and ratios", () => {
+    expect(tabletOf(152, 95)?.name).toMatch(/CTL-472/);
+    expect(tabletOf(150, 95)).toBeUndefined();
+    expect(size(58, 45.24)).toBe("58 × 45.2");
+    expect(ratio(1920, 1080)).toBe("1.78 : 1");
+    expect(ticks(152, 50)).toEqual([0, 50, 100, 150]);
+  });
+});

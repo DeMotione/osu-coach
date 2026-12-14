@@ -10,6 +10,7 @@ import type { echarts } from "../charts/echarts";
 import { ClicksView } from "../components/Clicks";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
+import { ReplayPlayer } from "../components/ReplayPlayer";
 import { clicksCaption } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed, stars } from "../lib/format";
 import { Md } from "../lib/markdown";
@@ -89,7 +90,7 @@ export default function CheckPage() {
             </>
           )}
         </Card>
-        <SummaryCard report={report.data} pending={report.isFetching && !report.data} current={current} />
+        <ReplayCard report={report.data} current={current} path={path} online={download} />
       </Row>
       {current && !current.analysable ? (
         <Alert tone="warn">This replay can't be checked: {current.reason}.</Alert>
@@ -104,52 +105,45 @@ export default function CheckPage() {
   );
 }
 
-function SummaryCard({ report, pending, current }: { report?: Report; pending: boolean; current?: Schemas["CheckReplay"] }) {
-  if (!report)
-    return (
-      <Card title="The play" hint="Result, settings and what cost the play.">
-        {pending ? (
-          <EmptyState icon={<Spinner />} title="Checking the replay…">
-            Every note is replayed against the beatmap; your other plays of the map are read for the comparison.
-          </EmptyState>
-        ) : (
-          <EmptyState icon={<IconMagnify />} title={current ? "Pick a replay that can be checked" : "No replay picked"} />
-        )}
-      </Card>
-    );
-  const s = report.summary;
+/** The right of the picker: the replay picked, played on its map (#199). */
+function ReplayCard({ report, current, path, online }: { report?: Report; current?: Schemas["CheckReplay"]; path: string | null; online?: boolean }) {
+  const s = report?.summary;
   return (
     <Card
-      title={s.map}
+      title={s?.map ?? current?.map ?? "Watch the replay"}
       hint={
-        <>
-          {s.player || "(no name)"} · played {localTime(s.played_at)} · osu!{s.client} · {s.mods_label} · mapped by {s.creator ?? "?"} ·{" "}
-          {clock(s.length_s)}
-          {s.beatmap_id && (
-            <>
-              {" "}
-              ·{" "}
-              <a href={`https://osu.ppy.sh/b/${s.beatmap_id}`} target="_blank" rel="noreferrer noopener">
-                beatmap page <IconExternal width={12} height={12} />
-              </a>{" "}
-              <OpenInLazer beatmapId={s.beatmap_id} />
-            </>
-          )}
-        </>
+        s ? (
+          <>
+            {s.player || "(no name)"} · played {localTime(s.played_at)} · osu!{s.client} · {s.mods_label} · mapped by {s.creator ?? "?"} ·{" "}
+            {clock(s.length_s)}
+            {s.beatmap_id && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={`https://osu.ppy.sh/b/${s.beatmap_id}`} target="_blank" rel="noreferrer noopener">
+                  beatmap page <IconExternal width={12} height={12} />
+                </a>{" "}
+                <OpenInLazer beatmapId={s.beatmap_id} />
+              </>
+            )}
+          </>
+        ) : (
+          "The play on its map, with every miss, slider break and missed slider end on the timeline: press one to jump to that moment."
+        )
       }
     >
-      <ul className="list list--bullets">
-        {s.verdict.map((v) => (
-          <li key={v}>
-            <Md>{v}</Md>
-          </li>
-        ))}
-      </ul>
-      {!s.sim_exact && (
-        <p className="small muted">
-          The re-simulation differs a little from the result stored in the replay ({pct(s.sim_agreement ?? 0)} agreement), so times may be
-          slightly off.
-        </p>
+      {!current || !path ? (
+        <EmptyState icon={<IconMagnify />} title="No replay picked">
+          Pick a replay, or drop a replay file, to watch it here.
+        </EmptyState>
+      ) : !current.analysable ? (
+        <EmptyState icon={<IconMagnify />} title="This replay can't be watched">
+          {current.reason}
+        </EmptyState>
+      ) : online === undefined ? (
+        <EmptyState icon={<Spinner />} title="Loading the replay…" />
+      ) : (
+        <ReplayPlayer path={path} online={online} />
       )}
     </Card>
   );
@@ -182,6 +176,19 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
         title="Misses and combo breaks"
         hint="One row per miss or combo break, in map order. Time = where it is in the map (type it into the osu! editor to jump there); Reason = why it was missed."
       >
+        <ul className="list list--bullets">
+          {s.verdict.map((v) => (
+            <li key={v}>
+              <Md>{v}</Md>
+            </li>
+          ))}
+        </ul>
+        {!s.sim_exact && (
+          <p className="small muted">
+            The re-simulation differs a little from the result stored in the replay ({pct(s.sim_agreement ?? 0)} agreement), so times may be
+            slightly off.
+          </p>
+        )}
         {r.events.length ? (
           <DataTable
             label="Misses and combo breaks"

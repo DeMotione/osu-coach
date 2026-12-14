@@ -187,10 +187,20 @@ class QuadrantCell(BaseModel):
     objects: float
 
 
-class PlayfieldGrid(BaseModel):
-    x: list[float]
-    y: list[float]
-    rate: list[list[float | None]] = Field(description="Miss rate % per cell, rows top to bottom.")
+class AimHeat(BaseModel):
+    """Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,
+    smoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included)."""
+
+    kind: Literal["misses", "slider_ends"]
+    cols: int
+    rows: int
+    rate: list[list[float | None]] = Field(
+        description="Share missed (0–1) per cell, rows top to bottom; null where too few notes were."
+    )
+    average: float | None = Field(description="The share missed over the whole playfield (0–1).")
+    notes: int = Field(description="Notes (or slider ends whose slider's head was hit) counted, not weighted.")
+    misses: int
+    plays: int = Field(description="Plays they come from.")
 
 
 class DirectionRow(BaseModel):
@@ -217,7 +227,6 @@ class AimPage(BaseModel):
     kpis: AimKpis
     worst_quadrant: WorstQuadrant | None
     quadrants: list[QuadrantCell]
-    grid: PlayfieldGrid
     directions: list[DirectionRow]
     distances: list[DistanceRow]
     angles: list[AngleRow]

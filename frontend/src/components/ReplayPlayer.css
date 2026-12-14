@@ -1,0 +1,150 @@
+/* components/ReplayPlayer.css: the styles of ReplayPlayer.tsx (#199) */
+
+.replay { display: grid; gap: var(--s-3); min-width: 0; }
+
+/* the playfield: a 4:3 well the canvas fills */
+.replay__field { min-width: 0; }
+
+.replay__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-btn);
+  background: var(--well);
+  box-shadow: var(--lift);
+}
+
+/* what happened at the moment shown */
+.replay__moment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  min-height: 1.5em;
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
+.replay__said { font-weight: 600; }
+
+.replay__said code { color: var(--muted); font-family: var(--mono); font-size: var(--t-xs); font-weight: 500; }
+
+.replay__said--miss { color: var(--bad); }
+
+.replay__said--slider_break { color: var(--warn); }
+
+.replay__said--slider_end { color: var(--text-2); }
+
+/* the timeline: the mistakes' marks over the track */
+.replay__timeline { display: grid; gap: var(--s-1); padding: 0 var(--s-1-5); }
+
+.replay__marks { position: relative; height: var(--s-4); }
+
+.replay__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--s-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--chart-miss-red);
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: transform var(--dur-fast);
+}
+
+.replay__mark:hover { transform: translateX(-50%) scaleX(1.75); }
+
+.replay__mark--slider_break { background: var(--chart-orange); }
+
+.replay__mark--slider_end { background: var(--chart-yellow); }
+
+.replay__track {
+  position: relative;
+  height: var(--s-4);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.replay__track::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--s-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  transform: translateY(-50%);
+}
+
+.replay__played {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: var(--s-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: translateY(-50%);
+}
+
+.replay__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: var(--z-raised);
+  width: var(--s-4);
+  height: var(--s-4);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-line), var(--knob-shadow);
+  transform: translate(-50%, -50%);
+}
+
+.replay__track:focus-visible { outline: none; box-shadow: none; }
+
+.replay__track:focus-visible .replay__thumb { box-shadow: var(--focus); }
+
+/* play, the previous and next mistake, the clock and the keys held */
+.replay__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+
+.replay__clock { color: var(--text-2); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+
+.replay__keys { display: flex; gap: var(--s-1); margin-left: auto; }
+
+.replay__key {
+  min-width: var(--s-6);
+  padding: var(--s-0-5) var(--s-1);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-align: center;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.replay__key.on { background: var(--accent); color: var(--on-accent); }
+
+/* the speed, and how many mistakes of each kind the timeline shows */
+.replay__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+
+.replay__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  list-style: none;
+}
+
+.replay__legend li { display: flex; align-items: center; gap: var(--s-1-5); }
+
+.replay__dot { width: var(--s-2); height: var(--s-2); border-radius: 50%; background: var(--chart-miss-red); }
+
+.replay__dot--slider_break { background: var(--chart-orange); }
+
+.replay__dot--slider_end { background: var(--chart-yellow); }

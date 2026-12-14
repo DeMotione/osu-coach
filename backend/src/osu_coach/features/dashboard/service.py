@@ -371,8 +371,6 @@ def aim(ws: Workspace, p: Profile) -> S.AimPage:
         )
         for k in ("top-left", "top-right", "bottom-left", "bottom-right")
     ]
-    g = ws.memo("grid", lambda: charts.playfield_grid(p))
-    grid = S.PlayfieldGrid(x=g["x"], y=g["y"], rate=[nums(row) for row in g["rate"]])
     d = frames.directions(p)
     directions = [
         S.DirectionRow(
@@ -396,7 +394,6 @@ def aim(ws: Workspace, p: Profile) -> S.AimPage:
         kpis=kpis,
         worst_quadrant=worst,
         quadrants=quadrants,
-        grid=grid,
         directions=directions,
         distances=distances,
         angles=angles,
@@ -640,6 +637,27 @@ def sliders_reading(ws: Workspace, p: Profile) -> S.SlidersReadingPage:
         slider_misses=_slider_misses(cells),
         hits_by_ar=hits_by_ar,
         reading=reading,
+    )
+
+
+def aim_heat(
+    ws: Workspace, p: Profile, kind: str, since: dt.datetime | None = None, until: dt.datetime | None = None
+) -> S.AimHeat:
+    """Of the plays played from ``since`` up to ``until`` (all of them, kept until the profile changes, when nothing
+    is limited)."""
+    if since is None and until is None:
+        h = ws.memo(f"aim-heat:{kind}", lambda: charts.aim_heat(frames.objects(p), kind))
+    else:
+        h = charts.aim_heat(charts.notes_of_plays(p, (None, None), since, until), kind)
+    return S.AimHeat(
+        kind=kind,
+        cols=charts.HEAT_COLS,
+        rows=charts.HEAT_ROWS,
+        rate=[nums(row) for row in h["rate"]],
+        average=num(h["average"]),
+        notes=h["notes"],
+        misses=h["misses"],
+        plays=h["plays"],
     )
 
 

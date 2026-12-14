@@ -15,7 +15,7 @@ const lineOf = (text: string, index: number) => text.slice(0, index).split("\n")
 /** The classes of the shared building blocks: written by hand outside src/shared, they bypass the component. */
 const SHARED_CLASSES = ["btn", "input", "select", "textarea", "toggle", "check", "dialog", "apply-status", "spinner", "skeleton"];
 /** Inline styles that carry values worked out from data (a heat colour, a bar's width, a chart's height). */
-const STYLE_ALLOWED = ["../app/Layout.tsx", "../charts/Chart.tsx", "../components/Heat.tsx"];
+const STYLE_ALLOWED = ["../app/Layout.tsx", "../charts/Chart.tsx", "../components/ReplayPlayer.tsx"];
 /** Native controls with a look of their own: the theme switch, the table's page field, choice cards, star steps, a
  * share slider. */
 const RAW_CONTROL_ALLOWED = ["../app/Layout.tsx", "../components/MapTable.tsx", "../components/onboarding/parts.tsx", "../components/StarPicker.tsx", "../pages/TappingPage.tsx"];

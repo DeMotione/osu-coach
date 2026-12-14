@@ -1,7 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- the form and the shape it saves in belong together */
 /** The player's setup as a form: shared by Setup Tips and the first-start setup guide, so both ask the same. */
+import { useState } from "react";
+
 import type { Schemas } from "../api/client";
-import { Field, Input, Segmented, Switch } from "../shared";
+import { size, TABLETS, tabletOf } from "../lib/tablet";
+import { Field, Input, Segmented, Select, Switch } from "../shared";
 
 export type Setup = Schemas["SetupModel"];
 export type SetupPatch = Partial<Setup>;
@@ -56,6 +59,43 @@ const SAYO: [string, keyof Setup, "mm" | "toggle", string, ((s: Setup) => boolea
   ],
 ];
 
+/** Which tablet: one we know the size of, or another typed in (the Aim page draws the area on it, #199). */
+function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
+  const known = tabletOf(s.tablet_w_mm, s.tablet_h_mm);
+  const [other, setOther] = useState(false);
+  // "Other size" picked stays picked while its sizes are typed, even when they match a tablet on the list
+  const choice = other ? "other" : known ? known.key : s.tablet_w_mm || s.tablet_h_mm ? "other" : "";
+  const pick = (key: string) => {
+    const t = TABLETS.find((x) => x.key === key);
+    setOther(key === "other");
+    if (t) onChange({ tablet_w_mm: t.w, tablet_h_mm: t.h });
+    else if (key === "") onChange({ tablet_w_mm: null, tablet_h_mm: null });
+  };
+  return (
+    <>
+      <div className="span-2">
+        <Field label="Tablet" hint="Its active area: the Aim page draws your area on it.">
+          <Select value={choice} onChange={(e) => pick(e.target.value)}>
+            <option value="">Not set</option>
+            {TABLETS.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.name} ({size(t.w, t.h)} mm)
+              </option>
+            ))}
+            <option value="other">Other size</option>
+          </Select>
+        </Field>
+      </div>
+      {choice === "other" && (
+        <>
+          <NumberField label="Tablet width (mm)" value={s.tablet_w_mm} onChange={(v) => onChange({ tablet_w_mm: v })} step={0.1} min={0} max={600} hint="The tablet's active area, as its maker or OpenTabletDriver gives it." />
+          <NumberField label="Tablet height (mm)" value={s.tablet_h_mm} onChange={(v) => onChange({ tablet_h_mm: v })} step={0.1} min={0} max={600} />
+        </>
+      )}
+    </>
+  );
+}
+
 /**
  * Everything after the aim device and the keys: hand, screen, tablet area or mouse sensitivity, and the values of a
  * rapid-trigger keyboard or a SayoDevice. ``client``: also ask for the osu! client (the guide asks for it earlier).
@@ -79,6 +119,7 @@ export function SetupDetails({ value: s, onChange, client = true }: { value: Set
         <NumberField label="Screen height (px)" value={s.screen_h_px} onChange={(v) => onChange({ screen_h_px: v ?? 1080 })} step={1} min={480} max={4320} placeholder="1080" />
         {s.device === "tablet" ? (
           <>
+            <TabletField value={s} onChange={onChange} />
             <NumberField label="Area width (mm)" value={s.area_w_mm} onChange={num("area_w_mm")} step={1} min={0} max={500} />
             <NumberField label="Area height (mm)" value={s.area_h_mm} onChange={num("area_h_mm")} step={1} min={0} max={500} />
             <NumberField label="Area X (mm)" value={s.area_x_mm} onChange={num("area_x_mm")} step={0.1} min={0} max={500} hint="Where the area sits on the tablet: OpenTabletDriver → Output → X (the centre of the area)." />

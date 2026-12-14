@@ -365,8 +365,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Aim: quadrants, playfield, directions, distances, calibration */
+        /** Aim: quadrants, directions, distances, calibration */
         get: operations["aim_api_profile_aim_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/aim-heat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where on the playfield you miss
+         * @description ``misses``: the share of the notes at each spot you missed; ``slider_ends``: the share of the slider ends there
+         *     you missed (of the sliders whose head you hit). Only the plays played from ``since`` up to ``until`` (not
+         *     included; ISO 8601, UTC without an offset) count; each is open when left out.
+         */
+        get: operations["aim_heat_api_profile_aim_heat_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -506,6 +528,27 @@ export interface paths {
          *     compares with your other plays of the map. The play is saved in the progress history.
          */
         post: operations["report_api_check_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Watch one replay
+         * @description The replay to watch on the map: the notes as they were played, the cursor frame by frame, how each note was
+         *     judged, and the misses, slider breaks and missed slider ends to jump to.
+         */
+        post: operations["playback_api_check_playback_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -875,6 +918,44 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /**
+         * AimHeat
+         * @description Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,
+         *     smoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included).
+         */
+        AimHeat: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "misses" | "slider_ends";
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Rate
+             * @description Share missed (0–1) per cell, rows top to bottom; null where too few notes were.
+             */
+            rate: (number | null)[][];
+            /**
+             * Average
+             * @description The share missed over the whole playfield (0–1).
+             */
+            average: number | null;
+            /**
+             * Notes
+             * @description Notes (or slider ends whose slider's head was hit) counted, not weighted.
+             */
+            notes: number;
+            /** Misses */
+            misses: number;
+            /**
+             * Plays
+             * @description Plays they come from.
+             */
+            plays: number;
+        };
         /** AimKpis */
         AimKpis: {
             /** Jump Miss Rate */
@@ -893,7 +974,6 @@ export interface components {
             worst_quadrant: components["schemas"]["WorstQuadrant"] | null;
             /** Quadrants */
             quadrants: components["schemas"]["QuadrantCell"][];
-            grid: components["schemas"]["PlayfieldGrid"];
             /** Directions */
             directions: components["schemas"]["DirectionRow"][];
             /** Distances */
@@ -2804,24 +2884,173 @@ export interface components {
              */
             marks: components["schemas"]["TimingMark"][];
         };
+        /**
+         * Playback
+         * @description One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong.
+         */
+        Playback: {
+            /**
+             * Radius
+             * @description A circle's radius, osu!px.
+             */
+            radius: number;
+            /**
+             * Preempt
+             * @description ms a note shows before its time.
+             */
+            preempt: number;
+            /**
+             * Fade In
+             * @description ms a note takes to appear.
+             */
+            fade_in: number;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Rate
+             * @description The play's speed (DT 1.5): map ms per real ms.
+             */
+            rate: number;
+            /**
+             * Start
+             * @description Map time (ms) the player starts at.
+             */
+            start: number;
+            /**
+             * End
+             * @description Map time (ms) the player ends at.
+             */
+            end: number;
+            frames: components["schemas"]["PlaybackFrames"];
+            /** Notes */
+            notes: components["schemas"]["PlaybackNote"][];
+            /**
+             * Mistakes
+             * @description Misses, slider breaks and missed slider ends, in time order.
+             */
+            mistakes: components["schemas"]["PlaybackMistake"][];
+        };
+        /**
+         * PlaybackFrames
+         * @description The cursor frame by frame, one list per field (the same length).
+         */
+        PlaybackFrames: {
+            /**
+             * T
+             * @description Map time, ms.
+             */
+            t: number[];
+            /**
+             * X
+             * @description osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here).
+             */
+            x: number[];
+            /**
+             * Y
+             * @description osu!px, 0–384.
+             */
+            y: number[];
+            /**
+             * Keys
+             * @description The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16).
+             */
+            keys: number[];
+        };
+        /** PlaybackMistake */
+        PlaybackMistake: {
+            /**
+             * Time
+             * @description Map time, ms: when it happened.
+             */
+            time: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "miss" | "slider_break" | "slider_end";
+            /**
+             * X
+             * @description Where: the note, the point of the slider where it broke, or its end (osu!px).
+             */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Reason
+             * @description aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end.
+             */
+            reason: string;
+            /**
+             * Label
+             * @description What happened, in words.
+             */
+            label: string;
+            /**
+             * Timestamp
+             * @description Map time as the osu! editor shows it (mm:ss:mmm).
+             */
+            timestamp: string;
+        };
+        /** PlaybackNote */
+        PlaybackNote: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "circle" | "slider" | "spinner";
+            /**
+             * Time
+             * @description Map time, ms.
+             */
+            time: number;
+            /** End Time */
+            end_time: number;
+            /**
+             * X
+             * @description osu!px as played (stacked, flipped by HR / Mirror).
+             */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Combo
+             * @description Its number in its combo, 1 first.
+             */
+            combo: number;
+            /**
+             * Colour
+             * @description Which combo colour (0–3).
+             */
+            colour: number;
+            /**
+             * Spans
+             * @description A slider's runs along its path (1 + repeats).
+             */
+            spans: number;
+            /**
+             * Path
+             * @description A slider's body: x0, y0, x1, y1, … from the head (empty for the rest).
+             */
+            path: number[];
+            /**
+             * Result
+             * @description 300 / 100 / 50 / 0; -1: not judged (the play ended before it).
+             */
+            result: number;
+            /** Head Hit */
+            head_hit: boolean;
+            /**
+             * End Hit
+             * @description Whether a slider's end was held; null for the rest.
+             */
+            end_hit: boolean | null;
+        };
         /** PlayerCount */
         PlayerCount: {
             /** Name */
             name: string;
             /** Replays */
             replays: number;
-        };
-        /** PlayfieldGrid */
-        PlayfieldGrid: {
-            /** X */
-            x: number[];
-            /** Y */
-            y: number[];
-            /**
-             * Rate
-             * @description Miss rate % per cell, rows top to bottom.
-             */
-            rate: (number | null)[][];
         };
         /** Playlist */
         Playlist: {
@@ -3530,6 +3759,16 @@ export interface components {
              */
             area_y_mm?: number | null;
             /**
+             * Tablet W Mm
+             * @description The tablet's whole active area, width.
+             */
+            tablet_w_mm?: number | null;
+            /**
+             * Tablet H Mm
+             * @description The tablet's whole active area, height.
+             */
+            tablet_h_mm?: number | null;
+            /**
              * Screen W Px
              * @default 1920
              */
@@ -3619,6 +3858,16 @@ export interface components {
              * @description Area centre (OpenTabletDriver Y).
              */
             area_y_mm?: number | null;
+            /**
+             * Tablet W Mm
+             * @description The tablet's whole active area, width.
+             */
+            tablet_w_mm?: number | null;
+            /**
+             * Tablet H Mm
+             * @description The tablet's whole active area, height.
+             */
+            tablet_h_mm?: number | null;
             /**
              * Screen W Px
              * @default 1920
@@ -4963,6 +5212,48 @@ export interface operations {
             };
         };
     };
+    aim_heat_api_profile_aim_heat_get: {
+        parameters: {
+            query?: {
+                kind?: "misses" | "slider_ends";
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AimHeat"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     clicks_api_profile_clicks_get: {
         parameters: {
             query?: {
@@ -5194,6 +5485,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckReport"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    playback_api_check_playback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playback"];
                 };
             };
             /** @description Not found; `code` says what is missing. */

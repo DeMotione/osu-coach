@@ -231,6 +231,10 @@ class PlayableBeatmap:
     def event_pos(self, obj: HitObject, ev: SliderEvent) -> tuple[float, float]:
         return self._transform(obj, obj.path.position_at(ev.progress))
 
+    def path_pos(self, obj: HitObject, progress: float) -> tuple[float, float]:
+        """A point of a slider's path as played: ``progress`` 0 is the head, 1 the end of the first span."""
+        return self._transform(obj, obj.path.position_at(progress))
+
     # ---- stacking (danser-go / lazer OsuBeatmapProcessor)
     def _apply_stacking(self):
         objs = self.beatmap.objects

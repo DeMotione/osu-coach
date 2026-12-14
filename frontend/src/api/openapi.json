@@ -1074,7 +1074,7 @@
         "tags": [
           "Analysis"
         ],
-        "summary": "Aim: quadrants, playfield, directions, distances, calibration",
+        "summary": "Aim: quadrants, directions, distances, calibration",
         "operationId": "aim_api_profile_aim_get",
         "responses": {
           "200": {
@@ -1089,6 +1089,98 @@
           },
           "409": {
             "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/aim-heat": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Where on the playfield you miss",
+        "description": "``misses``: the share of the notes at each spot you missed; ``slider_ends``: the share of the slider ends there\nyou missed (of the sliders whose head you hit). Only the plays played from ``since`` up to ``until`` (not\nincluded; ISO 8601, UTC without an offset) count; each is open when left out.",
+        "operationId": "aim_heat_api_profile_aim_heat_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "misses",
+                "slider_ends"
+              ],
+              "type": "string",
+              "default": "misses",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AimHeat"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1472,6 +1564,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CheckReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/playback": {
+      "post": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "Watch one replay",
+        "description": "The replay to watch on the map: the notes as they were played, the cursor frame by frame, how each note was\njudged, and the misses, slider breaks and missed slider ends to jump to.",
+        "operationId": "playback_api_check_playback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Playback"
                 }
               }
             }
@@ -2754,6 +2908,83 @@
         ],
         "title": "AccuracyEstimate"
       },
+      "AimHeat": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "misses",
+              "slider_ends"
+            ],
+            "title": "Kind"
+          },
+          "cols": {
+            "type": "integer",
+            "title": "Cols"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "rate": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rate",
+            "description": "Share missed (0–1) per cell, rows top to bottom; null where too few notes were."
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "The share missed over the whole playfield (0–1)."
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes",
+            "description": "Notes (or slider ends whose slider's head was hit) counted, not weighted."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays",
+            "description": "Plays they come from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "cols",
+          "rows",
+          "rate",
+          "average",
+          "notes",
+          "misses",
+          "plays"
+        ],
+        "title": "AimHeat",
+        "description": "Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,\nsmoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included)."
+      },
       "AimKpis": {
         "properties": {
           "jump_miss_rate": {
@@ -2821,9 +3052,6 @@
             "type": "array",
             "title": "Quadrants"
           },
-          "grid": {
-            "$ref": "#/components/schemas/PlayfieldGrid"
-          },
           "directions": {
             "items": {
               "$ref": "#/components/schemas/DirectionRow"
@@ -2851,7 +3079,6 @@
           "kpis",
           "worst_quadrant",
           "quadrants",
-          "grid",
           "directions",
           "distances",
           "angles"
@@ -8045,6 +8272,266 @@
         ],
         "title": "PlayTiming"
       },
+      "Playback": {
+        "properties": {
+          "radius": {
+            "type": "number",
+            "title": "Radius",
+            "description": "A circle's radius, osu!px."
+          },
+          "preempt": {
+            "type": "number",
+            "title": "Preempt",
+            "description": "ms a note shows before its time."
+          },
+          "fade_in": {
+            "type": "number",
+            "title": "Fade In",
+            "description": "ms a note takes to appear."
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "The play's speed (DT 1.5): map ms per real ms."
+          },
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "Map time (ms) the player starts at."
+          },
+          "end": {
+            "type": "number",
+            "title": "End",
+            "description": "Map time (ms) the player ends at."
+          },
+          "frames": {
+            "$ref": "#/components/schemas/PlaybackFrames"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybackNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybackMistake"
+            },
+            "type": "array",
+            "title": "Mistakes",
+            "description": "Misses, slider breaks and missed slider ends, in time order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "radius",
+          "preempt",
+          "fade_in",
+          "hidden",
+          "rate",
+          "start",
+          "end",
+          "frames",
+          "notes",
+          "mistakes"
+        ],
+        "title": "Playback",
+        "description": "One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong."
+      },
+      "PlaybackFrames": {
+        "properties": {
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "T",
+            "description": "Map time, ms."
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here)."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "osu!px, 0–384."
+          },
+          "keys": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Keys",
+            "description": "The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "x",
+          "y",
+          "keys"
+        ],
+        "title": "PlaybackFrames",
+        "description": "The cursor frame by frame, one list per field (the same length)."
+      },
+      "PlaybackMistake": {
+        "properties": {
+          "time": {
+            "type": "number",
+            "title": "Time",
+            "description": "Map time, ms: when it happened."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "miss",
+              "slider_break",
+              "slider_end"
+            ],
+            "title": "Kind"
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "description": "Where: the note, the point of the slider where it broke, or its end (osu!px)."
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What happened, in words."
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "Map time as the osu! editor shows it (mm:ss:mmm)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "kind",
+          "x",
+          "y",
+          "reason",
+          "label",
+          "timestamp"
+        ],
+        "title": "PlaybackMistake"
+      },
+      "PlaybackNote": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "slider",
+              "spinner"
+            ],
+            "title": "Kind"
+          },
+          "time": {
+            "type": "number",
+            "title": "Time",
+            "description": "Map time, ms."
+          },
+          "end_time": {
+            "type": "number",
+            "title": "End Time"
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "description": "osu!px as played (stacked, flipped by HR / Mirror)."
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "combo": {
+            "type": "integer",
+            "title": "Combo",
+            "description": "Its number in its combo, 1 first."
+          },
+          "colour": {
+            "type": "integer",
+            "title": "Colour",
+            "description": "Which combo colour (0–3)."
+          },
+          "spans": {
+            "type": "integer",
+            "title": "Spans",
+            "description": "A slider's runs along its path (1 + repeats)."
+          },
+          "path": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Path",
+            "description": "A slider's body: x0, y0, x1, y1, … from the head (empty for the rest)."
+          },
+          "result": {
+            "type": "integer",
+            "title": "Result",
+            "description": "300 / 100 / 50 / 0; -1: not judged (the play ended before it)."
+          },
+          "head_hit": {
+            "type": "boolean",
+            "title": "Head Hit"
+          },
+          "end_hit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Hit",
+            "description": "Whether a slider's end was held; null for the rest."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "time",
+          "end_time",
+          "x",
+          "y",
+          "combo",
+          "colour",
+          "spans",
+          "path",
+          "result",
+          "head_hit",
+          "end_hit"
+        ],
+        "title": "PlaybackNote"
+      },
       "PlayerCount": {
         "properties": {
           "name": {
@@ -8062,49 +8549,6 @@
           "replays"
         ],
         "title": "PlayerCount"
-      },
-      "PlayfieldGrid": {
-        "properties": {
-          "x": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "X"
-          },
-          "y": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Y"
-          },
-          "rate": {
-            "items": {
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Rate",
-            "description": "Miss rate % per cell, rows top to bottom."
-          }
-        },
-        "type": "object",
-        "required": [
-          "x",
-          "y",
-          "rate"
-        ],
-        "title": "PlayfieldGrid"
       },
       "Playlist": {
         "properties": {
@@ -9957,6 +10401,34 @@
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
           },
+          "tablet_w_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet W Mm",
+            "description": "The tablet's whole active area, width."
+          },
+          "tablet_h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet H Mm",
+            "description": "The tablet's whole active area, height."
+          },
           "screen_w_px": {
             "type": "integer",
             "maximum": 7680.0,
@@ -10272,6 +10744,34 @@
             ],
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
+          },
+          "tablet_w_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet W Mm",
+            "description": "The tablet's whole active area, width."
+          },
+          "tablet_h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet H Mm",
+            "description": "The tablet's whole active area, height."
           },
           "screen_w_px": {
             "type": "integer",

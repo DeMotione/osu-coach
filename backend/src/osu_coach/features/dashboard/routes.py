@@ -13,6 +13,7 @@ from osu_coach.common.clicks import Clicks
 from osu_coach.common.errors import Invalid, responses
 from osu_coach.features.dashboard import service as svc
 from osu_coach.features.dashboard.schemas import (
+    AimHeat,
     AimPage,
     AnalysedReplay,
     Overview,
@@ -41,9 +42,25 @@ def overview(p: ProfileDep) -> Overview:
     return svc.overview(p)
 
 
-@router.get("/aim", summary="Aim: quadrants, playfield, directions, distances, calibration")
+@router.get("/aim", summary="Aim: quadrants, directions, distances, calibration")
 def aim(ws: WorkspaceDep, p: ProfileDep) -> AimPage:
     return svc.aim(ws, p)
+
+
+@router.get("/aim-heat", summary="Where on the playfield you miss", responses=responses(422))
+def aim_heat(
+    ws: WorkspaceDep,
+    p: ProfileDep,
+    kind: Literal["misses", "slider_ends"] = "misses",
+    since: dt.datetime | None = None,
+    until: dt.datetime | None = None,
+) -> AimHeat:
+    """``misses``: the share of the notes at each spot you missed; ``slider_ends``: the share of the slider ends there
+    you missed (of the sliders whose head you hit). Only the plays played from ``since`` up to ``until`` (not
+    included; ISO 8601, UTC without an offset) count; each is open when left out."""
+    if since is not None and until is not None and _utc(since) >= _utc(until):
+        raise Invalid("The first day is after the last.", "invalid_date_range")
+    return svc.aim_heat(ws, p, kind, since, until)
 
 
 @router.get("/clicks", summary="Where your clicks land", responses=responses(422))

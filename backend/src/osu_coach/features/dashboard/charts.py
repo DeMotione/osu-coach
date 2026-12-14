@@ -1,7 +1,7 @@
 """Chart-ready aggregations of a :class:`~osu_coach.domain.player.Profile` and of one play.
 
-These are the numbers behind the app's charts that aren't part of the profile itself: the playfield miss
-heat map, the hit-timing histogram, streams binned along the map / the session, slider misses by length
+These are the numbers behind the app's charts that aren't part of the profile itself: where on the playfield the
+player misses, the hit-timing histogram, streams binned along the map / the session, slider misses by length
 and speed, hit results by approach rate, and a weighted random sample of clicks. All of them work on the
 profile's notes as a data frame (:mod:`osu_coach.common.frames`) and respect the difficulty weights (column ``w``).
 """
@@ -33,28 +33,62 @@ def weights(df: pd.DataFrame) -> np.ndarray:
 
 # ------------------------------------------------------------------ aim
 PLAYFIELD_W, PLAYFIELD_H = 512, 384
-GRID_COLS, GRID_ROWS = 8, 6
-GRID_MIN_NOTES = 15  # cells with fewer (weighted) notes stay empty
+HEAT_COLS, HEAT_ROWS = 32, 24  # cells over the playfield: 16 osu!px each
+HEAT_SIGMA = 1.5  # cells a note spreads into its neighbours (a Gaussian): a spot, not single cells
+HEAT_MIN_NOTES = 4.0  # notes (spread, not weighted) a cell needs before its share counts
+HEAT_PRIOR = 30.0  # notes of the player's average share every cell starts with: a few notes don't make a hot spot
+HEAT_KINDS = ("misses", "slider_ends")
 
 
-def playfield_grid(p: Profile) -> dict:
-    """Miss rate (%) on an 8 × 6 grid of the playfield as the player sees it (y down). ``rate[row][col]``,
-    NaN where a cell has fewer than :data:`GRID_MIN_NOTES` notes; ``x`` / ``y`` are the cell centres."""
-    P = played(p)
-    bins_x, bins_y = np.linspace(0, PLAYFIELD_W, GRID_COLS + 1), np.linspace(0, PLAYFIELD_H, GRID_ROWS + 1)
-    allh, _, _ = np.histogram2d(
-        P["x"].clip(0, PLAYFIELD_W - 0.1), P["y"].clip(0, PLAYFIELD_H - 0.1), bins=[bins_x, bins_y], weights=weights(P)
-    )
-    M = P[~P["head_hit"]]
-    mh, _, _ = np.histogram2d(
-        M["x"].clip(0, PLAYFIELD_W - 0.1), M["y"].clip(0, PLAYFIELD_H - 0.1), bins=[bins_x, bins_y], weights=weights(M)
-    )
-    rate = np.where(allh >= GRID_MIN_NOTES, mh / np.maximum(allh, 1) * 100, np.nan)
+def _blur(a: np.ndarray, sigma: float) -> np.ndarray:
+    """``a`` smoothed with a Gaussian of ``sigma`` cells, each axis in turn (outside the playfield counts as empty)."""
+    r = int(math.ceil(3 * sigma))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    a = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 0, a)
+    return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, a)
+
+
+def aim_heat(O: pd.DataFrame, kind: str) -> dict:
+    """Where on the playfield (as the player saw it, y down) the player misses, as a share of what was there:
+    ``misses``: the notes missed, at the note; ``slider_ends``: the ends missed of the sliders whose head was hit, at
+    the end. ``rate[row][col]`` (0–1) on :data:`HEAT_COLS` × :data:`HEAT_ROWS` cells, smoothed; NaN where fewer than
+    :data:`HEAT_MIN_NOTES` were. Weighted like the rest of the page (column ``w``); every cell's share is pulled
+    towards the average by :data:`HEAT_PRIOR` notes, so a cell of few notes shows a spot only if it is clearly one."""
+    P = played_notes(O) if len(O) else O
+    if kind == "slider_ends":
+        P = P[(P["kind"] == "slider") & P["head_hit"].astype(bool)] if len(P) else P
+        x, y = ("end_x", "end_y")
+        missed = P["end_missed"].astype(bool).to_numpy() if len(P) else np.zeros(0, bool)
+    else:
+        x, y = ("x", "y")
+        missed = ~P["head_hit"].astype(bool).to_numpy() if len(P) else np.zeros(0, bool)
+    bins_x, bins_y = np.linspace(0, PLAYFIELD_W, HEAT_COLS + 1), np.linspace(0, PLAYFIELD_H, HEAT_ROWS + 1)
+    px = P[x].to_numpy(float).clip(0, PLAYFIELD_W - 0.1) if len(P) else np.zeros(0)
+    py = P[y].to_numpy(float).clip(0, PLAYFIELD_H - 0.1) if len(P) else np.zeros(0)
+    w = weights(P)
+
+    def hist(keep: np.ndarray, wt: np.ndarray | None) -> np.ndarray:
+        h, _, _ = np.histogram2d(px[keep], py[keep], bins=[bins_x, bins_y], weights=None if wt is None else wt[keep])
+        return _blur(h, HEAT_SIGMA)
+
+    every = np.ones(len(P), bool)
+    seen = hist(every, w)
+    lost = hist(missed, w)
+    count = hist(every, None)
+    total = float(w.sum())
+    average = float(w[missed].sum() / total) if total > 0 else math.nan
+    # a cell's share rests on the notes of its neighbourhood: about 4πσ² cells' worth of what the blurred count says, so
+    # the prior's notes are that much fewer in its units (at the cell's own mean weight)
+    prior = HEAT_PRIOR / (4 * math.pi * HEAT_SIGMA**2) * seen / np.maximum(count, 1e-12)
+    shrunk = (lost + prior * (average if total > 0 else 0.0)) / np.maximum(seen + prior, 1e-12)
+    rate = np.where(count >= HEAT_MIN_NOTES, shrunk, np.nan)
     return {
-        "x": ((bins_x[:-1] + bins_x[1:]) / 2).tolist(),
-        "y": ((bins_y[:-1] + bins_y[1:]) / 2).tolist(),
         "rate": rate.T.tolist(),
-        "notes": allh.T.tolist(),
+        "average": average,
+        "notes": len(P),
+        "misses": int(missed.sum()),
+        "plays": int(P["replay_key"].nunique()) if len(P) and "replay_key" in P else 0,
     }
 
 

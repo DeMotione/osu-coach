@@ -13,6 +13,8 @@ class Setup:
     area_h_mm: float | None = None
     area_x_mm: float | None = None  # area centre on the tablet (OpenTabletDriver X / Y)
     area_y_mm: float | None = None
+    tablet_w_mm: float | None = None  # the tablet's whole active area (the heat map draws the area on it, #199)
+    tablet_h_mm: float | None = None
     screen_w_px: int = 1920
     screen_h_px: int = 1080
     mouse_dpi: int | None = None

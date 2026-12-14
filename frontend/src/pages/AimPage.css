@@ -1,7 +1,7 @@
 /* pages/AimPage.css: the styles of AimPage.tsx (#165) */
 
-/* equal columns (one when the card is narrow); with one filter it takes the whole row */
-.clicks-filters {
+/* the filters of a card (clicks, heat): equal columns (one when the card is narrow); one filter takes the whole row */
+.aim-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--s-3) var(--s-4);
@@ -32,3 +32,6 @@
   .weak-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
   .weak-list__more { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* the link to the setup a heat map lacks: its own width, under the caption */
+.tablet-heat-card__setup { align-self: flex-start; }
