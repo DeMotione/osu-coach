@@ -197,14 +197,17 @@ function MapPagination({ page, pages, total, onPageChange }: {
 }
 
 /** Maps with the same columns everywhere (``compact``: fewer, for half-width cards); ``onHide`` adds a button to
- * never suggest a map again. */
-export function MapTable({ maps, maxHeight, onHide, done, compact = false }: {
+ * never suggest a map again. ``dense``: tables side by side on a wide page (Map Pool Practice): a tighter table on
+ * fixed shares of its width, a table as long as the page has room for one (not only the table: it turns into cards
+ * on a phone, not at 880px of its own). */
+export function MapTable({ maps, maxHeight, onHide, done, compact = false, dense = false }: {
   maps: MapRow[];
   maxHeight?: number;
   onHide?: (m: MapRow) => void;
   /** Maps finished since the list was made: marked with a check instead of leaving it. */
   done?: ReadonlySet<string>;
   compact?: boolean;
+  dense?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(maps.length / 5));
@@ -229,7 +232,7 @@ export function MapTable({ maps, maxHeight, onHide, done, compact = false }: {
       ]
     : base;
   return (
-    <div className={compact ? "map-table map-table--compact" : "map-table"}>
+    <div className={compact ? "map-table map-table--compact" : dense ? "map-table map-table--dense" : "map-table"}>
     <DataTable
       label="Maps"
       rows={maps.slice((shownPage - 1) * 5, shownPage * 5)}

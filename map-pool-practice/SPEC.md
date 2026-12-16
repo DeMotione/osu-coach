@@ -1,5 +1,7 @@
 # Map Pool Practice: requirements
 
+> **Updated 16 December 2026.** Only view 6, "Suggestions found", has changed. Everything else is the same as before. This file replaces the old one.
+
 A new page in osu! coach. The player uploads a tournament map pool, sorts each map into its slot (NM 1, HR 2, DT 3 and so on), then picks one map and gets easier and similar maps to train on.
 
 "Map Pool Practice" already exists in the left menu under IMPROVE. This is the page behind it.
@@ -29,7 +31,7 @@ Rules for the build:
 | 3 | Configure the pool | `03-configure-pool`, `03b` to `03f` |
 | 4 | Pool ready (every map has a slot) | `04-pool-ready` |
 | 5 | Finding suggestions (loading) | `05-finding-suggestions`, `05b-map-without-image` |
-| 6 | Suggestions found | `06-suggestions-found-2560-wide`, `06-suggestions-found-1920-wide` |
+| 6 | Suggestions found | `06-suggestions-found-1920-wide` (main one), `-2560-wide`, `-1440-wide`, `06b-route-split`, `06c-route-join` |
 
 ---
 
@@ -164,19 +166,63 @@ It only sorts once every map has a slot. Sorting after each pick would move rows
 
 ## View 6: Suggestions found
 
-Three separate boxes in the right column, 24 px apart:
+**The top of the page stays exactly as in view 5.** "Maps in this pool", "Missing a map?" and Save Map Pool stay on the left, Map to Train stays on the right. The image sits directly to the left of SR. The left column is 880 px wide.
 
-1. **Map to Train:** the chosen map with its numbers on the right. The image from view 5 sits directly to the left of SR. The table column on the left gets a little narrower (880 px).
-2. **Learning Fundamentals** (24 px title), with two tables:
-   - **Step 1: easier patterns, same approach rate.** "Similar maps, but with a lower star rating and easier patterns."
-   - **Step 2: easier patterns, lower BPM.** "Similar patterns, but with a lower BPM."
-3. **Similar Maps:** "Maps that are very similar to the map you chose."
+**The suggestions appear below that, not in the right column:**
 
-**Layout:** Step 1 and Step 2 sit side by side when each can be at least 600 px wide, for example in a 2560 px window. In a 1920 px window Step 2 goes below Step 1.
+| Order | Part | Size |
+| --- | --- | --- |
+| 1 | The two columns from view 5 | as before |
+| 2 | Gap with the first route | 260 px |
+| 3 | **Learning Fundamentals** | 100 % of the page width, the same left and right edges as the columns above |
+| 4 | Gap with the second route | 220 px |
+| 5 | **Similar Maps** | 70 % of the page width, centered |
+
+**Learning Fundamentals** (24 px title) has two tables side by side, 32 px apart:
+- **Step 1: easier patterns, same approach rate.** "Similar maps, but with a lower star rating and easier patterns."
+- **Step 2: easier patterns, lower BPM.** "Similar patterns, but with a lower BPM."
+
+**Similar Maps:** "Maps that are very similar to the map you chose."
 
 **All three tables use the same columns as the app's existing "Comfort" table.** Reuse that component:
 Map (with the difficulty in square brackets), Mods, Difficulty, BPM, AR, Length, Why this map, Skill demand, F(m), Link.
 Each table also has "showing 1–5 of N", the two arrows and "Other maps", with the same behaviour as in Comfort.
+
+Column widths, in the same order: 24, 6, 9.5, 6, 5, 7, 17, 8, 9.5 and 8 %. No cell may be cut off or overlap. In a 1920 px window the example texts take two lines at most in the step tables and one line in Similar Maps.
+
+### The pink route
+
+Thin pink lines show the learning order: the chosen map, then the two steps, then similar maps. See `06b-route-split` and `06c-route-join`.
+
+**First route, from Map to Train to the two steps**
+1. It starts at the bottom edge of the Map to Train box, in the middle.
+2. One line swings down and to the left through the empty space under the box.
+3. It splits at the height of the bottom of the left column (below Save Map Pool). The split point is 12 % into the right column, counted from that column's left edge. The line never crosses the pool table, the strip or the button.
+4. The two arms end with an arrow at the top edge of Learning Fundamentals, above the middle of the Step 1 table and above the middle of the Step 2 table.
+
+**Second route, from the two steps to Similar Maps**
+1. One line starts at the bottom edge of Learning Fundamentals below the middle of each step table.
+2. They join in the middle of the page and end in one arrow at the top edge of Similar Maps.
+
+**How it must look**
+- Only smooth curves. No straight horizontal parts and no corners.
+- Every line leaves and arrives vertically. That makes the split and the join look natural.
+- Each part is one cubic curve. From `(x0, y0)` to `(x1, y1)` with height `h`: `M x0 y0 C x0 (y0 + 0.62h), x1 (y0 + 0.38h), x1 y1`. The long line before the split uses 0.6 and 0.4.
+- 3 px thick at every size, round ends, the app's pink. The arrow tips are small and slightly rounded.
+
+**How it must behave**
+- The routes show only when suggestions are found, not in view 5 and not when the box is empty.
+- They follow the layout when the window is resized, the left menu is opened or closed, or maps are added or removed.
+- They are decoration only: hidden from screen readers, and they never block a click or a drag.
+
+### Narrow windows
+
+Step 1 and Step 2 are side by side only when each table can be at least 600 px wide. Look at the space that is really available, not only at the window size, because the left menu can be closed.
+
+When there isn't enough room (`06-suggestions-found-1440-wide`):
+- Step 2 goes below Step 1.
+- Both routes are hidden, and the gaps go back to 24 px.
+- Similar Maps goes back to 100 % width.
 
 ### What the search must find
 
@@ -195,7 +241,9 @@ Example: the pool has an AR 6 map on NM 5, but the player normally plays AR 9 to
 
 ---
 
-## Decide these with the owner before building them
+## Questions from the first build
+
+If these were already decided, keep that decision. This update doesn't change them.
 
 1. **Back with unsaved changes.** The design simply goes back. Suggested: keep the pool, or ask "Save before leaving?".
 2. **Step 2 on slow maps.** Lower BPM helps most on DT maps. Suggested: hide Step 2 when the map is already slow.

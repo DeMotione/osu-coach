@@ -1,7 +1,8 @@
 /**
  * Map Pool Practice's right column (map-pool-practice/SPEC.md, views 3, 5 and 6): the Map to Train box (a table row is
- * dragged into it, or sent by its six dots), the search's loading state, and what it found: Learning Fundamentals
- * (Step 1 and Step 2: the same patterns made easier) and Similar Maps. Every list is the app's map table (the one the
+ * dragged into it, or sent by its six dots) and the search's loading state; and what it found, below the two columns
+ * (:func:`MapPoolSuggestions`): Learning Fundamentals (Step 1 and Step 2: the same patterns made easier) and Similar
+ * Maps. Every list is the app's map table (the one the
  * Comfort suggestions use), five at a time with Back / Forward / Other maps, as the Skill Development cards page.
  */
 import { useState, type DragEvent } from "react";
@@ -32,12 +33,6 @@ export function MapPoolTrain({ row, search, dragging, onTrain, onClear, rates, o
 }) {
   const [over, setOver] = useState(false);
   const found = search?.status === "done" ? search.result : null;
-  const ar = row ? numbersWith(row.slot, row.map.difficulties[row.diff]).ar : null;
-  /** The note over a list filled with maps of another AR, to play with Difficulty Adjust. */
-  const adjustNote = (list: "similar" | "step1" | "step2") =>
-    found?.adjusted.includes(list) && ar !== null
-      ? `No map at AR ${ar.toFixed(1)} has these patterns, so these are maps of another AR: play them in osu!lazer with Difficulty Adjust set to AR ${ar.toFixed(1)}.`
-      : null;
   return (
     <div className="pool-train">
       <div className="pool-config__head">
@@ -83,29 +78,44 @@ export function MapPoolTrain({ row, search, dragging, onTrain, onClear, rates, o
         )}
         {search?.status === "error" && <Alert tone="bad">{search.error}</Alert>}
       </Card>
-      {found && (
-        <>
-          <Card title="Learning Fundamentals" className="pool-train__fundamentals">
-            <div className="pool-train__steps">
-              <StepMaps
-                title="Step 1: easier patterns, same approach rate"
-                lead="Similar maps, but with a lower star rating and easier patterns: to read the approach rate and aim the patterns."
-                maps={found.step1}
-                note={adjustNote("step1")}
-                none="No easier map with these patterns at about this approach rate and BPM."
-              />
-              <StepMaps
-                title="Step 2: easier patterns, lower BPM"
-                lead="Similar patterns, but with a lower BPM and the slightly lower approach rate the map has at that speed: to tap and react to the patterns before speeding up."
-                maps={found.step2}
-                note={adjustNote("step2")}
-                none="No slower map with these patterns at about the approach rate the map has at that speed."
-              />
-            </div>
-          </Card>
-          <SimilarMaps found={found} note={adjustNote("similar")} />
-        </>
-      )}
+    </div>
+  );
+}
+
+/**
+ * What the search found (view 6), below the two columns: Learning Fundamentals (Step 1 and Step 2) and Similar Maps.
+ * Nothing while the search runs or before a map is chosen.
+ */
+export function MapPoolSuggestions({ row, search }: { row: PoolRow | null; search: PoolState["search"] }) {
+  const found = search?.status === "done" ? search.result : null;
+  const ar = row ? numbersWith(row.slot, row.map.difficulties[row.diff]).ar : null;
+  /** The note over a list filled with maps of another AR, to play with Difficulty Adjust. */
+  const adjustNote = (list: "similar" | "step1" | "step2") =>
+    found?.adjusted.includes(list) && ar !== null
+      ? `No map at AR ${ar.toFixed(1)} has these patterns, so these are maps of another AR: play them in osu!lazer with Difficulty Adjust set to AR ${ar.toFixed(1)}.`
+      : null;
+  if (!found) return null;
+  return (
+    <div className="pool-suggestions__list">
+      <Card title="Learning Fundamentals" className="pool-train__fundamentals">
+        <div className="pool-train__steps">
+          <StepMaps
+            title="Step 1: easier patterns, same approach rate"
+            lead="Similar maps, but with a lower star rating and easier patterns: to read the approach rate and aim the patterns."
+            maps={found.step1}
+            note={adjustNote("step1")}
+            none="No easier map with these patterns at about this approach rate and BPM."
+          />
+          <StepMaps
+            title="Step 2: easier patterns, lower BPM"
+            lead="Similar patterns, but with a lower BPM and the slightly lower approach rate the map has at that speed: to tap and react to the patterns before speeding up."
+            maps={found.step2}
+            note={adjustNote("step2")}
+            none="No slower map with these patterns at about the approach rate the map has at that speed."
+          />
+        </div>
+      </Card>
+      <SimilarMaps found={found} note={adjustNote("similar")} />
     </div>
   );
 }
@@ -119,7 +129,7 @@ function usePagedMaps(maps: Schemas["MapRow"][], none: string) {
     maps.length > STAGE_SIZE ? (
       <StageNav rounds={rounds("maps")} first={shown.first} count={shown.maps.length} total={maps.length} onMove={(to) => move("maps", to)} />
     ) : null;
-  const table = maps.length ? <MapTable maps={shown.maps} /> : <EmptyState title="No maps found">{none}</EmptyState>;
+  const table = maps.length ? <MapTable maps={shown.maps} dense /> : <EmptyState title="No maps found">{none}</EmptyState>;
   return { nav, table };
 }
 
@@ -134,11 +144,15 @@ function StepMaps({ title, lead, maps, note, none }: {
 }) {
   const { nav, table } = usePagedMaps(maps, none);
   return (
+    // always four parts (title, what it trains, paging, table): side by side, the two steps share their rows, so
+    // their tables start at the same height whatever their texts' lengths
     <Section title={title}>
-      <p className="pool-train__lead">{lead}</p>
-      {note && <Alert tone="info">{note}</Alert>}
-      {nav && <div className="pool-train__nav">{nav}</div>}
-      {table}
+      <div className="pool-train__intro">
+        <p className="pool-train__lead">{lead}</p>
+        {note && <Alert tone="info">{note}</Alert>}
+      </div>
+      <div className="pool-train__nav">{nav}</div>
+      <div className="pool-train__table">{table}</div>
     </Section>
   );
 }

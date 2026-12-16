@@ -59,6 +59,9 @@
   --toolbar-h: 56px;
   --status-h: 28px;
   --content-max: 1240px;
+  /* Map Pool Practice's suggestions: the room above Learning Fundamentals and above Similar Maps (the pink route) */
+  --pool-route-top: 260px;
+  --pool-route-bottom: 220px;
   --control-h: 36px;
 
   /* ---- layers (z-index), lowest first */

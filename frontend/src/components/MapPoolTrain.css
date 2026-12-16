@@ -174,12 +174,50 @@
   font-size: var(--t-heading);
 }
 
-/* Learning Fundamentals: Step 1 and Step 2 side by side when each can be at least 600px wide (a 2560px window), else
- * Step 2 under Step 1 */
+/* Learning Fundamentals: Step 2 under Step 1, or side by side 32px apart when each table has 600px (the results'
+ * room, MapPoolPracticePage.css) */
 .pool-train__steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
+}
+
+@container (min-width: 1280px) {
+  .pool-train__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-6);
+    row-gap: var(--s-2);
+  }
+
+  /* each step's title, intro, paging and table on the rows they share with the other step: both tables start at the
+   * same height, whatever the texts' lengths */
+  .pool-train__steps > .section {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+}
+
+.pool-train__steps .section__title {
+  font-size: var(--t-lg);
+}
+
+.pool-train__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.pool-train__nav:empty {
+  display: none;
+}
+
+@container (min-width: 1280px) {
+  /* side by side, the empty paging row still holds its place in the shared rows (a list of five or fewer) */
+  .pool-train__steps .pool-train__nav:empty {
+    display: block;
+  }
 }
 
 .pool-train__steps > .section + .section {

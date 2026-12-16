@@ -1,85 +1,70 @@
-# Prompts for Claude Code, step by step
+# Update prompts for Claude Code
 
-Paste one prompt at a time. After each step, run the app, compare it with the screenshots, and commit to git before you go on. If something looks wrong, fix it before the next step.
+You finished all the steps of the first build. These prompts change only what is new: the layout of "Suggestions found" and the pink route.
 
-These prompts expect this folder at `design/map-pool-practice/` in your project.
+**Before you start**
+1. Commit your finished work to git, so you can always go back.
+2. Delete the old `design/map-pool-practice/` folder and put this one in its place.
+3. Paste one prompt at a time. After each step, run the app, compare it with the screenshots, and commit.
 
 ---
 
-## Step 0: Understand and plan (no code yet)
+## Step 1: Compare and plan (no code yet)
 
 ```
-Read design/map-pool-practice/SPEC.md and look at all images in design/map-pool-practice/screenshots/.
-Then study this project: the framework, how pages and the left menu work, the Comfort table and its data source, the existing beatmap parser and star rating calculator, how data is stored, and how the light and dark themes work.
+The design in design/map-pool-practice/ was updated. The Map Pool Practice page is already built and working. Only view 6, "Suggestions found", has a new layout.
+
+Read design/map-pool-practice/SPEC.md, mainly "View 6: Suggestions found", and look at all screenshots that start with 06.
+Then look at how the page is built now.
 
 Don't write any code yet. Tell me:
-1. Which existing components and functions you will reuse, with file paths.
-2. What is missing and must be built new.
-3. Your answers or questions for the section "Decide these with the owner".
-4. A short plan that follows the steps in design/map-pool-practice/PROMPTS.md.
+1. What is different between the current page and the new view 6.
+2. Which files you will change.
+3. What you will not touch. The search, the saved pools, the file reading and the views 1 to 5 must keep working exactly as they do now.
+4. How you will draw the curved route so it follows the layout when the size changes.
 ```
 
-## Step 1: Upload view
+## Step 2: The new layout
 
 ```
-Build view 1 from design/map-pool-practice/SPEC.md: the Upload view, including reading .osu and .osz files.
-Match screenshots/01-upload.png and 01b-upload-no-saved-pools.png. Exact sizes and colours are in views/01-upload.html.
-The Map Pools list can be empty for now. After a successful upload, show the maps as a simple list. The real table comes in the next step.
-Add tests for reading files: one .osu, one .osz with several difficulties, a broken file, a wrong file type, a duplicate, and finding the background image (also when there is none).
-Only do this step.
+Change "Suggestions found" to the new layout in design/map-pool-practice/SPEC.md, without the pink route for now.
+
+- Move Learning Fundamentals and Similar Maps out of the right column, below the two columns.
+- Learning Fundamentals is 100 % wide, with Step 1 and Step 2 side by side.
+- Similar Maps is 70 % wide and centered.
+- "Missing a map?" and Save Map Pool stay on the left, directly below "Maps in this pool".
+- Use the column widths and the gaps from the spec, and build the part "Narrow windows".
+
+Match screenshots/06-suggestions-found-1920-wide.png (ignore the pink lines) and 06-suggestions-found-1440-wide.png. Exact sizes are in views/06-suggestions-found.html.
+Keep using the existing table component and the real search results. Don't change the search. Only do this step.
 ```
 
-## Step 2: Configure the pool
+## Step 3: The pink route
 
 ```
-Build the left column of view 3 and view 4 from design/map-pool-practice/SPEC.md: the table, the difficulty dropdown, the slot dropdown, the numbers with mods, "Missing a map?", Remove all, the Back button, and the automatic sorting when every map has a slot.
-Match screenshots 03-configure-pool, 03b, 03c, 03f and 04-pool-ready.
-Use the app's real star rating calculator for SR.
-Add tests for the mod numbers (AR 9 with DT must give 10.3), swapping two slots, the extra free slot, and the sorting.
-Leave out Save Map Pool and the right column. Only do this step.
+Add the pink route from "The pink route" in design/map-pool-practice/SPEC.md.
+Match 06-suggestions-found-1920-wide.png, 06b-route-split.png and 06c-route-join.png.
+
+The lines must be smooth curves without corners. views/06-suggestions-found.html has a working example of the curves. Use it to understand the shape, then build it the way that fits this project.
+
+Check that the lines still end in the right places when I resize the window, open and close the left menu, add a map, remove a map, and drop another map into the box.
+They must not block clicks or dragging. Only do this step.
 ```
 
-## Step 3: Save, open and remove pools
+## Step 4: Final check
 
 ```
-Build saving from design/map-pool-practice/SPEC.md: the Save Map Pool button with the sliding name field (screenshot 03d), the Map Pools list on the Upload view, opening a saved pool, and the remove pop-up (screenshot 02).
-Store pools the same way this app stores its other data, so they survive a restart.
-Add tests for: save, rename, open, remove, and saving an opened pool again without making a copy.
-Only do this step.
+Compare "Suggestions found" with every screenshot that starts with 06 and every rule in "View 6" of design/map-pool-practice/SPEC.md. Check window widths 1440, 1920 and 2560.
+
+Also check:
+- The map image shows in the Map to Train box, and the music note shows for a map without an image (05b-map-without-image.png).
+- Long map names and long "Why this map" texts don't break the tables.
+- A pool with 5 maps and a pool with 25 maps: the route still looks right.
+- A table without results.
+- Light theme: the pink lines are easy to see.
+- Views 1 to 5 look and work the same as before, and all existing tests still pass.
+
+Make a list of everything that is different, broken or missing. Don't fix anything yet, show me the list first.
 ```
 
-## Step 4: Map to Train and loading
-
-```
-Build the right column of view 3 and view 5 from design/map-pool-practice/SPEC.md: the Map to Train box, dragging a table row into it, clicking the six dots instead of dragging, and the loading state.
-Show the map's background image in the box, or the placeholder when there is none.
-Match screenshots 03-configure-pool, 03e-dragging-a-map, 05-finding-suggestions and 05b-map-without-image.
-Put the search behind one function that returns the three lists. For now it waits 2 seconds and returns clearly marked test data.
-Dropping another map must cancel the old search. Only do this step.
-```
-
-## Step 5: Suggestions found
-
-```
-Build view 6 from design/map-pool-practice/SPEC.md: the three boxes Map to Train, Learning Fundamentals and Similar Maps.
-Reuse the existing Comfort table component for all three tables, with the same columns, arrows and Other maps button.
-Match screenshots 06-suggestions-found-2560-wide and 06-suggestions-found-1920-wide, and check both window sizes.
-Keep using the test data from step 4. Only do this step.
-```
-
-## Step 6: The real search
-
-```
-Replace the test data with a real search, following "What the search must find" in design/map-pool-practice/SPEC.md.
-First explain how you will measure similar patterns with what this app already has (Skill demand, F(m), the Comfort map list) and wait for my OK before you write code.
-Then build it, remove all test data, and add tests that check the rules in the table for each of the three lists.
-Run it on one NM map with a low AR and one DT map, and show me the results.
-```
-
-## Step 7: Final check
-
-```
-Compare the finished page with every screenshot in design/map-pool-practice/screenshots/ and every rule in SPEC.md.
-Make a list of everything that is different or missing. Don't fix anything yet, show me the list first.
-Also check: light theme, keyboard only, a pool with 25 maps, very long map names, and an .osz with 10 or more difficulties.
-```
+After you have read the list, tell it what to fix, for example: "Fix numbers 1, 2 and 4."

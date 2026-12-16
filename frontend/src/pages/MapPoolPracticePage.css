@@ -124,18 +124,48 @@
   max-width: 760px;
 }
 
+/* view 6: what the search found, below the two columns and as wide as both. With room for Step 1 and Step 2 side by
+ * side (each table at least 600px: measured on the space the page really has, so a closed menu counts), Learning
+ * Fundamentals is the whole width, Similar Maps 70% and centred, with room for the route above each; else Step 2
+ * goes under Step 1, Similar Maps is the whole width and the gaps are the page's own. */
+.pool-suggestions {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.pool-suggestions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+@container (min-width: 1280px) {
+  .pool-suggestions__list {
+    gap: var(--pool-route-bottom);
+    padding-top: calc(var(--pool-route-top) - var(--gap));
+  }
+
+  .pool-suggestions__list > .pool-train__similar {
+    align-self: center;
+    width: 70%;
+  }
+}
+
 /* the Map to Train box stays in sight while the table scrolls (before there are results under it) */
 .pool-columns:not(.pool-columns--results) > .pool-train {
   position: sticky;
   top: var(--s-6);
 }
 
+/* view 6: the pool's column 880px wide, narrower (it takes the most of what is left) when the window is, so Map to
+ * Train stays beside it (a 1440px window); they stack only when even that doesn't fit */
 .pool-columns--results > .pool-config {
-  flex: 0 1 880px;
+  flex: 3 1 min(560px, 100%);
+  max-width: 880px;
 }
 
 .pool-columns--results > .pool-train {
-  flex: 1 1 min(600px, 100%);
+  flex: 1 1 min(320px, 100%);
   max-width: none;
 }
 

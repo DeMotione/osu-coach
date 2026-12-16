@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { MapPoolTable } from "../components/MapPoolTable";
-import { MapPoolTrain } from "../components/MapPoolTrain";
+import { MapPoolSuggestions, MapPoolTrain } from "../components/MapPoolTrain";
 import { cx } from "../lib/cx";
 import { skippedNote } from "../lib/mapPool";
 import { poolStore, savedAs, usePoolState, type SavedPoolSummary } from "../lib/poolStore";
@@ -93,6 +93,11 @@ export default function MapPoolPracticePage() {
             onRates={poolStore.setRates}
           />
           </div>
+          {s.search?.status === "done" && (
+            <div className="pool-suggestions">
+              <MapPoolSuggestions row={rows.find((r) => r.id === s.trainId) ?? null} search={s.search} />
+            </div>
+          )}
         </>
       )}
     </Page>
