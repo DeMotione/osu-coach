@@ -38,16 +38,42 @@
   opacity: 0.22;
 }
 
-/* the flow along the learning order: a lighter pink travelling down the lines */
+/* the flow along the learning order: a lighter pink gliding down the lines, never wider than the line. Each highlight
+ * is three dashes over one another, centred on the same point (--shift), long and faint to short and bright: together
+ * they fade in and out along the line, without a sharp start or end */
 .pool-route__flow path {
+  --period: 120px;
   stroke: var(--accent-hover);
-  stroke-dasharray: 14 34;
+  stroke-width: 3px;
+  stroke-dashoffset: var(--shift);
   animation: pool-route-flow var(--dur-flow) linear infinite;
 }
 
+.pool-route__flow--wide path {
+  --shift: 0px;
+  stroke-dasharray: 48 72;
+  opacity: 0.22;
+}
+
+.pool-route__flow--mid path {
+  --shift: -12px;
+  stroke-dasharray: 24 96;
+  opacity: 0.3;
+}
+
+.pool-route__flow--core path {
+  --shift: -19px;
+  stroke-dasharray: 10 110;
+  opacity: 0.4;
+}
+
 @keyframes pool-route-flow {
+  from {
+    stroke-dashoffset: var(--shift);
+  }
+
   to {
-    stroke-dashoffset: -48;
+    stroke-dashoffset: calc(var(--shift) - var(--period));
   }
 }
 

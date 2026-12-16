@@ -79,7 +79,7 @@
   --dur-fast: 0.12s; /* hover and focus feedback */
   --dur: 0.2s; /* something appearing, a small move */
   --dur-slow: 0.3s; /* a bar filling, a panel sliding */
-  --dur-flow: 1.6s; /* one step of a slow, endless flow along a line (Map Pool Practice's route) */
+  --dur-flow: 2.4s; /* one step of a slow, endless flow along a line (Map Pool Practice's route) */
   --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
 
   /* ---- neutral scale, light to dark: no tint */

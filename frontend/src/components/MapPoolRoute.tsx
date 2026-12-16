@@ -156,6 +156,7 @@ export function MapPoolRoute({ viewRef }: { viewRef: RefObject<HTMLElement | nul
         <filter id={`${id}-soft`} x="-5%" y="-5%" width="110%" height="110%">
           <feGaussianBlur stdDeviation="1.6" />
         </filter>
+
       </defs>
       {/* outside the focus band: faint and soft, part of the background */}
       <g className="pool-route__far" filter={`url(#${id}-soft)`}>
@@ -165,7 +166,11 @@ export function MapPoolRoute({ viewRef }: { viewRef: RefObject<HTMLElement | nul
       {/* in the focus band: sharp, in the full pink, with a slow flow along the learning order */}
       <g className="pool-route__near" mask={`url(#${id}-near)`}>
         {lines("pool-route__lines")}
-        {lines("pool-route__flow")}
+        {/* the flow: three highlights of the line's own width, long and faint to short and bright, laid one over
+            another, so each fades in and out along the line instead of starting and ending sharp */}
+        {lines("pool-route__flow pool-route__flow--wide")}
+        {lines("pool-route__flow pool-route__flow--mid")}
+        {lines("pool-route__flow pool-route__flow--core")}
         {arrows}
       </g>
     </svg>
