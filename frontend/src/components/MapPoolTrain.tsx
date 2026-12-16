@@ -65,7 +65,7 @@ export function MapPoolTrain({ row, search, dragging, onTrain, onClear, rates, o
           }}
         >
           {row && !dragging ? (
-            <ChosenMap row={row} onClear={onClear} rates={rates} onRates={onRates} />
+            <ChosenMap row={row} onClear={onClear} rates={rates} onRates={onRates} wide={!!found} />
           ) : (
             <div className="pool-train__empty">
               <IconDropTarget width={36} height={36} />
@@ -200,44 +200,70 @@ function SpeedRange({ rates, onApply }: { rates: [number, number]; onApply: (rat
 }
 
 /** The map in the box: its slot, name, difficulty, image and numbers with the slot's mod, and an X that empties it. */
-function ChosenMap({ row, onClear, rates, onRates }: {
+function ChosenMap({ row, onClear, rates, onRates, wide }: {
   row: PoolRow;
   onClear: () => void;
   rates: [number, number];
   onRates: (rates: [number, number]) => void;
+  /** results are shown (view 6): one row, the image right before the numbers; else (view 5) the numbers below */
+  wide: boolean;
 }) {
   const d = row.map.difficulties[row.diff];
   const n = numbersWith(row.slot, d);
   const image = imageUrl(d);
   const [broken, setBroken] = useState<string | null>(null);
-  return (
+  const info = (
+    <div className="pool-train__info">
+      <span className={cx("pool-train__slot", row.slot && `slot--${slotParts(row.slot).mod.toLowerCase()}`)}>
+        {row.slot ? slotName(row.slot) : "No slot yet"}
+      </span>
+      <div className="pool-train__name">{mapName(row.map)}</div>
+      <div className="pool-train__diff">{d.name}</div>
+    </div>
+  );
+  const art =
+    image && broken !== image ? (
+      <img className="pool-train__image" src={image} alt="" onError={() => setBroken(image)} />
+    ) : (
+      <div className="pool-train__image pool-train__image--none" aria-hidden="true">
+        <IconMusic width={28} height={28} />
+      </div>
+    );
+  const numbers = (
+    <dl className="pool-train__numbers">
+      <div><dt>SR</dt><dd>{n.stars === null ? "—" : `${n.stars.toFixed(2)} ★`}</dd></div>
+      <div><dt>BPM</dt><dd>{Math.round(n.bpm)}</dd></div>
+      <div><dt>AR</dt><dd>{n.ar.toFixed(1)}</dd></div>
+      <div><dt>Length</dt><dd>{mmss(n.length)}</dd></div>
+    </dl>
+  );
+  const clear = (
+    <Button variant="ghost" icon aria-label="Take this map out of the box" onClick={onClear}>
+      <IconX />
+    </Button>
+  );
+  const speed = row.slot && slotParts(row.slot).mod === "DT" ? <SpeedRange rates={rates} onApply={onRates} /> : null;
+  return wide ? (
     <div className="pool-train__map">
       <div className="pool-train__top">
-        <div className="pool-train__info">
-          <span className={cx("pool-train__slot", row.slot && `slot--${slotParts(row.slot).mod.toLowerCase()}`)}>
-            {row.slot ? slotName(row.slot) : "No slot yet"}
-          </span>
-          <div className="pool-train__name">{mapName(row.map)}</div>
-          <div className="pool-train__diff">{d.name}</div>
+        <div className="pool-train__row">
+          {info}
+          {art}
+          {numbers}
         </div>
-        {row.slot && slotParts(row.slot).mod === "DT" && <SpeedRange rates={rates} onApply={onRates} />}
-        {image && broken !== image ? (
-          <img className="pool-train__image" src={image} alt="" onError={() => setBroken(image)} />
-        ) : (
-          <div className="pool-train__image pool-train__image--none" aria-hidden="true">
-            <IconMusic width={28} height={28} />
-          </div>
-        )}
-        <Button variant="ghost" icon aria-label="Take this map out of the box" onClick={onClear}>
-          <IconX />
-        </Button>
+        {clear}
       </div>
-      <dl className="pool-train__numbers">
-        <div><dt>SR</dt><dd>{n.stars === null ? "—" : `${n.stars.toFixed(2)} ★`}</dd></div>
-        <div><dt>BPM</dt><dd>{Math.round(n.bpm)}</dd></div>
-        <div><dt>AR</dt><dd>{n.ar.toFixed(1)}</dd></div>
-        <div><dt>Length</dt><dd>{mmss(n.length)}</dd></div>
-      </dl>
+      {speed}
+    </div>
+  ) : (
+    <div className="pool-train__map">
+      <div className="pool-train__top">
+        {info}
+        {art}
+        {clear}
+      </div>
+      {numbers}
+      {speed}
     </div>
   );
 }

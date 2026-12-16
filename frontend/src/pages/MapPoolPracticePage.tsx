@@ -142,6 +142,8 @@ function RemovePoolDialog({ pool, onCancel, onRemove }: { pool: SavedPoolSummary
     <Dialog
       title="Remove this map pool?"
       className="pool-remove"
+      closeButton={false}
+      keepFocus
       onClose={onCancel}
       foot={
         <>

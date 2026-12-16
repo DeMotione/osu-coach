@@ -171,7 +171,7 @@
 }
 
 .pool-train__fundamentals .card__title {
-  font-size: var(--t-xl);
+  font-size: var(--t-heading);
 }
 
 /* Learning Fundamentals: Step 1 and Step 2 side by side when each can be at least 600px wide (a 2560px window), else
@@ -193,15 +193,33 @@
   justify-content: flex-end;
 }
 
-/* a DT slot's speeds, in the middle of the chosen map's row */
+/* view 6: the chosen map on one row, its image right before its numbers; on a narrow box the numbers wrap under it,
+ * and the X stays in the corner */
+.pool-train__row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+  min-width: 0;
+}
+
+.pool-train__row .pool-train__info {
+  flex: 1 1 160px;
+}
+
+.pool-train__row .pool-train__numbers {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--s-5);
+}
+
+/* a DT slot's speeds, under the chosen map's numbers */
 .pool-train__speed {
   display: flex;
-  flex: 1 1 260px;
   align-items: flex-end;
   gap: var(--s-3);
-  min-width: 200px;
-  max-width: 380px;
-  align-self: center;
+  max-width: 440px;
 }
 
 .pool-train__speed .range-slider {
@@ -211,16 +229,4 @@
 
 .pool-train__apply {
   flex: none;
-}
-
-@media (max-width: 600px) {
-  .pool-train__top {
-    flex-wrap: wrap;
-  }
-
-  .pool-train__speed {
-    order: 4;
-    flex-basis: 100%;
-    max-width: none;
-  }
 }
