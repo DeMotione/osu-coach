@@ -202,6 +202,9 @@ export const uploadFiles = (files: File[]) => postFiles<Schemas["UploadedFile"][
 
 /** Map Pool Practice: the maps of a pool's .osu / .osz files, read (and their stars calculated), not stored. */
 export const readPoolFiles = (files: File[]) => postFiles<Schemas["PoolFiles"]>("/api/map-pool/files", files);
+/** The pool open on Map Pool Practice, kept in the data folder across reloads and restarts. */
+export const loadPoolDraft = () => unwrap(api.GET("/api/map-pool/draft"));
+export const savePoolDraft = (draft: Schemas["PoolDraft"]) => unwrap(api.PUT("/api/map-pool/draft", { body: draft }));
 
 // ------------------------------------------------------------------ analysis pages
 const page = <T>(name: string, fn: () => Promise<T>) =>

@@ -2748,6 +2748,67 @@
           }
         }
       }
+    },
+    "/api/map-pool/draft": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "The pool open on the Map Pool Practice page",
+        "description": "Kept across reloads and restarts; no rows: the page shows the upload view.",
+        "operationId": "draft_api_map_pool_draft_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraft"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Keep the pool open on the Map Pool Practice page",
+        "operationId": "save_draft_api_map_pool_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoolDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8752,6 +8813,64 @@
           "stars"
         ],
         "title": "PoolDifficulty"
+      },
+      "PoolDraft": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "description": "The id the next map added gets.",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "title": "PoolDraft",
+        "description": "The pool open on the Map Pool Practice page (``map_pool_draft.json`` in the data folder): the page opens it\nagain after a reload or a restart. No rows: the upload view."
+      },
+      "PoolDraftRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "map": {
+            "$ref": "#/components/schemas/PoolMap"
+          },
+          "diff": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Diff",
+            "description": "Index of the picked difficulty in ``map.difficulties``.",
+            "default": 0
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot",
+            "description": "The picked slot (\"NM 1\", \"TB 1\"), or none yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "map"
+        ],
+        "title": "PoolDraftRow"
       },
       "PoolFiles": {
         "properties": {

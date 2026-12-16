@@ -878,6 +878,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-pool/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The pool open on the Map Pool Practice page
+         * @description Kept across reloads and restarts; no rows: the page shows the upload view.
+         */
+        get: operations["draft_api_map_pool_draft_get"];
+        /** Keep the pool open on the Map Pool Practice page */
+        put: operations["save_draft_api_map_pool_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3115,6 +3136,38 @@ export interface components {
              */
             length: number;
             stars: components["schemas"]["PoolStars"];
+        };
+        /**
+         * PoolDraft
+         * @description The pool open on the Map Pool Practice page (``map_pool_draft.json`` in the data folder): the page opens it
+         *     again after a reload or a restart. No rows: the upload view.
+         */
+        PoolDraft: {
+            /** Rows */
+            rows?: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @description The id the next map added gets.
+             * @default 1
+             */
+            next_id: number;
+        };
+        /** PoolDraftRow */
+        PoolDraftRow: {
+            /** Id */
+            id: number;
+            map: components["schemas"]["PoolMap"];
+            /**
+             * Diff
+             * @description Index of the picked difficulty in ``map.difficulties``.
+             * @default 0
+             */
+            diff: number;
+            /**
+             * Slot
+             * @description The picked slot ("NM 1", "TB 1"), or none yet.
+             */
+            slot?: string | null;
         };
         /** PoolFiles */
         PoolFiles: {
@@ -6141,6 +6194,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolFiles"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    draft_api_map_pool_draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolDraft"];
+                };
+            };
+        };
+    };
+    save_draft_api_map_pool_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoolDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolDraft"];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */

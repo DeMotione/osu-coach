@@ -19,7 +19,7 @@ interface SavedPool {
  */
 export default function MapPoolPracticePage() {
   // kept while the app is open: another page and back opens the same view (lib/poolStore.ts)
-  const { rows, skipped, reading, error } = usePoolState();
+  const { loaded, rows, skipped, reading, error } = usePoolState();
   const { setRows, empty } = poolStore;
   const pools: SavedPool[] = [];
   const drop = { accept: ACCEPT, onFiles: poolStore.read, onSkipped: poolStore.skip, busy: reading };
@@ -33,7 +33,7 @@ export default function MapPoolPracticePage() {
 
   return (
     <Page title="Map Pool Practice" wide>
-      {rows.length === 0 ? (
+      {!loaded ? null : rows.length === 0 ? (
         <>
           <UploadView pools={pools}>
             <Dropzone

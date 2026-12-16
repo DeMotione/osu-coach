@@ -30,6 +30,21 @@ class PoolMap(BaseModel):
     difficulties: list[PoolDifficulty]
 
 
+class PoolDraftRow(BaseModel):
+    id: int
+    map: PoolMap
+    diff: int = Field(0, ge=0, description="Index of the picked difficulty in ``map.difficulties``.")
+    slot: str | None = Field(None, description='The picked slot ("NM 1", "TB 1"), or none yet.', max_length=16)
+
+
+class PoolDraft(BaseModel):
+    """The pool open on the Map Pool Practice page (``map_pool_draft.json`` in the data folder): the page opens it
+    again after a reload or a restart. No rows: the upload view."""
+
+    rows: list[PoolDraftRow] = Field(default_factory=list)
+    next_id: int = Field(1, ge=1, description="The id the next map added gets.")
+
+
 class PoolFiles(BaseModel):
     maps: list[PoolMap]
     skipped: list[str] = Field(description="Names of the files no map could be read from.")
