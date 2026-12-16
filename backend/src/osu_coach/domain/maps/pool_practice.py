@@ -33,11 +33,15 @@ from osu_coach.domain.maps.variants import (
     BY_CONFIGURATION,
     BY_GEOMETRY,
     PATTERN_COLUMNS,
+    RATES,
     VariantTable,
+    _approach_rate,
+    _preempt,
     _reference,
     composites,
     configuration_columns,
     in_pool,
+    rate_index,
 )
 
 AR_SAME = 0.05  # "the same AR": equal to a tenth
@@ -115,6 +119,7 @@ class Target:
     ar: float
     md5s: frozenset[str] = frozenset()  # its difficulties: never suggested as similar to itself
     patterns: Mapping[str, float] | None = None
+    rates: tuple[float, float] | None = None  # a DT slot's speeds to look at (lazer's custom DT); none: 1.5× only
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,9 +171,13 @@ def main_skill(patterns: Mapping[str, Any]) -> str | None:
     return {"jumps": "aim", "sliders": "sliders"}[first]
 
 
-def same_kind(target: Mapping[str, Any], cols: Mapping[str, Any]) -> bool:
+def same_kind(
+    target: Mapping[str, Any],
+    cols: Mapping[str, Any],
+    stream_speed: tuple[float, float] = (-STREAM_BPM_SHARE, STREAM_BPM_SHARE),
+) -> bool:
     """Whether a map is the same kind as the tournament map: it has what the tournament map is made of, and for a
-    stream map streams nearly as long and as fast."""
+    stream map streams nearly as long, at a stream speed within ``stream_speed`` (shares of its own: below, above)."""
     for family in dominant_families(target):
         if family_share(cols, family) < KEEP * family_share(target, family):
             return False
@@ -177,17 +186,22 @@ def same_kind(target: Mapping[str, Any], cols: Mapping[str, Any]) -> bool:
         if math.isfinite(own) and not (math.isfinite(run) and run >= min(RUN_SHARE * own, RUN_ENOUGH)):
             return False
         speed, own_speed = _value(cols, "stream_bpm"), _value(target, "stream_bpm")
+        low, high = stream_speed
         if math.isfinite(own_speed) and not (
-            math.isfinite(speed) and abs(speed - own_speed) <= STREAM_BPM_SHARE * own_speed
+            math.isfinite(speed) and own_speed * (1 + low) - 1e-9 <= speed <= own_speed * (1 + high) + 1e-9
         ):
             return False
     return True
 
 
-def pattern_distance(target: Mapping[str, Any], cols: Mapping[str, Any]) -> float:
+TEMPO = frozenset({"stream_bpm", "burst_bpm", "jump_velocity", "flow_velocity", "slider_velocity"})
+
+
+def pattern_distance(target: Mapping[str, Any], cols: Mapping[str, Any], tempo: bool = True) -> float:
     """How unlike the tournament map's patterns a map's are: the mean squared steps (see :data:`SHARES` and
     :data:`RATIOS`) of the statistics that matter for the tournament map, each weighted by how much of the tournament
-    map its family is. 0: the same."""
+    map its family is. 0: the same. ``tempo``: also the statistics that follow the speed (:data:`TEMPO`); without
+    them a slower map with the same patterns is the same."""
     weights = {f: 0.5 + 2 * family_share(target, f) for f in FAMILIES}
     total = weight_sum = 0.0
     for key, scale in SHARES.items():
@@ -209,7 +223,7 @@ def pattern_distance(target: Mapping[str, Any], cols: Mapping[str, Any]) -> floa
         weight_sum += w
     for key, (scale, family) in RATIOS.items():
         own, other = _value(target, key), _value(cols, key)
-        if family is not None and family_share(target, family) < PRESENT:
+        if (family is not None and family_share(target, family) < PRESENT) or (not tempo and key in TEMPO):
             continue
         if not (math.isfinite(own) and own > 0):
             continue
@@ -220,7 +234,7 @@ def pattern_distance(target: Mapping[str, Any], cols: Mapping[str, Any]) -> floa
     return total / weight_sum if weight_sum else 0.0
 
 
-def _why(target: Target, cols: Mapping[str, Any], stars: float, bpm: float, ar: float) -> str:
+def _why(target: Target, cols: Mapping[str, Any], stars: float, bpm: float, ar: float, adjusted: bool = False) -> str:
     """One short, true reason: the kind of map it is like the tournament map's, the same AR, how BPM and stars compare."""
     parts = []
     families = dominant_families(target.patterns) if target.patterns else []
@@ -238,7 +252,13 @@ def _why(target: Target, cols: Mapping[str, Any], stars: float, bpm: float, ar: 
             parts.append(f"jumps like it (~{dist:.1f} circle widths)" if math.isfinite(dist) else "jumps like it")
         else:
             parts.append(f"slider-heavy like it ({family_share(cols, 'sliders'):.0%} sliders)")
-    parts.append(f"same AR {ar:.1f}")
+    d_ar = round(ar - target.ar, 1)
+    if adjusted:
+        parts.append(f"AR {target.ar:.1f} with Difficulty Adjust (its own {ar:.1f})")
+    else:
+        parts.append(
+            f"same AR {ar:.1f}" if d_ar == 0 else f"AR {ar:.1f} ({abs(d_ar):.1f} {'lower' if d_ar < 0 else 'higher'})"
+        )
     d_bpm = round(bpm - target.bpm)
     parts.append("same BPM" if d_bpm == 0 else f"{abs(d_bpm)} BPM {'faster' if d_bpm > 0 else 'slower'}")
     d_stars = stars - target.stars
@@ -246,6 +266,126 @@ def _why(target: Target, cols: Mapping[str, Any], stars: float, bpm: float, ar: 
         "same stars" if abs(d_stars) < 0.05 else f"{abs(d_stars):.2f}★ {'harder' if d_stars > 0 else 'easier'}"
     )
     return ", ".join(parts)
+
+
+@dataclass(frozen=True, slots=True)
+class Window:
+    """Which pool maps a list takes, around the tournament map's numbers, and how it ranks them. The ranges are
+    (below, above) its own: ``ar`` and ``stars`` as differences, ``bpm`` as BPM, ``stream_speed`` as shares of its
+    stream speed. A map is ranked by its pattern distance (with ``tempo``: also the statistics that follow the speed),
+    then by how far its stars and BPM are from ``star_aim`` / ``bpm_aim`` (differences, in steps of ``star_step`` /
+    ``bpm_step``) and its AR from the tournament map's (``ar_step``; none: not counted), and its fit to the player."""
+
+    ar: tuple[float, float]
+    bpm: tuple[float, float]
+    stars: tuple[float, float]
+    stream_speed: tuple[float, float]
+    tempo: bool
+    star_aim: float
+    star_step: float
+    bpm_aim: float
+    bpm_step: float
+    ar_step: float | None = None
+    # any AR: the map is played with lazer's Difficulty Adjust set to the tournament map's AR (when no map at that AR
+    # has these patterns: low ARs are rare at high star ratings)
+    adjust_ar: bool = False
+
+
+def similar_window(target: Target) -> Window:
+    """Similar Maps: the same AR, a similar BPM and star rating, the same patterns."""
+    w = bpm_window(target.bpm)
+    return Window(
+        ar=(-AR_SAME, AR_SAME),
+        bpm=(-w, w),
+        stars=(-STAR_WINDOW, STAR_WINDOW),
+        stream_speed=(-STREAM_BPM_SHARE, STREAM_BPM_SHARE),
+        tempo=True,
+        star_aim=0.0,
+        star_step=STAR_SCALE,
+        bpm_aim=0.0,
+        bpm_step=w,
+    )
+
+
+# Learning Fundamentals: the same patterns, easier. A step trains other fundamentals: Step 1 reading, aim and
+# precision (a lower star rating at about the same AR and BPM), Step 2 tapping, stamina and consistency (the same AR,
+# slower). Either may drop the AR a little: AR_DROP.
+AR_DROP = 0.2
+STEP1_STARS = (-2.0, -0.4)  # clearly lower stars, down to two stars lower ...
+STEP1_BPM = 20.0  # ... at a BPM at most this much slower (or a little faster)
+STEP2_BPM = (-40.0, -10.0)  # clearly slower ...
+STEP2_STARS = (-2.0, -0.2)  # ... and so lower stars
+
+
+def step1_window(target: Target) -> Window:
+    """Step 1: easier patterns, same approach rate: lower stars, about the same AR and BPM."""
+    return Window(
+        ar=(-AR_DROP, AR_SAME),
+        bpm=(-STEP1_BPM, bpm_window(target.bpm)),
+        stars=STEP1_STARS,
+        stream_speed=(-0.12, STREAM_BPM_SHARE),
+        tempo=False,
+        star_aim=-0.8,
+        star_step=0.5,
+        bpm_aim=0.0,
+        bpm_step=STEP1_BPM,
+        ar_step=0.1,
+    )
+
+
+def step2_window(target: Target) -> Window:
+    """Step 2: easier patterns, lower BPM: the same patterns and AR, slower."""
+    return Window(
+        ar=(-AR_DROP, AR_SAME),
+        bpm=STEP2_BPM,
+        stars=STEP2_STARS,
+        stream_speed=(-0.25, -0.03),
+        tempo=False,
+        star_aim=-0.8,
+        star_step=0.6,
+        bpm_aim=-20.0,
+        bpm_step=15.0,
+        ar_step=0.1,
+    )
+
+
+ADJUST = "Difficulty Adjust"  # lazer's mod: no icon, so its name in the Mods column
+
+
+def adjusted_mods(mods: str) -> str:
+    """The Mods column of a map played with Difficulty Adjust: "Difficulty Adjust", or "HR + Difficulty Adjust"."""
+    return ADJUST if mods == "NM" else f"{mods} + {ADJUST}"
+
+
+RATE_AIM = 1.5  # DT's own speed: among a map's speeds, the ones near it are preferred ...
+RATE_STEP = 0.25  # ... by this much (half a step against it at 1.25× or 1.75×)
+RATE_SLACK = 0.15  # AR a speed's quick estimate may miss the table's value by: the table's decides
+FALLBACK_SPEEDS = 2  # a map that doesn't fit at 1.5× is read in full at its best this many other speeds
+
+
+def _rates(target: Target, rate: float) -> list[float]:
+    """The speeds the search looks at: the slot's own, or for a DT slot with ``target.rates`` every speed the variant
+    table has in that range."""
+    if target.rates is None or rate == 1.0:
+        return [rate]
+    low, high = target.rates
+    return [r / 100 for r in RATES if r != 100 and low * 100 - 1e-6 <= r <= high * 100 + 1e-6]
+
+
+def _fits(win: Window, target: Target, stars, bpm, ar, slack: float) -> np.ndarray:
+    """Which configurations' stars, BPM and AR are in the window (AR with ``slack`` when it is only estimated)."""
+    eps = 1e-9
+    with np.errstate(invalid="ignore"):
+        return (
+            np.isfinite(stars)
+            & (stars > 0)
+            & ((ar >= target.ar + win.ar[0] - slack - eps) | win.adjust_ar)
+            & ((ar <= target.ar + win.ar[1] + slack + eps) | win.adjust_ar)
+            & (bpm >= target.bpm + win.bpm[0] - eps)
+            & (bpm <= target.bpm + win.bpm[1] + eps)
+            & (stars >= target.stars + win.stars[0] - eps)
+            & (stars <= target.stars + win.stars[1] + eps)
+        )
 
 
 def similar_maps(
@@ -256,30 +396,86 @@ def similar_maps(
     theta: float,
     abilities: Mapping[str, float],
     limit: int = 100,
+    window: Window | None = None,
 ) -> list[SimilarMap]:
-    """The pool maps most like ``target``, best first. ``records``: the pool's rows; ``curves``: its reference curves
-    (``variants.reference_curves``, NM) for the skills; ``theta``: the player's comfort level; ``abilities``: their
-    measured ratings (0–100) by skill, from their rating engine (none: ranked without them)."""
-    hr, hd, rate = MOD_CONFIGURATIONS[target.mod]
+    """The pool maps most like ``target`` in ``window`` (default: Similar Maps'), best first: each map once, at its
+    best speed (``target.rates``: a DT slot's speeds to look at). ``records``: the pool's rows; ``curves``: its
+    reference curves (``variants.reference_curves``, NM) for the skills; ``theta``: the player's comfort level;
+    ``abilities``: their measured ratings (0–100) by skill, from their rating engine (none: ranked without them)."""
+    win = window or similar_window(target)
+    hr, hd, own_rate = MOD_CONFIGURATIONS[target.mod]
     maps, record_of = in_pool(table, records)
     if not len(maps):
         return []
+    rates = _rates(target, own_rate)
     columns = (*PATTERN_COLUMNS, *BY_CONFIGURATION, *BY_GEOMETRY)
-    cols = configuration_columns(table, maps, hr, hd, rate, columns)
-    stars, bpm, ar = cols["stars"], cols["bpm"], cols["ar"]
-    with np.errstate(invalid="ignore"):
-        keep = (
-            np.isfinite(stars)
-            & (stars > 0)
-            & (np.abs(ar - target.ar) <= AR_SAME + 1e-9)
-            & (np.abs(bpm - target.bpm) <= bpm_window(target.bpm))
-            & (np.abs(stars - target.stars) <= STAR_WINDOW)
+    if len(rates) == 1:
+        cols = configuration_columns(table, maps, hr, hd, rates[0], columns)
+        picked = np.flatnonzero(_fits(win, target, cols["stars"], cols["bpm"], cols["ar"], 0.0))
+        if not len(picked):
+            return []
+        sub = {k: v[picked] for k, v in cols.items()}
+        found = _ranked(
+            table, records, record_of, maps[picked], sub, curves, target, theta, abilities, win, hr, hd, rates[0], False
         )
-    picked = np.flatnonzero(keep)
-    if not len(picked):
-        return []
-    sub = {k: v[picked] for k, v in cols.items()}
-    n = len(picked)
+        return sorted(found, key=lambda m: -m.score)[:limit]
+    # DT's own speed first: a map that fits at 1.5× is listed at it (when the range has it), and only the others are
+    # looked for at other speeds. Every speed of every map is looked at quickly (stars from the table, BPM and AR from
+    # the map's own); a map is read in full at its best few (FALLBACK_SPEEDS), in case the best fails the patterns or
+    # the table's exact AR, and keeps its best (as a playlist keeps a map's best configuration).
+    best: dict[str, SimilarMap] = {}
+
+    def rank(picked: np.ndarray, rate: float) -> None:
+        sub = configuration_columns(table, maps[picked], hr, hd, rate, columns)
+        for m in _ranked(
+            table, records, record_of, maps[picked], sub, curves, target, theta, abilities, win, hr, hd, rate, True
+        ):
+            md5 = str(m.row.get("md5"))
+            if md5 not in best or m.score > best[md5].score:
+                best[md5] = m
+
+    own = next((r for r in rates if abs(r - RATE_AIM) < 1e-9), None)
+    if own is not None:
+        cols = configuration_columns(table, maps, hr, hd, own, ("stars", "bpm", "ar"))
+        picked = np.flatnonzero(_fits(win, target, cols["stars"], cols["bpm"], cols["ar"], 0.0))
+        if len(picked):
+            rank(picked, own)
+    done = np.zeros(len(maps), dtype=bool)
+    if best:
+        index = {md5: i for i, md5 in enumerate(str(records[int(record_of[t])].get("md5")) for t in maps)}
+        done[[index[md5] for md5 in best if md5 in index]] = True
+    others = [r for r in rates if own is None or abs(r - own) >= 1e-9]
+    if not others:
+        return sorted(best.values(), key=lambda m: -m.score)[:limit]
+    base = configuration_columns(table, maps, hr, hd, 1.0, ("bpm", "ar"))
+    costs = np.full((len(maps), len(others)), np.inf, dtype=np.float32)
+    for k, rate in enumerate(others):
+        stars = table.value("stars", maps, int(hr), int(hd), rate_index(rate))
+        bpm = base["bpm"] * rate
+        ar = _approach_rate(_preempt(base["ar"]) / rate)
+        fits = _fits(win, target, stars, bpm, ar, RATE_SLACK) & ~done
+        with np.errstate(invalid="ignore"):
+            cost = (((stars - target.stars) - win.star_aim) / win.star_step) ** 2
+            cost += (((bpm - target.bpm) - win.bpm_aim) / win.bpm_step) ** 2
+            if win.ar_step and not win.adjust_ar:
+                cost += ((ar - target.ar) / win.ar_step) ** 2
+            cost += 0.5 * ((rate - RATE_AIM) / RATE_STEP) ** 2
+        costs[fits, k] = cost[fits]
+    order = np.argsort(costs, axis=1)[:, :FALLBACK_SPEEDS]
+    for column in range(order.shape[1]):
+        k_of = order[:, column]
+        usable = np.isfinite(costs[np.arange(len(maps)), k_of])
+        for k in np.unique(k_of[usable]):
+            rank(np.flatnonzero(usable & (k_of == k)), others[k])
+    # the maps at DT's own speed first, as without the range; the other speeds add to them
+    out = sorted(best.values(), key=lambda m: (abs(m.rate - RATE_AIM) >= 1e-9, -m.score))
+    return out[:limit]
+
+
+def _ranked(table, records, record_of, maps, sub, curves, target, theta, abilities, win, hr, hd, rate, any_rate):
+    """The maps ``maps`` (table indices) at one speed that fit the window, scored. ``sub``: their columns there."""
+    eps = 1e-9
+    n = len(maps)
     skills = [s for s in SKILLS if s == "speed" or s in curves]
     features = composites(sub, hd, skills, n)
     refs = {s: _reference(curves[s], sub["stars"]) for s in skills if s != "speed"}
@@ -288,13 +484,17 @@ def similar_maps(
     about = main_skill(patterns) if patterns else None
     out = []
     for i in range(n):
-        record = records[int(record_of[maps[picked[i]]])]
+        record = records[int(record_of[maps[i]])]
         if str(record.get("md5")) in target.md5s:
             continue
         values = {k: float(v[i]) for k, v in sub.items() if np.isfinite(v[i])}
-        if patterns and not same_kind(patterns, values):
+        s, b, a = _value(values, "stars"), _value(values, "bpm"), _value(values, "ar")
+        if not (math.isfinite(s) and s > 0 and math.isfinite(b) and math.isfinite(a)):
             continue
-        s, b, a = float(sub["stars"][i]), float(sub["bpm"][i]), float(sub["ar"][i])
+        if not win.adjust_ar and not (target.ar + win.ar[0] - eps <= a <= target.ar + win.ar[1] + eps):
+            continue  # the table's AR at this speed decides (the quick look only estimated it)
+        if patterns and not same_kind(patterns, values, win.stream_speed):
+            continue
         demands: dict[str, float] = {}
         for skill in skills:
             value = float(features[skill][i])
@@ -304,24 +504,28 @@ def similar_maps(
                 demands[skill] = _demand(skill, value, s, theta, ref)
         over = {k: d - abilities[k] for k, d in demands.items() if k in abilities}
         risk = sum((max(0.0, o - MARGIN) / SIGMA) ** 2 for o in over.values())
-        closeness = ((s - target.stars) / STAR_SCALE) ** 2 + ((b - target.bpm) / bpm_window(target.bpm)) ** 2
-        distance = pattern_distance(patterns, values) if patterns else None
+        closeness = (((s - target.stars) - win.star_aim) / win.star_step) ** 2
+        closeness += (((b - target.bpm) - win.bpm_aim) / win.bpm_step) ** 2
+        if win.ar_step and not win.adjust_ar:
+            closeness += ((a - target.ar) / win.ar_step) ** 2
+        if any_rate:
+            closeness += 0.5 * ((rate - RATE_AIM) / RATE_STEP) ** 2
+        distance = pattern_distance(patterns, values, win.tempo) if patterns else None
         main = about if about in demands else None
         if main is None:
             main = max(over, key=over.get) if over else (max(demands, key=demands.get) if demands else None)
-        row = {**record, **values, "stars": s, "bpm": b, "ar": a}
+        row = {**record, **values, "stars": s, "bpm": b, "ar": target.ar if win.adjust_ar else a}
         out.append(
             SimilarMap(
                 row=row,
-                mods=mods,
+                mods=adjusted_mods(mods) if win.adjust_ar else mods,
                 rate=rate,
                 url=map_url(record),
                 skill=main,
                 skill_demand=demands.get(main) if main else None,
                 pattern_distance=distance,
                 score=-(PATTERN_WEIGHT * (distance or 0.0) + closeness + risk),
-                why=_why(target, values, s, b, a),
+                why=_why(target, values, s, b, a, adjusted=win.adjust_ar),
             )
         )
-    out.sort(key=lambda m: -m.score)
-    return out[:limit]
+    return out

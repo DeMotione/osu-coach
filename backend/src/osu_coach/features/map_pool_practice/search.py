@@ -3,6 +3,7 @@ bundled pool's maps read from the variant table, ranked for the player by their 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from osu_coach.common.convert import integer, num, text
@@ -12,9 +13,13 @@ from osu_coach.domain.maps.pool_practice import (
     MOD_CONFIGURATIONS,
     SimilarMap,
     Target,
+    Window,
     dominant_families,
     main_skill,
     similar_maps,
+    similar_window,
+    step1_window,
+    step2_window,
 )
 from osu_coach.domain.maps.suggestions import SKILLS, pattern_stats
 from osu_coach.domain.maps.variants import reference_curves
@@ -25,6 +30,8 @@ from osu_coach.features.map_pool_practice import repository
 from osu_coach.features.map_pool_practice.schemas import SimilarMaps, SimilarRequest
 from osu_coach.infra.beatmaps.parser import parse_beatmap_bytes
 from osu_coach.infra.variant_table import load_table
+
+SLOWER = 15.0  # BPM slower than the map to train: Step 2's, not Step 1's
 
 if TYPE_CHECKING:
     from osu_coach.app.workspace import Workspace
@@ -58,7 +65,33 @@ def patterns_with(raw: bytes, mod: str) -> dict[str, float] | None:
     return {k: float(v) for k, v in stats.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
-def _row(m: SimilarMap) -> MapRow:
+def split_steps(
+    step1: list[SimilarMap], step2: list[SimilarMap], bpm: float
+) -> tuple[list[SimilarMap], list[SimilarMap]]:
+    """Each map in one step only. A map at DT's own speed (1.5×) in one step and at another speed in the other stays
+    where it is at 1.5× (the speeds only add maps); else one that is clearly slower (``SLOWER``) trains Step 2's
+    tapping, the others Step 1's reading."""
+    own = {str(m.row.get("md5")): m for m in step1}
+    other = {str(m.row.get("md5")): m for m in step2}
+
+    def at_own(m: SimilarMap) -> bool:
+        return abs(m.rate - 1.5) < 1e-9
+
+    def in_step2(md5: str) -> bool:
+        first, second = own[md5], other[md5]
+        if at_own(first) != at_own(second):
+            return at_own(second)
+        return float(second.row["bpm"]) <= bpm - SLOWER
+
+    both = own.keys() & other.keys()
+    to_step2 = {md5 for md5 in both if in_step2(md5)}
+    return (
+        [m for m in step1 if str(m.row.get("md5")) not in to_step2],
+        [m for m in step2 if str(m.row.get("md5")) not in both or str(m.row.get("md5")) in to_step2],
+    )
+
+
+def _row(m: SimilarMap, goal: str = "Similar Maps") -> MapRow:
     r = m.row
     md5 = str(r.get("md5"))
     return MapRow(
@@ -79,7 +112,7 @@ def _row(m: SimilarMap) -> MapRow:
         length_s=num(r.get("drain_length")),
         why=m.why,
         url=m.url,
-        goal="Similar Maps",
+        goal=goal,
         skill_demand=num(m.skill_demand),
         formula_score=num(m.score),
     )
@@ -104,13 +137,36 @@ def similar(ws: Workspace, req: SimilarRequest) -> SimilarMaps:
     theta = _comfort(p)
     raw = repository.load_osu(ws.cache_dir, req.md5) if req.md5 else None
     patterns = patterns_with(raw, req.mod) if raw else None
-    target = Target(req.mod, req.stars, req.bpm, req.ar, frozenset(req.md5s), patterns)
-    found = similar_maps(table, records, ws.memo("pool-reference-curves", curves), target, theta, _abilities(p, theta))
+    lazer = ws.preferred_client() == "lazer"
+    rates = req.rates if req.mod == "DT" and lazer else None  # custom DT speeds: lazer only
+    target = Target(req.mod, req.stars, req.bpm, req.ar, frozenset(req.md5s), patterns, rates)
+    found_curves = ws.memo("pool-reference-curves", curves)
+    abilities = _abilities(p, theta)
+
+    adjusted: list[str] = []
+
+    def find(name: str, window: Window) -> list[SimilarMap]:
+        """The list's maps; none at the map's AR and the player plays lazer: maps of any AR with these patterns,
+        played with Difficulty Adjust set to the map's AR."""
+        found = similar_maps(table, records, found_curves, target, theta, abilities, window=window)
+        if not found and lazer:
+            found = similar_maps(
+                table, records, found_curves, target, theta, abilities, window=replace(window, adjust_ar=True)
+            )
+            if found:
+                adjusted.append(name)
+        return found
+
+    found = find("similar", similar_window(target))
+    step1, step2 = split_steps(find("step1", step1_window(target)), find("step2", step2_window(target)), target.bpm)
     return SimilarMaps(
         maps=[_row(m) for m in found],
+        step1=[_row(m, "Step 1") for m in step1],
+        step2=[_row(m, "Step 2") for m in step2],
         comfort=theta,
         has_profile=p is not None,
         patterns=patterns is not None,
         kind=dominant_families(patterns) if patterns else [],
         skill=main_skill(patterns) if patterns else None,
+        adjusted=adjusted,
     )

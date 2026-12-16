@@ -89,6 +89,8 @@ export default function MapPoolPracticePage() {
             dragging={dragging !== null}
             onTrain={poolStore.train}
             onClear={poolStore.clearTrain}
+            rates={s.rates}
+            onRates={poolStore.setRates}
           />
           </div>
         </>

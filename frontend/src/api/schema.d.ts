@@ -3962,11 +3962,22 @@ export interface components {
         };
         /**
          * SimilarMaps
-         * @description Maps of the bundled pool that play like the map to train, in its slot's mod, best first.
+         * @description Maps of the bundled pool that play like the map to train, in its slot's mod, best first: Similar Maps
+         *     (``maps``) and Learning Fundamentals' two steps, the same patterns made easier.
          */
         SimilarMaps: {
             /** Maps */
             maps: components["schemas"]["MapRow"][];
+            /**
+             * Step1
+             * @description Step 1: easier patterns, same approach rate (lower stars, about the same BPM).
+             */
+            step1?: components["schemas"]["MapRow"][];
+            /**
+             * Step2
+             * @description Step 2: easier patterns, lower BPM (the same patterns and AR, slower).
+             */
+            step2?: components["schemas"]["MapRow"][];
             /**
              * Comfort
              * @description The comfort level the skill demands are measured from.
@@ -3992,6 +4003,11 @@ export interface components {
              * @description The skill the map is about: the Skill demand column's.
              */
             skill?: string | null;
+            /**
+             * Adjusted
+             * @description The lists no map at the map's AR fitted: theirs are maps of any AR with its patterns, played with osu!lazer's Difficulty Adjust (mod DA) set to its AR. Only for lazer players.
+             */
+            adjusted?: ("similar" | "step1" | "step2")[];
         };
         /**
          * SimilarRequest
@@ -4029,6 +4045,14 @@ export interface components {
              * @description The difficulty picked: its patterns are measured from its kept .osu.
              */
             md5?: string | null;
+            /**
+             * Rates
+             * @description A DT slot's speeds to look at (lowest, highest; 1.10–2.00): lazer's DT with a custom speed. Each map is listed once, at its best speed. None, another slot or osu!stable: 1.5× only.
+             */
+            rates?: [
+                number,
+                number
+            ] | null;
         };
         /** SkillMeta */
         SkillMeta: {

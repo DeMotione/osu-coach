@@ -41,21 +41,36 @@ export interface PoolState {
   pools: SavedPoolSummary[];
   /** the row in the Map to Train box */
   trainId: number | null;
-  /** its search ({@link findSuggestions}), for the map as it is now (``key``: its difficulty and slot) */
+  /** a DT slot's speeds to look at (lazer's DT with a custom speed), lowest and highest */
+  rates: [number, number];
+  /** its search ({@link findSuggestions}), for the map as it is now (``key``: its difficulty, slot and speeds) */
   search: { key: string; status: "loading" | "done" | "error"; result: Suggestions | null; error: string | null } | null;
 }
 
-/** What the search finds for the map to train. The easier lists of Learning Fundamentals come later. */
+/** What the search finds for the map to train: Similar Maps and Learning Fundamentals' two steps. */
 export interface Suggestions {
   similar: Schemas["MapRow"][];
+  /** Learning Fundamentals, Step 1: easier patterns, about the same approach rate and BPM (lower stars) */
+  step1: Schemas["MapRow"][];
+  /** Step 2: the same patterns and approach rate, slower */
+  step2: Schemas["MapRow"][];
   /** the map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were) */
   patterns: boolean;
   /** what the map is made of: streams, bursts, jumps, sliders */
   kind: string[];
+  /** the lists no map at the map's AR fitted: theirs are played with lazer's Difficulty Adjust set to its AR */
+  adjusted: ("similar" | "step1" | "step2")[];
 }
 
 /** The map to train as the search asks for it: its numbers with its slot's mod. */
-export function trainRequest(row: PoolRow): Schemas["SimilarRequest"] | null {
+/** The speeds a DT slot looks at to start with: 1.20× (slower is barely DT) to 2.00× (the table's fastest). */
+export const DEFAULT_RATES: [number, number] = [1.2, 2.0];
+/** The slider's ends: the speeds the variant table has. */
+export const RATE_LIMITS: [number, number] = [1.1, 2.0];
+
+const isDt = (row: PoolRow) => !!row.slot && slotParts(row.slot).mod === "DT";
+
+export function trainRequest(row: PoolRow, rates: [number, number] = DEFAULT_RATES): Schemas["SimilarRequest"] | null {
   const d = row.map.difficulties[row.diff];
   const n = numbersWith(row.slot, d);
   if (!d || n.stars === null) return null;
@@ -66,16 +81,25 @@ export function trainRequest(row: PoolRow): Schemas["SimilarRequest"] | null {
     ar: Math.round(n.ar * 10) / 10,
     md5s: row.map.difficulties.map((x) => x.md5),
     md5: d.md5,
+    rates: isDt(row) ? rates : null,
   };
 }
-const trainKey = (row: PoolRow) => `${row.id}:${row.map.difficulties[row.diff]?.md5}:${row.slot ?? ""}`;
+const trainKey = (row: PoolRow, rates: [number, number]) =>
+  `${row.id}:${row.map.difficulties[row.diff]?.md5}:${row.slot ?? ""}${isDt(row) ? `:${rates.join("-")}` : ""}`;
 
 /** The search for the map to train: one function for every list it finds. */
-export async function findSuggestions(row: PoolRow, signal?: AbortSignal): Promise<Suggestions> {
-  const req = trainRequest(row);
+export async function findSuggestions(row: PoolRow, signal?: AbortSignal, rates?: [number, number]): Promise<Suggestions> {
+  const req = trainRequest(row, rates);
   if (!req) throw new Error("This difficulty has no star rating, so there is nothing to compare it with.");
   const found = await findSimilarMaps(req, signal);
-  return { similar: found.maps, patterns: found.patterns, kind: found.kind ?? [] };
+  return {
+    similar: found.maps,
+    step1: found.step1 ?? [],
+    step2: found.step2 ?? [],
+    patterns: found.patterns,
+    kind: found.kind ?? [],
+    adjusted: found.adjusted ?? [],
+  };
 }
 
 const EMPTY: PoolState = {
@@ -91,6 +115,7 @@ const EMPTY: PoolState = {
   pools: [],
   trainId: null,
   search: null,
+  rates: DEFAULT_RATES,
 };
 let searching: AbortController | null = null;
 
@@ -103,13 +128,13 @@ function searchFor(row: PoolRow | undefined) {
     update({ trainId: null, search: null });
     return;
   }
-  const key = trainKey(row);
+  const key = trainKey(row, state.rates);
   if (state.trainId === row.id && state.search?.key === key) return;
   searching?.abort();
   const mine = new AbortController();
   searching = mine;
   update({ trainId: row.id, search: { key, status: "loading", result: null, error: null } });
-  findSuggestions(row, mine.signal).then(
+  findSuggestions(row, mine.signal, state.rates).then(
     (result) => {
       if (searching === mine) update({ search: { key, status: "done", result, error: null } });
     },
@@ -182,6 +207,12 @@ export const poolStore = {
     update({ rows }, true);
     // the map to train changed (another difficulty or slot: other numbers) or left the pool: search again, or empty
     if (state.trainId !== null) searchFor(rows.find((r) => r.id === state.trainId));
+  },
+  /** A DT slot's speeds, applied: the map to train is searched again with them. */
+  setRates(rates: [number, number]) {
+    update({ rates });
+    const row = state.rows.find((r) => r.id === state.trainId);
+    if (row && isDt(row)) searchFor(row);
   },
   /** Puts a row in the Map to Train box and searches for it. */
   train: (id: number) => searchFor(state.rows.find((r) => r.id === id)),

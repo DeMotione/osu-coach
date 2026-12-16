@@ -4,7 +4,7 @@ with the same AR, a similar BPM and star rating."""
 import re
 
 import pytest
-from tests.conftest import RES
+from tests.conftest import RES, workspace
 
 from osu_coach.domain.maps.pool_practice import AR_SAME, STAR_WINDOW, bpm_window
 
@@ -44,6 +44,7 @@ def test_the_map_to_train_is_not_similar_to_itself_and_no_fit_gives_none(client)
 MAPS = RES / "maps"
 KYOUAKU = (MAPS / "2f7ee8e31132e725b2332f09b57e2e6a.osu").read_bytes()  # long streams at 220 BPM
 QUAVER = (MAPS / "a9cd07bfcaf628c6c5ef283be442b0a1.osu").read_bytes()  # sliders
+MYTHOLOGIA = (MAPS / "e0d805c891bf0e18ecb543435c6625f7.osu").read_bytes()  # bursts
 
 
 def _like(client, raw: bytes) -> dict:
@@ -83,3 +84,81 @@ def test_without_the_maps_file_only_its_numbers_are_compared(client):
     body = {"mod": "NM", "stars": 5.5, "bpm": 180, "ar": 9.0, "md5": "0" * 32}
     out = client.post("/api/map-pool/similar", json=body).json()
     assert out["patterns"] is False and out["kind"] == [] and out["maps"]
+
+
+def test_learning_fundamentals_steps_are_the_same_patterns_made_easier(client):
+    [m] = client.post("/api/map-pool/files", files=[("files", ("map.osu", KYOUAKU))]).json()["maps"]
+    d = m["difficulties"][0]
+    stars, bpm, ar = d["stars"]["nm"], d["bpm"], round(d["ar"], 1)
+    body = {"mod": "NM", "stars": stars, "bpm": bpm, "ar": ar, "md5s": [d["md5"]], "md5": d["md5"]}
+    out = client.post("/api/map-pool/similar", json=body).json()
+    assert out["step1"] and out["step2"]
+    for row in out["step1"]:  # Step 1: lower stars, about the same AR and BPM
+        assert stars - 1.5 - 1e-6 <= row["stars"] <= stars - 0.4 + 1e-6
+        assert ar - 0.2 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
+        assert row["bpm"] >= bpm - 20 - 1e-6
+        assert row["why"].startswith("streams like it") and row["goal"] == "Step 1"
+    for row in out["step2"]:  # Step 2: the same AR, clearly slower
+        assert bpm - 40 - 1e-6 <= row["bpm"] <= bpm - 10 + 1e-6
+        assert ar - 0.2 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
+        assert row["stars"] < stars
+        assert row["why"].startswith("streams like it") and row["goal"] == "Step 2"
+    assert not {r["md5"] for r in out["step1"]} & {r["md5"] for r in out["step2"]}  # each map in one step
+
+
+def test_a_low_ar_with_no_map_at_it_is_found_with_difficulty_adjust_for_lazer_players(client):
+    """No pool map plays like a high-star map at AR 6: for a lazer player, maps with its patterns at any AR, to play
+    with Difficulty Adjust set to AR 6; a stable player (no such mod) gets none."""
+    raw = re.sub(r"(?m)^ApproachRate:.*$", "ApproachRate:6", MYTHOLOGIA.decode("utf-8-sig")).encode()
+    [m] = client.post("/api/map-pool/files", files=[("files", ("map.osu", raw))]).json()["maps"]
+    d = m["difficulties"][0]
+    body = {"mod": "NM", "stars": d["stars"]["nm"], "bpm": d["bpm"], "ar": 6.0, "md5s": [d["md5"]], "md5": d["md5"]}
+
+    stable = client.post("/api/map-pool/similar", json=body).json()
+    assert stable["adjusted"] == [] and stable["maps"] == []
+
+    workspace(client).update_settings(client="lazer")
+    lazer = client.post("/api/map-pool/similar", json=body).json()
+    assert "similar" in lazer["adjusted"] and lazer["maps"]
+    for row in lazer["maps"]:
+        assert row["mods"] == "Difficulty Adjust" and row["ar"] == 6.0
+        assert "AR 6.0 with Difficulty Adjust (its own " in row["why"] and row["why"].startswith("bursts like it")
+
+
+def test_a_dt_slot_looks_at_lazers_custom_speeds_with_each_map_once(client):
+    """lazer's DT can be set to any speed: in the range asked for, each map once at its best speed, with the slot's
+    numbers; the speeds only add maps (every map that fits at 1.5× stays, at 1.5×, first); osu!stable's DT is always
+    1.5×."""
+    [m] = client.post("/api/map-pool/files", files=[("files", ("map.osu", KYOUAKU))]).json()["maps"]
+    d = m["difficulties"][0]
+    ar = d["ar"]
+    ms = (1200 - 150 * (ar - 5) if ar > 5 else 1800 - 120 * ar) / 1.5
+    dt_ar = round(5 + (1200 - ms) / 150 if ms < 1200 else (1800 - ms) / 120, 1)
+    body = {
+        "mod": "DT",
+        "stars": d["stars"]["dt"],
+        "bpm": d["bpm"] * 1.5,
+        "ar": dt_ar,
+        "md5s": [d["md5"]],
+        "md5": d["md5"],
+        "rates": [1.2, 2.0],
+    }
+    stable = client.post("/api/map-pool/similar", json=body).json()["maps"]
+    assert stable and {m["rate"] for m in stable} == {1.5}
+
+    workspace(client).update_settings(client="lazer")
+    lazer = client.post("/api/map-pool/similar", json=body).json()["maps"]
+    only = client.post("/api/map-pool/similar", json={**body, "rates": [1.5, 1.5]}).json()["maps"]
+    assert len(lazer) > len(only)
+    assert len({m["md5"] for m in lazer}) == len(lazer)  # each map once
+    assert len({m["rate"] for m in lazer}) > 1
+    at = {m["md5"]: m["rate"] for m in lazer}
+    assert all(at.get(m["md5"]) == 1.5 for m in only)  # the speeds only add maps ...
+    assert all(m["rate"] == 1.5 for m in lazer[: len(only)])  # ... after the 1.5× ones
+    for m in lazer:
+        assert m["mods"] == "DT" and 1.2 - 1e-6 <= m["rate"] <= 2.0 + 1e-6
+        assert abs(m["ar"] - dt_ar) <= AR_SAME + 1e-6
+        assert abs(m["bpm"] - body["bpm"]) <= bpm_window(body["bpm"]) + 1e-6
+        assert abs(m["stars"] - body["stars"]) <= STAR_WINDOW + 1e-6
+    bad = client.post("/api/map-pool/similar", json={**body, "rates": [2.0, 1.2]})
+    assert bad.status_code == 422

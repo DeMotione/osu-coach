@@ -48,7 +48,7 @@ it("sending a map to the box searches with its numbers after the slot's mod, loa
   const search = pending();
   api.findSimilarMaps.mockReturnValue(search.promise);
   poolStore.train(1);
-  expect(api.findSimilarMaps).toHaveBeenCalledWith({ mod: "DT", stars: 8, bpm: 270, ar: 10.3, md5s: ["m1"], md5: "m1" }, expect.any(AbortSignal));
+  expect(api.findSimilarMaps).toHaveBeenCalledWith({ mod: "DT", stars: 8, bpm: 270, ar: 10.3, md5s: ["m1"], md5: "m1", rates: [1.2, 2] }, expect.any(AbortSignal));
   expect(poolStore.get().trainId).toBe(1);
   expect(poolStore.get().search?.status).toBe("loading");
 
