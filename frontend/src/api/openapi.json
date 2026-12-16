@@ -2706,6 +2706,48 @@
           }
         }
       }
+    },
+    "/api/map-pool/files": {
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Read a map pool's .osu / .osz files",
+        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length and stars with every slot's mod. Nothing is stored. A file no map could be read from is named in\n``skipped``; a map already read from an earlier file is left out.",
+        "operationId": "read_files_api_map_pool_files_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_files_api_map_pool_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolFiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3574,6 +3616,24 @@
           "objects"
         ],
         "title": "ArMissRow"
+      },
+      "Body_read_files_api_map_pool_files_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": ".osu and .osz files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_read_files_api_map_pool_files_post"
       },
       "Body_upload_api_uploads_post": {
         "properties": {
@@ -8651,6 +8711,157 @@
         ],
         "title": "PlaylistStage"
       },
+      "PoolDifficulty": {
+        "properties": {
+          "md5": {
+            "type": "string",
+            "title": "Md5",
+            "description": "MD5 of the .osu file: the same difficulty is not added twice."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The difficulty's name ([Version])."
+          },
+          "bpm": {
+            "type": "number",
+            "title": "Bpm",
+            "description": "BPM of the longest part of the map, without mods."
+          },
+          "ar": {
+            "type": "number",
+            "title": "Ar",
+            "description": "Approach rate without mods (the overall difficulty on old maps without one)."
+          },
+          "length": {
+            "type": "number",
+            "title": "Length",
+            "description": "Seconds from the first object to the end of the last, without mods."
+          },
+          "stars": {
+            "$ref": "#/components/schemas/PoolStars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "md5",
+          "name",
+          "bpm",
+          "ar",
+          "length",
+          "stars"
+        ],
+        "title": "PoolDifficulty"
+      },
+      "PoolFiles": {
+        "properties": {
+          "maps": {
+            "items": {
+              "$ref": "#/components/schemas/PoolMap"
+            },
+            "type": "array",
+            "title": "Maps"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Names of the files no map could be read from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps",
+          "skipped"
+        ],
+        "title": "PoolFiles"
+      },
+      "PoolMap": {
+        "properties": {
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "difficulties": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDifficulty"
+            },
+            "type": "array",
+            "title": "Difficulties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artist",
+          "title",
+          "difficulties"
+        ],
+        "title": "PoolMap",
+        "description": "One .osu file, or one .osz with all its osu!standard difficulties, hardest first."
+      },
+      "PoolStars": {
+        "properties": {
+          "nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nm"
+          },
+          "hr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr"
+          },
+          "hd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hd"
+          },
+          "dt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nm",
+          "hr",
+          "hd",
+          "dt"
+        ],
+        "title": "PoolStars",
+        "description": "The difficulty's star rating with each slot's mod (FM and TB play as no mod); ``null``: it couldn't be\ncalculated."
+      },
       "PracticeSection": {
         "properties": {
           "start": {
@@ -11975,6 +12186,10 @@
     {
       "name": "Play Goals",
       "description": "FC a map, find PP opportunities, or improve HD/DT with local evidence."
+    },
+    {
+      "name": "Map Pool Practice",
+      "description": "A tournament map pool read from .osu / .osz files."
     },
     {
       "name": "Get maps into osu!",

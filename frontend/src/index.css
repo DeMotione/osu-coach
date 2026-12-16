@@ -38,6 +38,7 @@
 @import "./components/onboarding/DoneStep.css";
 @import "./pages/SetupTipsPage.css";
 @import "./pages/MapPoolPracticePage.css";
+@import "./components/MapPoolTable.css";
 @import "./components/AddGoalDialog.css";
 @import "./pages/TipsPage.css";
 @import "./pages/SkillsPage.css";

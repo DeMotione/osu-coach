@@ -97,6 +97,16 @@ export const IconMenu = (p: P) => (
 export const IconDownload = (p: P) => (
   <I {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></I>
 );
+export const IconChevronDown = (p: P) => (
+  <I {...p}><path d="m6 9 6 6 6-6" /></I>
+);
+/** Six dots: a row that can be dragged. */
+export const IconGrip = (p: P) => (
+  <I fill="currentColor" stroke="none" {...p}>
+    <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+  </I>
+);
 export const IconUpload = (p: P) => (
   <I {...p}><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></I>
 );

@@ -7,7 +7,19 @@ import osu_coach
 ROOT = Path(osu_coach.__file__).parent
 LAYERS = {"app", "common", "domain", "features", "infra"}
 ENTRY_POINTS = {"__init__.py", "__main__.py", "cli.py", "config.py", "main.py"}
-SLICES = {"check", "dashboard", "exports", "library", "maps", "play_goals", "progress", "settings", "system", "tips"}
+SLICES = {
+    "check",
+    "dashboard",
+    "exports",
+    "library",
+    "map_pool_practice",
+    "maps",
+    "play_goals",
+    "progress",
+    "settings",
+    "system",
+    "tips",
+}
 
 
 def _children(folder: Path) -> tuple[set[str], set[str]]:

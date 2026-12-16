@@ -856,6 +856,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-pool/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a map pool's .osu / .osz files
+         * @description Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's
+         *     BPM, AR, length and stars with every slot's mod. Nothing is stored. A file no map could be read from is named in
+         *     ``skipped``; a map already read from an earlier file is left out.
+         */
+        post: operations["read_files_api_map_pool_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1223,6 +1245,14 @@ export interface components {
             miss_rate: number | null;
             /** Objects */
             objects: number;
+        };
+        /** Body_read_files_api_map_pool_files_post */
+        Body_read_files_api_map_pool_files_post: {
+            /**
+             * Files
+             * @description .osu and .osz files
+             */
+            files: string[];
         };
         /** Body_upload_api_uploads_post */
         Body_upload_api_uploads_post: {
@@ -3056,6 +3086,72 @@ export interface components {
             excluded?: {
                 [key: string]: number;
             };
+        };
+        /** PoolDifficulty */
+        PoolDifficulty: {
+            /**
+             * Md5
+             * @description MD5 of the .osu file: the same difficulty is not added twice.
+             */
+            md5: string;
+            /**
+             * Name
+             * @description The difficulty's name ([Version]).
+             */
+            name: string;
+            /**
+             * Bpm
+             * @description BPM of the longest part of the map, without mods.
+             */
+            bpm: number;
+            /**
+             * Ar
+             * @description Approach rate without mods (the overall difficulty on old maps without one).
+             */
+            ar: number;
+            /**
+             * Length
+             * @description Seconds from the first object to the end of the last, without mods.
+             */
+            length: number;
+            stars: components["schemas"]["PoolStars"];
+        };
+        /** PoolFiles */
+        PoolFiles: {
+            /** Maps */
+            maps: components["schemas"]["PoolMap"][];
+            /**
+             * Skipped
+             * @description Names of the files no map could be read from.
+             */
+            skipped: string[];
+        };
+        /**
+         * PoolMap
+         * @description One .osu file, or one .osz with all its osu!standard difficulties, hardest first.
+         */
+        PoolMap: {
+            /** Artist */
+            artist: string;
+            /** Title */
+            title: string;
+            /** Difficulties */
+            difficulties: components["schemas"]["PoolDifficulty"][];
+        };
+        /**
+         * PoolStars
+         * @description The difficulty's star rating with each slot's mod (FM and TB play as no mod); ``null``: it couldn't be
+         *     calculated.
+         */
+        PoolStars: {
+            /** Nm */
+            nm: number | null;
+            /** Hr */
+            hr: number | null;
+            /** Hd */
+            hd: number | null;
+            /** Dt */
+            dt: number | null;
         };
         /** PracticeSection */
         PracticeSection: {
@@ -6016,6 +6112,39 @@ export interface operations {
             };
             /** @description Required local data is unavailable or incompatible; `code` identifies it. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_files_api_map_pool_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_files_api_map_pool_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolFiles"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

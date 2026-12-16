@@ -425,8 +425,36 @@
   line-height: 1.5;
 }
 
-.dropzone__action {
+.dropzone--large .dropzone__action {
   margin-top: var(--s-2);
+}
+
+/* one line under something already added: icon, text, button */
+.dropzone--strip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--s-3-5);
+  min-height: 0;
+  padding: var(--s-3-5) var(--s-4);
+  border-width: 2px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.dropzone--strip .dropzone__icon {
+  color: var(--accent);
+}
+
+.dropzone--strip .dropzone__title {
+  flex: 1 1 240px;
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.dropzone[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .dropzone input {

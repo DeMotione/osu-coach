@@ -1,0 +1,422 @@
+/* Map Pool Practice's table (MapPoolTable.tsx; map-pool-practice/SPEC.md, view 3): the app's table, with columns of
+ * fixed shares, a difficulty list and a slot picker opened over the rows. */
+
+/* each mod's colour, for a slot button, a picker row and its chips */
+.slot--nm {
+  --slot: var(--slot-nm);
+  --slot-soft: var(--slot-nm-soft);
+}
+
+.slot--hr {
+  --slot: var(--slot-hr);
+  --slot-soft: var(--slot-hr-soft);
+}
+
+.slot--hd {
+  --slot: var(--slot-hd);
+  --slot-soft: var(--slot-hd-soft);
+}
+
+.slot--dt {
+  --slot: var(--slot-dt);
+  --slot-soft: var(--slot-dt-soft);
+}
+
+.slot--fm {
+  --slot: var(--slot-fm);
+  --slot-soft: var(--slot-fm-soft);
+}
+
+.slot--tb {
+  --slot: var(--slot-tb);
+  --slot-soft: var(--slot-tb-soft);
+}
+
+/* ------------------------------------------------------------------ the table */
+.pool-table {
+  table-layout: fixed;
+}
+
+.pool-table__col-map {
+  width: 28.5%;
+}
+
+.pool-table__col-sr {
+  width: 9%;
+}
+
+.pool-table__col-bpm {
+  width: 7%;
+}
+
+.pool-table__col-ar {
+  width: 6%;
+}
+
+.pool-table__col-length {
+  width: 8%;
+}
+
+.pool-table__col-diff {
+  width: 18.5%;
+}
+
+.pool-table__col-slot {
+  width: 15%;
+}
+
+.pool-table__col-remove {
+  width: 8%;
+}
+
+.pool-table th {
+  height: 46px;
+  padding: 0 var(--s-1-5);
+}
+
+.pool-table th:first-child {
+  padding: 0 var(--s-3);
+}
+
+.pool-table td {
+  padding: var(--s-2-5) var(--s-1-5);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pool-table td.pool-table__map {
+  padding: var(--s-2-5) var(--s-3);
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pool-table__name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.pool-table__name > span:last-child {
+  min-width: 0;
+}
+
+.pool-table__grip {
+  display: flex;
+  flex: none;
+  margin-left: calc(-1 * var(--s-1-5));
+  color: var(--muted);
+}
+
+/* the cells that open a panel: it is placed from them */
+.pool-table__cell {
+  position: relative;
+}
+
+.pool-table__diff-name {
+  padding: 0 var(--s-2-5) 0 var(--s-3);
+  color: var(--text-2);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ the buttons that open a panel */
+.pool-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-1-5);
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--s-2-5) 0 var(--s-3);
+  border: 1px solid var(--control-base);
+  border-radius: var(--radius-btn);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast);
+}
+
+.pool-pick:hover,
+.pool-pick[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.pool-pick svg {
+  flex: none;
+}
+
+.pool-pick__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-pick--slot {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* a slot that holds the map: its mod's colour on its soft fill */
+.pool-pick--slot[class*="slot--"] {
+  border-color: var(--slot-soft);
+  background: var(--slot-soft);
+  color: var(--slot);
+}
+
+.pool-pick--slot[class*="slot--"]:hover,
+.pool-pick--slot[class*="slot--"][aria-expanded="true"] {
+  border-color: var(--slot);
+}
+
+/* ------------------------------------------------------------------ the panels */
+.pool-pop__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.pool-pop {
+  position: absolute;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-0-5);
+  box-sizing: border-box;
+  width: 240px;
+  max-height: 284px;
+  overflow-y: auto;
+  padding: var(--s-1-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  background: var(--menu);
+  box-shadow: var(--elev-3);
+  white-space: normal;
+}
+
+.pool-pop--down {
+  top: calc(100% - var(--s-1));
+}
+
+.pool-pop--up {
+  bottom: calc(100% - var(--s-1));
+}
+
+.pool-pop--left {
+  left: var(--s-1-5);
+}
+
+.pool-pop--right {
+  right: var(--s-1-5);
+}
+
+.pool-pop--wide {
+  gap: var(--s-2-5);
+  width: 448px;
+  max-width: calc(100vw - var(--s-7));
+  max-height: none;
+  overflow: visible;
+  padding: var(--s-4);
+}
+
+/* a difficulty in the list: its name and its stars with the slot's mod */
+.pool-option {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--control-h);
+  padding: var(--s-1-5) var(--s-2-5);
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pool-option:hover {
+  background: var(--hover);
+}
+
+.pool-option[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.pool-option__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pool-option__stars {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the slot picker: one line per mod, its slots as chips */
+.slot-picker__group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2-5);
+}
+
+.slot-picker__mod {
+  flex: 0 0 84px;
+  color: var(--slot);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: var(--control-h);
+}
+
+.slot-picker__slots {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--s-1-5);
+}
+
+.slot-chip {
+  width: 49px;
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  background: var(--btn-fill);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.slot-chip:hover {
+  border-color: var(--slot);
+}
+
+/* taken by another map: picking it swaps the two */
+.slot-chip--taken {
+  border-style: dashed;
+  border-color: var(--control-base);
+  background: transparent;
+  color: var(--muted);
+}
+
+/* the map's own slot */
+.slot-chip--mine {
+  border-color: var(--slot);
+  background: var(--slot);
+  color: var(--on-slot);
+}
+
+.slot-picker__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--control-h);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  line-height: 1.4;
+}
+
+/* a narrow window: the map, its stars, the difficulty and the slot */
+@media (max-width: 860px) {
+  .pool-table__opt,
+  .pool-table__col-bpm,
+  .pool-table__col-ar,
+  .pool-table__col-length {
+    display: none;
+  }
+
+  .pool-table__col-map {
+    width: 34%;
+  }
+
+  .pool-table__col-diff {
+    width: 24%;
+  }
+
+  .pool-table__col-slot {
+    width: 22%;
+  }
+
+  .pool-table__col-remove {
+    width: 10%;
+  }
+}
+
+/* a phone: each map on two lines, its name above and its stars, difficulty, slot and remove below; the panels
+ * open across the whole row */
+@media (max-width: 600px) {
+  .pool-table,
+  .pool-table tbody {
+    display: block;
+  }
+
+  .pool-table colgroup,
+  .pool-table thead {
+    display: none;
+  }
+
+  .pool-table tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-2-5) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pool-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .pool-table td,
+  .pool-table td.pool-table__map {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .pool-table td.pool-table__map {
+    grid-column: 1 / -1;
+  }
+
+  .pool-table__grip {
+    margin-left: 0;
+  }
+
+  .pool-table__diff-name {
+    padding: 0;
+  }
+
+  .pool-table__cell {
+    position: static;
+  }
+
+  .pool-pop,
+  .pool-pop--wide {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}

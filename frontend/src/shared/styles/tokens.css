@@ -147,6 +147,21 @@
   --info: light-dark(#1a6fa0, #66ccff);
   --info-soft: light-dark(rgb(29 120 173 / 0.09), rgb(102 204 255 / 0.14));
 
+  /* a tournament pool's slots (Map Pool Practice): each mod's colour and the soft fill of a slot that holds a map */
+  --slot-nm: light-dark(hsl(205 85% 34%), #8fd0ff);
+  --slot-nm-soft: light-dark(hsl(205 85% 45% / 0.12), #26343e);
+  --slot-hr: light-dark(hsl(0 70% 42%), #ff9a9a);
+  --slot-hr-soft: light-dark(hsl(0 80% 50% / 0.1), #422a2c);
+  --slot-hd: light-dark(hsl(42 100% 27%), #ffd76a);
+  --slot-hd-soft: light-dark(hsl(45 100% 45% / 0.16), #3d3622);
+  --slot-dt: light-dark(hsl(262 55% 48%), #cbb0ff);
+  --slot-dt-soft: light-dark(hsl(262 60% 55% / 0.12), #352d45);
+  --slot-fm: light-dark(#3a7400, #9be34f);
+  --slot-fm-soft: light-dark(rgb(63 125 0 / 0.11), #2d3a20);
+  --slot-tb: light-dark(var(--n-700), #f0f0f0);
+  --slot-tb-soft: light-dark(var(--n-200), #424242);
+  --on-slot: light-dark(#fff, #141414); /* a picked slot's name, on its mod's colour */
+
   /* osu! mods' colours, as the game paints them: DT's custom-speed badge */
   --mod-dt-edge: #6e2226;
   --mod-dt-fill: #3d1214;
