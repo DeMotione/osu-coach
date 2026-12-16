@@ -107,6 +107,14 @@ export const IconGrip = (p: P) => (
     <circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
   </I>
 );
+/** Corners and a pointer: something can be dropped here. */
+export const IconDropTarget = (p: P) => (
+  <I {...p}><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4" /><path d="m11 11 9 3.5-4 1.5-1.5 4z" /></I>
+);
+/** A music note: a map without a background image. */
+export const IconMusic = (p: P) => (
+  <I {...p}><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></I>
+);
 export const IconUpload = (p: P) => (
   <I {...p}><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></I>
 );

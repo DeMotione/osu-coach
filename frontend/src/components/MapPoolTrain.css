@@ -1,0 +1,175 @@
+/* Map Pool Practice's right column (MapPoolTrain.tsx; map-pool-practice/SPEC.md, views 3, 5 and 6) */
+.pool-train {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* the box a table row is dropped into */
+.pool-train__drop {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--s-5);
+  border: 2px dashed var(--control-base);
+  border-radius: var(--radius-btn);
+  background: var(--well);
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.pool-train__drop--filled {
+  border-style: solid;
+  border-color: var(--border-strong);
+}
+
+.pool-train__drop--active {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pool-train__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2-5);
+  text-align: center;
+}
+
+.pool-train__empty svg {
+  color: var(--accent);
+}
+
+.pool-train__empty-title {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+.pool-train__empty p,
+.pool-train__loading p,
+.pool-train__lead {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+.pool-train__lead {
+  max-width: none;
+}
+
+/* the chosen map */
+.pool-train__map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.pool-train__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.pool-train__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.pool-train__slot {
+  padding: var(--s-0-5) var(--s-2-5);
+  border-radius: var(--radius-sm);
+  background: var(--slot-soft, var(--surface-3));
+  color: var(--slot, var(--text-2));
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.pool-train__name {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pool-train__diff {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+/* the map's background image: cropped to the middle, never stretched */
+.pool-train__image {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-art);
+  object-fit: cover;
+  object-position: center;
+}
+
+.pool-train__image--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.pool-train__numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  margin: 0;
+}
+
+.pool-train__numbers div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-0-5);
+}
+
+.pool-train__numbers dt {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.pool-train__numbers dd {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the search running */
+.pool-train__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3-5);
+  padding: var(--s-6) var(--s-4) var(--s-5);
+  text-align: center;
+}
+
+.pool-train__loading .spinner {
+  width: 48px;
+  height: 48px;
+  border-width: 5px;
+}
+
+.pool-train__loading-title {
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.pool-train__fundamentals .card__title {
+  font-size: var(--t-xl);
+}

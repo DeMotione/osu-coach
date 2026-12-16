@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
+
+from osu_coach.common.maps import MapRow
 
 POOL_NAME_MAX = 60
 
@@ -22,6 +26,11 @@ class PoolDifficulty(BaseModel):
     ar: float = Field(description="Approach rate without mods (the overall difficulty on old maps without one).")
     length: float = Field(description="Seconds from the first object to the end of the last, without mods.")
     stars: PoolStars
+    image: str | None = Field(
+        None,
+        description="The difficulty's background image, served at ``GET /api/map-pool/images/{image}``; none: the "
+        "file names none, or it wasn't in the .osz (a single .osu: in the scanned osu!stable Songs folder).",
+    )
 
 
 class PoolMap(BaseModel):
@@ -81,3 +90,30 @@ class SavedPool(SavePool):
 class PoolFiles(BaseModel):
     maps: list[PoolMap]
     skipped: list[str] = Field(description="Names of the files no map could be read from.")
+
+
+class SimilarRequest(BaseModel):
+    """The tournament map to train, with its slot's mod: its numbers after the mod (as the pool table shows them)."""
+
+    mod: Literal["NM", "HR", "HD", "DT", "FM", "TB"] = Field(description="The slot's mod; FM and TB play as NM.")
+    stars: float = Field(gt=0, description="Stars with the mod.")
+    bpm: float = Field(gt=0, description="BPM with the mod.")
+    ar: float = Field(ge=0, le=11, description="AR with the mod.")
+    md5s: list[str] = Field(default_factory=list, description="Its difficulties: never suggested as similar to itself.")
+    md5: str | None = Field(None, description="The difficulty picked: its patterns are measured from its kept .osu.")
+
+
+class SimilarMaps(BaseModel):
+    """Maps of the bundled pool that play like the map to train, in its slot's mod, best first."""
+
+    maps: list[MapRow]
+    comfort: float = Field(description="The comfort level the skill demands are measured from.")
+    has_profile: bool = Field(description="Ranked by your skill ratings too (else by closeness only).")
+    patterns: bool = Field(
+        description="The map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they "
+        "were; add its file again)."
+    )
+    kind: list[str] = Field(
+        default_factory=list, description="What the map is made of: streams, bursts, jumps, sliders."
+    )
+    skill: str | None = Field(None, description="The skill the map is about: the Skill demand column's.")

@@ -868,10 +868,28 @@ export interface paths {
         /**
          * Read a map pool's .osu / .osz files
          * @description Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's
-         *     BPM, AR, length and stars with every slot's mod. Nothing is stored. A file no map could be read from is named in
-         *     ``skipped``; a map already read from an earlier file is left out.
+         *     BPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept
+         *     with the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file
+         *     is left out.
          */
         post: operations["read_files_api_map_pool_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/images/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A map's background image */
+        get: operations["image_api_map_pool_images__name__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -940,6 +958,27 @@ export interface paths {
         post?: never;
         /** Remove a saved map pool */
         delete: operations["delete_pool_api_map_pools__pool_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maps that play like a map of the pool
+         * @description From the bundled pool, in the slot's mod (read from the table of maps with mods): the same AR, a similar BPM
+         *     and star rating, ranked by how close they are and how they fit your skill ratings (your rating engine's).
+         */
+        post: operations["similar_api_map_pool_similar_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3182,6 +3221,11 @@ export interface components {
              */
             length: number;
             stars: components["schemas"]["PoolStars"];
+            /**
+             * Image
+             * @description The difficulty's background image, served at ``GET /api/map-pool/images/{image}``; none: the file names none, or it wasn't in the .osz (a single .osu: in the scanned osu!stable Songs folder).
+             */
+            image?: string | null;
         };
         /**
          * PoolDraft
@@ -3915,6 +3959,76 @@ export interface components {
             sayo_rt_upper_mm?: number | null;
             /** Sayo Rt Lower Mm */
             sayo_rt_lower_mm?: number | null;
+        };
+        /**
+         * SimilarMaps
+         * @description Maps of the bundled pool that play like the map to train, in its slot's mod, best first.
+         */
+        SimilarMaps: {
+            /** Maps */
+            maps: components["schemas"]["MapRow"][];
+            /**
+             * Comfort
+             * @description The comfort level the skill demands are measured from.
+             */
+            comfort: number;
+            /**
+             * Has Profile
+             * @description Ranked by your skill ratings too (else by closeness only).
+             */
+            has_profile: boolean;
+            /**
+             * Patterns
+             * @description The map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were; add its file again).
+             */
+            patterns: boolean;
+            /**
+             * Kind
+             * @description What the map is made of: streams, bursts, jumps, sliders.
+             */
+            kind?: string[];
+            /**
+             * Skill
+             * @description The skill the map is about: the Skill demand column's.
+             */
+            skill?: string | null;
+        };
+        /**
+         * SimilarRequest
+         * @description The tournament map to train, with its slot's mod: its numbers after the mod (as the pool table shows them).
+         */
+        SimilarRequest: {
+            /**
+             * Mod
+             * @description The slot's mod; FM and TB play as NM.
+             * @enum {string}
+             */
+            mod: "NM" | "HR" | "HD" | "DT" | "FM" | "TB";
+            /**
+             * Stars
+             * @description Stars with the mod.
+             */
+            stars: number;
+            /**
+             * Bpm
+             * @description BPM with the mod.
+             */
+            bpm: number;
+            /**
+             * Ar
+             * @description AR with the mod.
+             */
+            ar: number;
+            /**
+             * Md5S
+             * @description Its difficulties: never suggested as similar to itself.
+             */
+            md5s?: string[];
+            /**
+             * Md5
+             * @description The difficulty picked: its patterns are measured from its kept .osu.
+             */
+            md5?: string | null;
         };
         /** SkillMeta */
         SkillMeta: {
@@ -6302,6 +6416,46 @@ export interface operations {
             };
         };
     };
+    image_api_map_pool_images__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     draft_api_map_pool_draft_get: {
         parameters: {
             query?: never;
@@ -6521,6 +6675,48 @@ export interface operations {
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    similar_api_map_pool_similar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarMaps"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Required local data is unavailable or incompatible; `code` identifies it. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

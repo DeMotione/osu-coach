@@ -104,8 +104,40 @@
 .pool-table__grip {
   display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
   margin-left: calc(-1 * var(--s-1-5));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--muted);
+}
+
+button.pool-table__grip {
+  cursor: grab;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+button.pool-table__grip:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* the map in the Map to Train box */
+.pool-table tr.pool-table__row--train td {
+  background: var(--accent-soft);
+}
+
+/* the row being dragged into the box */
+.pool-table tr.pool-table__row--dragged {
+  opacity: 0.45;
+}
+
+.pool-table tr[draggable="true"] {
+  cursor: grab;
 }
 
 /* the cells that open a panel: it is placed from them */

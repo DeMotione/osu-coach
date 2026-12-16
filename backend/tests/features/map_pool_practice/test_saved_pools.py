@@ -15,6 +15,7 @@ def row(id_: int, slot: str | None, diff: int = 0) -> dict:
             "ar": 9,
             "length": 90,
             "stars": {"nm": 6 - i, "hr": 6.5 - i, "hd": 6.1 - i, "dt": 8 - i},
+            "image": f"{'a' * 40}.jpg" if i == 0 else None,  # a saved pool keeps each difficulty's image too
         }
         for i in range(2)
     ]

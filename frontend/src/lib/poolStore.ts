@@ -11,6 +11,7 @@ import type { Schemas } from "../api/client";
 import {
   createSavedPool,
   deleteSavedPool,
+  findSimilarMaps,
   getSavedPool,
   listSavedPools,
   loadPoolDraft,
@@ -18,7 +19,7 @@ import {
   savePoolDraft,
   updateSavedPool,
 } from "../api/queries";
-import { addMaps, type PoolRow, type Slot } from "./mapPool";
+import { addMaps, numbersWith, slotParts, type PoolRow, type Slot } from "./mapPool";
 
 export type SavedPoolSummary = Schemas["SavedPoolSummary"];
 
@@ -38,6 +39,43 @@ export interface PoolState {
   savedKey: string | null;
   /** the Map Pools list */
   pools: SavedPoolSummary[];
+  /** the row in the Map to Train box */
+  trainId: number | null;
+  /** its search ({@link findSuggestions}), for the map as it is now (``key``: its difficulty and slot) */
+  search: { key: string; status: "loading" | "done" | "error"; result: Suggestions | null; error: string | null } | null;
+}
+
+/** What the search finds for the map to train. The easier lists of Learning Fundamentals come later. */
+export interface Suggestions {
+  similar: Schemas["MapRow"][];
+  /** the map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were) */
+  patterns: boolean;
+  /** what the map is made of: streams, bursts, jumps, sliders */
+  kind: string[];
+}
+
+/** The map to train as the search asks for it: its numbers with its slot's mod. */
+export function trainRequest(row: PoolRow): Schemas["SimilarRequest"] | null {
+  const d = row.map.difficulties[row.diff];
+  const n = numbersWith(row.slot, d);
+  if (!d || n.stars === null) return null;
+  return {
+    mod: row.slot ? slotParts(row.slot).mod : "NM",
+    stars: n.stars,
+    bpm: n.bpm,
+    ar: Math.round(n.ar * 10) / 10,
+    md5s: row.map.difficulties.map((x) => x.md5),
+    md5: d.md5,
+  };
+}
+const trainKey = (row: PoolRow) => `${row.id}:${row.map.difficulties[row.diff]?.md5}:${row.slot ?? ""}`;
+
+/** The search for the map to train: one function for every list it finds. */
+export async function findSuggestions(row: PoolRow, signal?: AbortSignal): Promise<Suggestions> {
+  const req = trainRequest(row);
+  if (!req) throw new Error("This difficulty has no star rating, so there is nothing to compare it with.");
+  const found = await findSimilarMaps(req, signal);
+  return { similar: found.maps, patterns: found.patterns, kind: found.kind ?? [] };
 }
 
 const EMPTY: PoolState = {
@@ -51,7 +89,36 @@ const EMPTY: PoolState = {
   poolName: null,
   savedKey: null,
   pools: [],
+  trainId: null,
+  search: null,
 };
+let searching: AbortController | null = null;
+
+/** Searches for the map to train as it is now, unless that search is already there. A newer search cancels the
+ * older one, and an older answer never shows. */
+function searchFor(row: PoolRow | undefined) {
+  if (!row) {
+    searching?.abort();
+    searching = null;
+    update({ trainId: null, search: null });
+    return;
+  }
+  const key = trainKey(row);
+  if (state.trainId === row.id && state.search?.key === key) return;
+  searching?.abort();
+  const mine = new AbortController();
+  searching = mine;
+  update({ trainId: row.id, search: { key, status: "loading", result: null, error: null } });
+  findSuggestions(row, mine.signal).then(
+    (result) => {
+      if (searching === mine) update({ search: { key, status: "done", result, error: null } });
+    },
+    (e) => {
+      if (searching === mine && !mine.signal.aborted)
+        update({ search: { key, status: "error", result: null, error: message(e, "The search failed.") } });
+    },
+  );
+}
 const SAVE_DELAY_MS = 400; // a burst of changes is kept once
 
 let state: PoolState = EMPTY;
@@ -111,7 +178,14 @@ export const poolStore = {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
-  setRows: (rows: PoolRow[]) => update({ rows }, true),
+  setRows(rows: PoolRow[]) {
+    update({ rows }, true);
+    // the map to train changed (another difficulty or slot: other numbers) or left the pool: search again, or empty
+    if (state.trainId !== null) searchFor(rows.find((r) => r.id === state.trainId));
+  },
+  /** Puts a row in the Map to Train box and searches for it. */
+  train: (id: number) => searchFor(state.rows.find((r) => r.id === id)),
+  clearTrain: () => searchFor(undefined),
   /** Every drop or choice of files first names those of another type, then reads the others ({@link read}). */
   skip: (files: File[]) => update({ skipped: files.map((f) => f.name), error: null }),
   async read(files: File[]) {
@@ -133,7 +207,10 @@ export const poolStore = {
     }
   },
   /** Back: the upload view again, with no pool open. */
-  empty: () => update({ rows: [], skipped: [], error: null, poolId: null, poolName: null, savedKey: null }, true),
+  empty: () => {
+    searchFor(undefined);
+    update({ rows: [], skipped: [], error: null, poolId: null, poolName: null, savedKey: null }, true);
+  },
 
   async refreshPools() {
     try {
@@ -171,6 +248,7 @@ export const poolStore = {
     try {
       const pool = await getSavedPool(id);
       const rows = toRows(pool.rows);
+      searchFor(undefined); // another pool: its maps aren't this box's
       update(
         { rows, nextId: nextIdFor(rows, pool.next_id), poolId: pool.id, poolName: pool.name, savedKey: poolKey(rows), skipped: [], error: null },
         true,
@@ -193,6 +271,8 @@ export const poolStore = {
   },
   /** Tests: as when the app starts, with the open pool and the list already read. */
   reset: () => {
+    searching?.abort();
+    searching = null;
     loading = Promise.resolve();
     update({ ...EMPTY, loaded: true });
   },

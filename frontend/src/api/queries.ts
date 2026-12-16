@@ -205,6 +205,9 @@ export const readPoolFiles = (files: File[]) => postFiles<Schemas["PoolFiles"]>(
 /** The pool open on Map Pool Practice, kept in the data folder across reloads and restarts. */
 export const loadPoolDraft = () => unwrap(api.GET("/api/map-pool/draft"));
 export const savePoolDraft = (draft: Schemas["PoolDraft"]) => unwrap(api.PUT("/api/map-pool/draft", { body: draft }));
+/** Maps of the bundled pool that play like a pool map with its slot's mod (``signal``: a newer search cancels it). */
+export const findSimilarMaps = (req: Schemas["SimilarRequest"], signal?: AbortSignal) =>
+  unwrap(api.POST("/api/map-pool/similar", { body: req, signal }));
 /** Saved map pools (``map_pools.json`` in the data folder). */
 export const listSavedPools = () => unwrap(api.GET("/api/map-pools"));
 export const getSavedPool = (id: string) => unwrap(api.GET("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } } }));

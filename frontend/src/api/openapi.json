@@ -2713,7 +2713,7 @@
           "Map Pool Practice"
         ],
         "summary": "Read a map pool's .osu / .osz files",
-        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length and stars with every slot's mod. Nothing is stored. A file no map could be read from is named in\n``skipped``; a map already read from an earlier file is left out.",
+        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept\nwith the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file\nis left out.",
         "operationId": "read_files_api_map_pool_files_post",
         "requestBody": {
           "content": {
@@ -2732,6 +2732,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PoolFiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/images/{name}": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "A map's background image",
+        "operationId": "image_api_map_pool_images__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -3021,6 +3071,58 @@
           },
           "422": {
             "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/similar": {
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Maps that play like a map of the pool",
+        "description": "From the bundled pool, in the slot's mod (read from the table of maps with mods): the same AR, a similar BPM\nand star rating, ranked by how close they are and how they fit your skill ratings (your rating engine's).",
+        "operationId": "similar_api_map_pool_similar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarMaps"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required local data is unavailable or incompatible; `code` identifies it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9023,6 +9125,18 @@
           },
           "stars": {
             "$ref": "#/components/schemas/PoolStars"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "The difficulty's background image, served at ``GET /api/map-pool/images/{image}``; none: the file names none, or it wasn't in the .osz (a single .osu: in the scanned osu!stable Songs folder)."
           }
         },
         "type": "object",
@@ -11156,6 +11270,126 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SetupUpdate"
+      },
+      "SimilarMaps": {
+        "properties": {
+          "maps": {
+            "items": {
+              "$ref": "#/components/schemas/MapRow"
+            },
+            "type": "array",
+            "title": "Maps"
+          },
+          "comfort": {
+            "type": "number",
+            "title": "Comfort",
+            "description": "The comfort level the skill demands are measured from."
+          },
+          "has_profile": {
+            "type": "boolean",
+            "title": "Has Profile",
+            "description": "Ranked by your skill ratings too (else by closeness only)."
+          },
+          "patterns": {
+            "type": "boolean",
+            "title": "Patterns",
+            "description": "The map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were; add its file again)."
+          },
+          "kind": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kind",
+            "description": "What the map is made of: streams, bursts, jumps, sliders."
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill",
+            "description": "The skill the map is about: the Skill demand column's."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps",
+          "comfort",
+          "has_profile",
+          "patterns"
+        ],
+        "title": "SimilarMaps",
+        "description": "Maps of the bundled pool that play like the map to train, in its slot's mod, best first."
+      },
+      "SimilarRequest": {
+        "properties": {
+          "mod": {
+            "type": "string",
+            "enum": [
+              "NM",
+              "HR",
+              "HD",
+              "DT",
+              "FM",
+              "TB"
+            ],
+            "title": "Mod",
+            "description": "The slot's mod; FM and TB play as NM."
+          },
+          "stars": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stars",
+            "description": "Stars with the mod."
+          },
+          "bpm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Bpm",
+            "description": "BPM with the mod."
+          },
+          "ar": {
+            "type": "number",
+            "maximum": 11.0,
+            "minimum": 0.0,
+            "title": "Ar",
+            "description": "AR with the mod."
+          },
+          "md5s": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Md5S",
+            "description": "Its difficulties: never suggested as similar to itself."
+          },
+          "md5": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Md5",
+            "description": "The difficulty picked: its patterns are measured from its kept .osu."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mod",
+          "stars",
+          "bpm",
+          "ar"
+        ],
+        "title": "SimilarRequest",
+        "description": "The tournament map to train, with its slot's mod: its numbers after the mod (as the pool table shows them)."
       },
       "SkillMeta": {
         "properties": {

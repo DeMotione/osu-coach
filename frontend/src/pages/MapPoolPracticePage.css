@@ -101,12 +101,42 @@
   align-self: flex-start;
 }
 
-/* views 3 and 4: the pool's column (the suggestions' column comes next to it in a later step) */
+/* views 3 to 6: the pool's column and the suggestions' column, 32px apart; with results the pool's column narrows
+ * (880px) and the suggestions take the rest. On a narrow window they stack. */
+.pool-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-6);
+}
+
 .pool-config {
   display: flex;
+  flex: 3 1 min(720px, 100%);
   flex-direction: column;
   gap: var(--gap);
+  min-width: 0;
   max-width: 936px;
+}
+
+.pool-columns > .pool-train {
+  flex: 1 1 min(320px, 100%);
+  max-width: 760px;
+}
+
+/* the Map to Train box stays in sight while the table scrolls (before there are results under it) */
+.pool-columns:not(.pool-columns--results) > .pool-train {
+  position: sticky;
+  top: var(--s-6);
+}
+
+.pool-columns--results > .pool-config {
+  flex: 0 1 880px;
+}
+
+.pool-columns--results > .pool-train {
+  flex: 1 1 min(600px, 100%);
+  max-width: none;
 }
 
 .pool-config__head {

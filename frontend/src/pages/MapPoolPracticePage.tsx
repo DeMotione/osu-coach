@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { MapPoolTable } from "../components/MapPoolTable";
+import { MapPoolTrain } from "../components/MapPoolTrain";
 import { cx } from "../lib/cx";
 import { skippedNote } from "../lib/mapPool";
 import { poolStore, savedAs, usePoolState, type SavedPoolSummary } from "../lib/poolStore";
@@ -17,6 +18,7 @@ export default function MapPoolPracticePage() {
   const s = usePoolState();
   const { loaded, rows, skipped, reading, error, pools } = s;
   const [asking, setAsking] = useState<SavedPoolSummary | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null); // a table row on its way to the Map to Train box
   const drop = { accept: ACCEPT, onFiles: poolStore.read, onSkipped: poolStore.skip, busy: reading };
   const note = skippedNote(skipped);
   const problems = (
@@ -56,13 +58,20 @@ export default function MapPoolPracticePage() {
           <Button className="pool-back" onClick={poolStore.empty}>
             <IconArrowLeft /> Back
           </Button>
+          <div className={cx("pool-columns", s.search?.status === "done" && "pool-columns--results")}>
           <div className="pool-config">
             <div className="pool-config__head">
               <h2 className="pool-config__title">1. Configure the Map Pool</h2>
               <p className="pool-config__text">Select the correct difficulty and the correct pick for each map.</p>
             </div>
             <Card title="Maps in this pool">
-              <MapPoolTable rows={rows} onChange={poolStore.setRows} />
+              <MapPoolTable
+                rows={rows}
+                onChange={poolStore.setRows}
+                trainId={s.trainId}
+                onTrain={poolStore.train}
+                onDragRow={setDragging}
+              />
             </Card>
             {problems}
             <Dropzone
@@ -73,6 +82,14 @@ export default function MapPoolPracticePage() {
               action="Choose files"
             />
             <SaveBar name={s.poolName ?? ""} savedName={savedAs(s)} />
+          </div>
+          <MapPoolTrain
+            row={rows.find((r) => r.id === s.trainId) ?? null}
+            search={s.search}
+            dragging={dragging !== null}
+            onTrain={poolStore.train}
+            onClear={poolStore.clearTrain}
+          />
           </div>
         </>
       )}

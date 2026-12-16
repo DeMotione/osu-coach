@@ -11,11 +11,24 @@ import { Button, IconChevronDown, IconGrip, IconX } from "../shared";
 
 type Open = { id: number; kind: "diff" | "slot" } | null;
 
+/** The drag data of a table row going to the Map to Train box: the row's id. */
+export const ROW_DRAG_TYPE = "application/x-osu-coach-pool-row";
+
 const modClass = (slot: Slot | null) => (slot ? `slot--${slotParts(slot).mod.toLowerCase()}` : null);
 const starsText = (stars: number | null) => (stars === null ? "—" : `${stars.toFixed(2)} ★`);
 
-export function MapPoolTable({ rows, onChange }: { rows: PoolRow[]; onChange: (rows: PoolRow[]) => void }) {
+export function MapPoolTable({ rows, onChange, trainId = null, onTrain, onDragRow }: {
+  rows: PoolRow[];
+  onChange: (rows: PoolRow[]) => void;
+  /** the row in the Map to Train box: tinted */
+  trainId?: number | null;
+  /** the six dots clicked (the same as dragging the row into the box) */
+  onTrain?: (id: number) => void;
+  /** a row is being dragged (null: not any more) */
+  onDragRow?: (id: number | null) => void;
+}) {
   const [open, setOpen] = useState<Open>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
   const close = () => setOpen(null);
   const toggle = (id: number, kind: "diff" | "slot") => setOpen((o) => (o?.id === id && o.kind === kind ? null : { id, kind }));
   const groups = slotGroups(rows);
@@ -47,12 +60,43 @@ export function MapPoolTable({ rows, onChange }: { rows: PoolRow[]; onChange: (r
           const diffOpen = open?.id === row.id && open.kind === "diff";
           const slotOpen = open?.id === row.id && open.kind === "slot";
           return (
-            <tr key={row.id}>
+            <tr
+              key={row.id}
+              className={cx(trainId === row.id && "pool-table__row--train", dragging === row.id && "pool-table__row--dragged")}
+              draggable={!!onTrain}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(ROW_DRAG_TYPE, String(row.id));
+                e.dataTransfer.setData("text/plain", name);
+                e.dataTransfer.effectAllowed = "copy";
+                close();
+                // the row changes a moment later: changing it inside dragstart makes browsers cancel the drag
+                setTimeout(() => {
+                  setDragging(row.id);
+                  onDragRow?.(row.id);
+                }, 0);
+              }}
+              onDragEnd={() => {
+                setDragging(null);
+                onDragRow?.(null);
+              }}
+            >
               <td className="pool-table__map">
                 <div className="pool-table__name">
-                  <span className="pool-table__grip" aria-hidden="true">
-                    <IconGrip width={16} height={20} />
-                  </span>
+                  {onTrain ? (
+                    <button
+                      type="button"
+                      className="pool-table__grip"
+                      aria-label={`Train ${name}`}
+                      title="Drag to the Map to Train box, or click to send it there"
+                      onClick={() => onTrain(row.id)}
+                    >
+                      <IconGrip width={16} height={20} />
+                    </button>
+                  ) : (
+                    <span className="pool-table__grip" aria-hidden="true">
+                      <IconGrip width={16} height={20} />
+                    </span>
+                  )}
                   <span>{name}</span>
                 </div>
               </td>

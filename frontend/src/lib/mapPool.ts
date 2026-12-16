@@ -145,6 +145,11 @@ export function mmss(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Where a difficulty's background image is served; null: it has none (the "Map to Train" box shows a music note
+ * placeholder instead, map-pool-practice/SPEC.md view 5). */
+export const imageUrl = (d: PoolDifficulty): string | null =>
+  d.image ? `/api/map-pool/images/${encodeURIComponent(d.image)}` : null;
+
 /** "Artist – Title" */
 export const mapName = (m: PoolMap) => `${m.artist} – ${m.title}`;
 

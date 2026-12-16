@@ -49,6 +49,7 @@
   --radius-sm: 4px;
   --radius-btn: 6px;
   --radius: 10px;
+  --radius-art: 14px; /* a map's background image shown as a tile */
   --radius-pill: 999px; /* pills, switches and the rounded ends of bars */
 
   /* shell sizes */
