@@ -96,10 +96,10 @@ export function MapPoolTrain({ row, search, dragging, onTrain, onClear, rates, o
               />
               <StepMaps
                 title="Step 2: easier patterns, lower BPM"
-                lead="Similar patterns, but with a lower BPM: to tap and hold the patterns before speeding up."
+                lead="Similar patterns, but with a lower BPM and the slightly lower approach rate the map has at that speed: to tap and react to the patterns before speeding up."
                 maps={found.step2}
                 note={adjustNote("step2")}
-                none="No slower map with these patterns at about this approach rate."
+                none="No slower map with these patterns at about the approach rate the map has at that speed."
               />
             </div>
           </Card>

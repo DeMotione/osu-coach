@@ -93,16 +93,18 @@ def test_learning_fundamentals_steps_are_the_same_patterns_made_easier(client):
     body = {"mod": "NM", "stars": stars, "bpm": bpm, "ar": ar, "md5s": [d["md5"]], "md5": d["md5"]}
     out = client.post("/api/map-pool/similar", json=body).json()
     assert out["step1"] and out["step2"]
-    for row in out["step1"]:  # Step 1: lower stars, about the same AR and BPM
-        assert stars - 1.5 - 1e-6 <= row["stars"] <= stars - 0.4 + 1e-6
-        assert ar - 0.2 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
-        assert row["bpm"] >= bpm - 20 - 1e-6
+    for row in out["step1"]:  # Step 1: lower stars at the same AR (a tenth lower at most) and a similar BPM
+        assert stars - 2.0 - 1e-6 <= row["stars"] <= stars - 0.4 + 1e-6
+        assert ar - 0.1 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
+        assert abs(row["bpm"] - bpm) <= bpm_window(bpm) + 1e-6
         assert row["why"].startswith("streams like it") and row["goal"] == "Step 1"
-    for row in out["step2"]:  # Step 2: the same AR, clearly slower
+    for row in out["step2"]:  # Step 2: the map slowed down: lower BPM, and the AR follows it down
         assert bpm - 40 - 1e-6 <= row["bpm"] <= bpm - 10 + 1e-6
-        assert ar - 0.2 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
+        assert ar - 0.6 - 1e-6 <= row["ar"] <= ar + 0.05 + 1e-6
         assert row["stars"] < stars
         assert row["why"].startswith("streams like it") and row["goal"] == "Step 2"
+    step2_ars = sorted(r["ar"] for r in out["step2"])
+    assert step2_ars[len(step2_ars) // 2] < ar  # most of them at a lower AR, as the map slowed down has
     assert not {r["md5"] for r in out["step1"]} & {r["md5"] for r in out["step2"]}  # each map in one step
 
 
@@ -162,3 +164,11 @@ def test_a_dt_slot_looks_at_lazers_custom_speeds_with_each_map_once(client):
         assert abs(m["stars"] - body["stars"]) <= STAR_WINDOW + 1e-6
     bad = client.post("/api/map-pool/similar", json={**body, "rates": [2.0, 1.2]})
     assert bad.status_code == 422
+
+
+def test_the_ar_step_2_aims_at_is_the_maps_slowed_down():
+    from osu_coach.domain.maps.pool_practice import slowed_ar
+
+    assert float(slowed_ar(10.3, 270, 250)) == pytest.approx(10.1, abs=0.06)
+    assert float(slowed_ar(9.7, 200, 180)) == pytest.approx(9.35, abs=0.06)
+    assert float(slowed_ar(9.0, 200, 200)) == pytest.approx(9.0)

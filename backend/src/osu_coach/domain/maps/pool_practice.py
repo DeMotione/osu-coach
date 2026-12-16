@@ -286,6 +286,11 @@ class Window:
     bpm_aim: float
     bpm_step: float
     ar_step: float | None = None
+    # the AR aimed at follows the BPM: the AR the tournament map has when slowed down to the map's BPM (Step 2)
+    ar_follows_bpm: bool = False
+    # a DT slot's speed its maps are listed at first (None: every speed competes, as for Step 2, where slower is the
+    # point); the others are preferred the nearer they are to it
+    rate_aim: float | None = 1.5
     # any AR: the map is played with lazer's Difficulty Adjust set to the tournament map's AR (when no map at that AR
     # has these patterns: low ARs are rare at high star ratings)
     adjust_ar: bool = False
@@ -308,35 +313,39 @@ def similar_window(target: Target) -> Window:
 
 
 # Learning Fundamentals: the same patterns, easier. A step trains other fundamentals: Step 1 reading, aim and
-# precision (a lower star rating at about the same AR and BPM), Step 2 tapping, stamina and consistency (the same AR,
-# slower). Either may drop the AR a little: AR_DROP.
-AR_DROP = 0.2
-STEP1_STARS = (-2.0, -0.4)  # clearly lower stars, down to two stars lower ...
-STEP1_BPM = 20.0  # ... at a BPM at most this much slower (or a little faster)
+# precision (lower stars at the same AR and a similar BPM), Step 2 tapping, stamina and consistency (the map slowed
+# down: lower BPM, and the AR it has at that speed).
+STEP1_AR_DROP = 0.1  # Step 1: the same AR, a tenth lower at most
+STEP2_AR_DROP = 0.6  # Step 2: the AR follows the BPM down (40 BPM slower at 270: about 0.5 lower)
+STEP1_STARS = (-2.0, -0.4)  # clearly lower stars, down to two stars lower, at a similar BPM
 STEP2_BPM = (-40.0, -10.0)  # clearly slower ...
 STEP2_STARS = (-2.0, -0.2)  # ... and so lower stars
 
 
 def step1_window(target: Target) -> Window:
-    """Step 1: easier patterns, same approach rate: lower stars, about the same AR and BPM."""
+    """Step 1: easier patterns, same approach rate: lower stars at the same AR (a tenth lower at most) and a similar
+    BPM: the same reading at full speed, made easier."""
+    w = bpm_window(target.bpm)
     return Window(
-        ar=(-AR_DROP, AR_SAME),
-        bpm=(-STEP1_BPM, bpm_window(target.bpm)),
+        ar=(-STEP1_AR_DROP, AR_SAME),
+        bpm=(-w, w),
         stars=STEP1_STARS,
-        stream_speed=(-0.12, STREAM_BPM_SHARE),
+        stream_speed=(-STREAM_BPM_SHARE, STREAM_BPM_SHARE),
         tempo=False,
         star_aim=-0.8,
         star_step=0.5,
         bpm_aim=0.0,
-        bpm_step=STEP1_BPM,
+        bpm_step=w,
         ar_step=0.1,
     )
 
 
 def step2_window(target: Target) -> Window:
-    """Step 2: easier patterns, lower BPM: the same patterns and AR, slower."""
+    """Step 2: easier patterns, lower BPM: the tournament map slowed down. The same patterns, slower, at the AR it
+    has at that speed (:func:`slowed_ar`: AR 10.3 at 270 BPM is about 10.1 at 250); a DT slot's slower speeds compete
+    with 1.5× (slower is the point)."""
     return Window(
-        ar=(-AR_DROP, AR_SAME),
+        ar=(-STEP2_AR_DROP, AR_SAME),
         bpm=STEP2_BPM,
         stars=STEP2_STARS,
         stream_speed=(-0.25, -0.03),
@@ -346,7 +355,19 @@ def step2_window(target: Target) -> Window:
         bpm_aim=-20.0,
         bpm_step=15.0,
         ar_step=0.1,
+        ar_follows_bpm=True,
+        rate_aim=None,
     )
+
+
+def slowed_ar(ar, bpm_from, bpm_to):
+    """The AR a map of AR ``ar`` at ``bpm_from`` has when played at ``bpm_to``: its approach time grows as it slows."""
+    return _approach_rate(_preempt(np.asarray(ar, dtype=np.float64)) * np.asarray(bpm_from) / np.asarray(bpm_to))
+
+
+def aimed_ar(win: Window, target: Target, bpm):
+    """The AR a list aims at for a map at ``bpm``: the tournament map's, or (``ar_follows_bpm``) its slowed down."""
+    return slowed_ar(target.ar, target.bpm, bpm) if win.ar_follows_bpm else target.ar
 
 
 ADJUST = "Difficulty Adjust"  # lazer's mod: no icon, so its name in the Mods column
@@ -434,7 +455,7 @@ def similar_maps(
             if md5 not in best or m.score > best[md5].score:
                 best[md5] = m
 
-    own = next((r for r in rates if abs(r - RATE_AIM) < 1e-9), None)
+    own = None if win.rate_aim is None else next((r for r in rates if abs(r - win.rate_aim) < 1e-9), None)
     if own is not None:
         cols = configuration_columns(table, maps, hr, hd, own, ("stars", "bpm", "ar"))
         picked = np.flatnonzero(_fits(win, target, cols["stars"], cols["bpm"], cols["ar"], 0.0))
@@ -458,8 +479,9 @@ def similar_maps(
             cost = (((stars - target.stars) - win.star_aim) / win.star_step) ** 2
             cost += (((bpm - target.bpm) - win.bpm_aim) / win.bpm_step) ** 2
             if win.ar_step and not win.adjust_ar:
-                cost += ((ar - target.ar) / win.ar_step) ** 2
-            cost += 0.5 * ((rate - RATE_AIM) / RATE_STEP) ** 2
+                cost += ((ar - aimed_ar(win, target, bpm)) / win.ar_step) ** 2
+            if win.rate_aim is not None:
+                cost += 0.5 * ((rate - win.rate_aim) / RATE_STEP) ** 2
         costs[fits, k] = cost[fits]
     order = np.argsort(costs, axis=1)[:, :FALLBACK_SPEEDS]
     for column in range(order.shape[1]):
@@ -468,7 +490,10 @@ def similar_maps(
         for k in np.unique(k_of[usable]):
             rank(np.flatnonzero(usable & (k_of == k)), others[k])
     # the maps at DT's own speed first, as without the range; the other speeds add to them
-    out = sorted(best.values(), key=lambda m: (abs(m.rate - RATE_AIM) >= 1e-9, -m.score))
+    out = sorted(
+        best.values(),
+        key=lambda m: (win.rate_aim is not None and abs(m.rate - win.rate_aim) >= 1e-9, -m.score),
+    )
     return out[:limit]
 
 
@@ -507,9 +532,9 @@ def _ranked(table, records, record_of, maps, sub, curves, target, theta, abiliti
         closeness = (((s - target.stars) - win.star_aim) / win.star_step) ** 2
         closeness += (((b - target.bpm) - win.bpm_aim) / win.bpm_step) ** 2
         if win.ar_step and not win.adjust_ar:
-            closeness += ((a - target.ar) / win.ar_step) ** 2
-        if any_rate:
-            closeness += 0.5 * ((rate - RATE_AIM) / RATE_STEP) ** 2
+            closeness += ((a - float(aimed_ar(win, target, b))) / win.ar_step) ** 2
+        if any_rate and win.rate_aim is not None:
+            closeness += 0.5 * ((rate - win.rate_aim) / RATE_STEP) ** 2
         distance = pattern_distance(patterns, values, win.tempo) if patterns else None
         main = about if about in demands else None
         if main is None:
