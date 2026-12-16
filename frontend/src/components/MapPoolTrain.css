@@ -189,11 +189,11 @@
     row-gap: var(--s-2);
   }
 
-  /* each step's title, intro, paging and table on the rows they share with the other step: both tables start at the
-   * same height, whatever the texts' lengths */
+  /* each step's title, intro, note, paging and table on the rows they share with the other step: both notes and both
+   * tables start at the same height, whatever the texts' lengths */
   .pool-train__steps > .section {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 5;
     grid-template-rows: subgrid;
     align-items: start;
   }
@@ -203,19 +203,20 @@
   font-size: var(--t-lg);
 }
 
-.pool-train__intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
+.pool-train__note .alert {
+  margin: var(--s-1) 0;
 }
 
-.pool-train__nav:empty {
+.pool-train__nav:empty,
+.pool-train__note:empty {
   display: none;
 }
 
 @container (min-width: 1280px) {
-  /* side by side, the empty paging row still holds its place in the shared rows (a list of five or fewer) */
-  .pool-train__steps .pool-train__nav:empty {
+  /* side by side, an empty paging or note row still holds its place in the shared rows (a list of five or fewer, a
+   * step whose maps are at the right AR) */
+  .pool-train__steps .pool-train__nav:empty,
+  .pool-train__steps .pool-train__note:empty {
     display: block;
   }
 }

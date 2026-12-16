@@ -42,16 +42,19 @@ export function slotName(slot: Slot): string {
   return MODS.find((m) => m.id === mod)?.max === 1 ? mod : slot;
 }
 
-const rank = (slot: Slot | null) => {
-  if (!slot) return Number.MAX_SAFE_INTEGER;
+/** The order the pool's table lists the slots in (the owner's: Hidden before Hard Rock). */
+export const TABLE_ORDER: ModId[] = ["NM", "HD", "HR", "DT", "FM", "TB"];
+
+const rank = (slot: Slot) => {
   const { mod, n } = slotParts(slot);
-  return MODS.findIndex((m) => m.id === mod) * 1000 + n;
+  return TABLE_ORDER.indexOf(mod) * 1000 + n;
 };
 
-/** Once every map has a slot, the pool in tournament order (NM, HR, HD, DT, FM, TB, by number); before that, as it
- * is, so rows don't move while the player works down the list. */
+/** The pool in slot order as soon as a slot is picked: NM, HD, HR, DT, FM, TB, each by number; the maps without a
+ * slot yet after them, in the order they were added. */
 export function tidy(rows: PoolRow[]): PoolRow[] {
-  return rows.length && rows.every((r) => r.slot) ? [...rows].sort((a, b) => rank(a.slot) - rank(b.slot)) : rows;
+  const slotted = rows.filter((r) => r.slot).sort((a, b) => rank(a.slot as Slot) - rank(b.slot as Slot));
+  return [...slotted, ...rows.filter((r) => !r.slot)];
 }
 
 /** The map ``id`` takes ``slot``; the map that had it takes the first one's old slot (a swap, or none). */

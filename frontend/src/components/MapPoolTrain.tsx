@@ -144,13 +144,11 @@ function StepMaps({ title, lead, maps, note, none }: {
 }) {
   const { nav, table } = usePagedMaps(maps, none);
   return (
-    // always four parts (title, what it trains, paging, table): side by side, the two steps share their rows, so
-    // their tables start at the same height whatever their texts' lengths
+    // always five parts (title, what it trains, the Difficulty Adjust note, paging, table): side by side, the two
+    // steps share their rows, so their notes and tables start at the same height whatever their texts' lengths
     <Section title={title}>
-      <div className="pool-train__intro">
-        <p className="pool-train__lead">{lead}</p>
-        {note && <Alert tone="info">{note}</Alert>}
-      </div>
+      <p className="pool-train__lead">{lead}</p>
+      <div className="pool-train__note">{note && <Alert tone="info">{note}</Alert>}</div>
       <div className="pool-train__nav">{nav}</div>
       <div className="pool-train__table">{table}</div>
     </Section>

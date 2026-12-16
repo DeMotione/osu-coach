@@ -53,12 +53,12 @@ describe("numbers with the slot's mod", () => {
 describe("slots", () => {
   it("picking a taken slot swaps the two maps", () => {
     const rows = [row(1, "NM 1"), row(2, "HR 1"), row(3)];
-    expect(slots(pickSlot(rows, 2, "NM 1"))).toEqual([[1, "HR 1"], [2, "NM 1"], [3, null]]);
+    expect(slots(pickSlot(rows, 2, "NM 1"))).toEqual([[2, "NM 1"], [1, "HR 1"], [3, null]]);
   });
 
   it("a map without a slot that takes a taken one leaves the other without one", () => {
     const rows = [row(1, "NM 1"), row(2)];
-    expect(slots(pickSlot(rows, 2, "NM 1"))).toEqual([[1, null], [2, "NM 1"]]);
+    expect(slots(pickSlot(rows, 2, "NM 1"))).toEqual([[2, "NM 1"], [1, null]]);
   });
 
   it("offers one free slot more than the pool uses, but only one tiebreaker", () => {
@@ -77,14 +77,20 @@ describe("slots", () => {
 });
 
 describe("sorting", () => {
-  it("sorts NM, HR, HD, DT, FM, TB and by number once every map has a slot", () => {
-    const rows = [row(1, "TB 1"), row(2, "DT 1"), row(3, "NM 2"), row(4, "HR 1"), row(5, "NM 1"), row(6, "FM 1"), row(7, "HD 1"), row(8)];
-    expect(tidy(rows)).toBe(rows); // one map still without a slot: nothing moves
-    const done = pickSlot(rows, 8, "NM 10");
-    expect(done.map((r) => r.slot)).toEqual(["NM 1", "NM 2", "NM 10", "HR 1", "HD 1", "DT 1", "FM 1", "TB 1"]);
+  it("sorts as soon as a slot is picked: NM, HD, HR, DT, FM, TB, each by number, maps without a slot last", () => {
+    const rows = [row(1, "TB 1"), row(2), row(3, "DT 1"), row(4, "NM 2"), row(5, "HR 1"), row(6), row(7, "NM 1"), row(8, "FM 1"), row(9, "HD 1")];
+    expect(slots(tidy(rows))).toEqual([
+      [7, "NM 1"], [4, "NM 2"], [9, "HD 1"], [5, "HR 1"], [3, "DT 1"], [8, "FM 1"], [1, "TB 1"], [2, null], [6, null],
+    ]);
   });
 
-  it("sorts when the last map without a slot is removed", () => {
+  it("puts a map in its place the moment its slot is picked", () => {
+    const rows = [row(1, "NM 1"), row(2, "HR 1"), row(3), row(4)];
+    expect(slots(pickSlot(rows, 4, "NM 10"))).toEqual([[1, "NM 1"], [4, "NM 10"], [2, "HR 1"], [3, null]]);
+    expect(slots(pickSlot(rows, 3, "HD 2"))).toEqual([[1, "NM 1"], [3, "HD 2"], [2, "HR 1"], [4, null]]);
+  });
+
+  it("keeps the order when a map is removed", () => {
     expect(removeRow([row(1, "HR 1"), row(2), row(3, "NM 1")], 2).map((r) => r.id)).toEqual([3, 1]);
   });
 });

@@ -38,9 +38,9 @@
   min-height: 240px;
   overflow-y: auto;
   padding: var(--s-1);
+  border: 1px solid var(--well-edge);
   border-radius: var(--radius-btn);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--well-deep);
 }
 
 .pool-upload__list ul {

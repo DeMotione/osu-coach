@@ -408,6 +408,11 @@
   padding: var(--s-7) var(--s-5);
   border-width: 2px;
   border-radius: var(--radius-btn);
+  background: var(--well-deep);
+}
+
+.dropzone--large.dropzone--static:hover:not(.over) {
+  background: var(--well-deep);
 }
 
 .dropzone--large .dropzone__icon {

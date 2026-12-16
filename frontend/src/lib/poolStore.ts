@@ -19,7 +19,7 @@ import {
   savePoolDraft,
   updateSavedPool,
 } from "../api/queries";
-import { addMaps, numbersWith, slotParts, type PoolRow, type Slot } from "./mapPool";
+import { addMaps, numbersWith, slotParts, tidy, type PoolRow, type Slot } from "./mapPool";
 
 export type SavedPoolSummary = Schemas["SavedPoolSummary"];
 
@@ -178,8 +178,9 @@ function keepOpenPool() {
   }, SAVE_DELAY_MS);
 }
 
+/** A kept pool's rows, in slot order (a pool kept before the table sorted as soon as a slot is picked, too). */
 const toRows = (rows: Schemas["PoolDraftRow"][] | undefined): PoolRow[] =>
-  (rows ?? []).map((r) => ({ ...r, diff: r.diff ?? 0, slot: (r.slot ?? null) as Slot | null }));
+  tidy((rows ?? []).map((r) => ({ ...r, diff: r.diff ?? 0, slot: (r.slot ?? null) as Slot | null })));
 const nextIdFor = (rows: PoolRow[], nextId: number | undefined) => Math.max(nextId ?? 1, ...rows.map((r) => r.id + 1));
 
 /** The open pool and the saved pools, read once when the page first opens. Changes made meanwhile (a drop) win. */

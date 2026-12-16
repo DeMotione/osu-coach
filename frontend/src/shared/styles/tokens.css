@@ -118,6 +118,9 @@
   --field: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.08));
   /* wells and tiles inside a card: a lighter veil of the same glass */
   --well: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.04));
+  /* a darker inset in a card, with its own outline (Map Pool Practice's saved pools and drop area) */
+  --well-deep: light-dark(rgb(60 30 90 / 0.05), rgb(0 0 0 / 0.32));
+  --well-edge: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.13));
   /* rows inside a card: on dark a veil of the card's own glass, so they take its tint instead of a flat grey */
   --row: light-dark(var(--n-50), rgb(255 255 255 / 0.05));
   --border: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
