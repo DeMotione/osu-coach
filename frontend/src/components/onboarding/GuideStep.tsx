@@ -1,12 +1,15 @@
 import { useState } from "react";
 
-import { NAV } from "../../app/nav";
+import { useSettings } from "../../api/queries";
+import { visibleNav } from "../../app/nav";
 import { Step } from "./parts";
 import { Button, IconArrowLeft, IconArrowRight } from "../../shared";
 
 /** Step 4: a quick tour of the app's sections (the sidebar's groups, one at a time), or skip it. */
 export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
   const [slide, setSlide] = useState<number | null>(null);
+  const tournamentSettings = useSettings().data?.tournament_settings ?? false;
+  const groups = visibleNav(tournamentSettings);
   const back = (to: () => void) => (
     <Button variant="ghost" onClick={to}>
       <IconArrowLeft /> Back
@@ -32,7 +35,7 @@ export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () =
         }
       >
         <ol className="tour-groups">
-          {NAV.map((g, i) => (
+          {groups.map((g, i) => (
             <li key={g.group}>
               <button type="button" className="tour-group" onClick={() => setSlide(i)}>
                 <span className="tour-group__icons" aria-hidden="true">
@@ -49,8 +52,8 @@ export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () =
       </Step>
     );
 
-  const group = NAV[slide];
-  const last = slide === NAV.length - 1;
+  const group = groups[slide];
+  const last = slide === groups.length - 1;
   return (
     <Step
       key={slide}
@@ -59,8 +62,8 @@ export function GuideStep({ onBack, onNext }: { onBack: () => void; onNext: () =
       foot={
         <>
           {back(() => setSlide(slide === 0 ? null : slide - 1))}
-          <span className="tour-dots" role="img" aria-label={`Part ${slide + 1} of ${NAV.length}`}>
-            {NAV.map((g, i) => (
+          <span className="tour-dots" role="img" aria-label={`Part ${slide + 1} of ${groups.length}`}>
+            {groups.map((g, i) => (
               <span key={g.group} className={i === slide ? "on" : undefined} />
             ))}
           </span>

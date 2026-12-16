@@ -26,6 +26,13 @@ def test_downloads_and_skipped_installs_are_remembered(client):
     assert client.patch("/api/settings", json={"skipped_installs": []}).json()["skipped_installs"] == []
 
 
+def test_tournament_settings_are_off_by_default_and_remembered(client):
+    assert client.get("/api/settings").json()["tournament_settings"] is False
+    assert client.patch("/api/settings", json={"tournament_settings": True}).json()["tournament_settings"] is True
+    assert load_settings(workspace(client).cache_dir)["tournament_settings"] is True
+    assert client.patch("/api/settings", json={"tournament_settings": False}).json()["tournament_settings"] is False
+
+
 def test_rating_engine_is_remembered_and_checked(client):
     assert client.patch("/api/settings", json={"rating_engine": "irt"}).json()["rating_engine"] == "irt"
     assert load_settings(workspace(client).cache_dir)["rating_engine"] == "irt"

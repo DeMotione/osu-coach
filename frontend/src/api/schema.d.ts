@@ -1208,6 +1208,12 @@ export interface components {
              * @default true
              */
             download_maps: boolean;
+            /**
+             * Tournament Settings
+             * @description Show Map Pool Practice in the Improve navigation.
+             * @default false
+             */
+            tournament_settings: boolean;
         };
         /** ArMissRow */
         ArMissRow: {
@@ -3446,6 +3452,8 @@ export interface components {
             skipped_installs?: string[] | null;
             /** Download Maps */
             download_maps?: boolean | null;
+            /** Tournament Settings */
+            tournament_settings?: boolean | null;
             /** Client */
             client?: ("stable" | "lazer") | null;
         };

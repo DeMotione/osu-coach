@@ -33,6 +33,7 @@ export default function SettingsPage() {
               <InstallsCard settings={s} />
               <DownloadsCard settings={s} />
             </Row>
+            <TournamentCard settings={s} />
           </>
         )}
       </QueryView>
@@ -217,6 +218,21 @@ function DownloadsCard({ settings }: { settings: Settings }) {
         For analysing your replays, Detailed Map Analysis and Play Goals. Off: a replay whose map isn't on this computer
         can't be analysed.
       </p>
+      {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+    </Card>
+  );
+}
+
+function TournamentCard({ settings }: { settings: Settings }) {
+  const patch = usePatchSettings();
+  return (
+    <Card title="Tournament Settings">
+      <Switch
+        checked={settings.tournament_settings}
+        onChange={(tournament_settings) => patch.mutate({ tournament_settings })}
+        label="Tournament Settings"
+        hint="Show Map Pool Practice in the Improve section."
+      />
       {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
     </Card>
   );

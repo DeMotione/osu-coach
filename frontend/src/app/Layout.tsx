@@ -13,7 +13,7 @@ import { closeWindow, isDesktop, minimizeWindow, toggleMaximizeWindow, useWindow
 import { localTime, stars } from "../lib/format";
 import { useSidebarCollapsed } from "../lib/sidebar";
 import { useTheme, type ThemeChoice } from "../lib/theme";
-import { NAV, PAGES, SETTINGS, currentPage } from "./nav";
+import { SETTINGS, currentPage, visibleNav, visiblePages } from "./nav";
 import { BrandMark, Button, ButtonAnchor, IconBook, IconCompass, IconMenu, IconMonitor, IconMoon, IconSidebar, IconSun, IconWarn, IconWinMaximize, IconWinMinimize, IconWinRestore, IconX } from "../shared";
 
 function Brand({ onClick }: { onClick?: () => void }) {
@@ -76,9 +76,10 @@ function PlayerCard({ onClick }: { onClick?: () => void }) {
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const has = useHasAnalysis();
+  const tournamentSettings = useSettings().data?.tournament_settings ?? false;
   return (
     <nav className="sidenav" aria-label="Pages">
-      {NAV.map((g) => (
+      {visibleNav(tournamentSettings).map((g) => (
         <div key={g.group} className="sidenav__group">
           <span className="sidenav__label">{g.group}</span>
           {g.items.map(({ path, label, icon: Icon, needsAnalysis }) => {
@@ -309,6 +310,7 @@ function StatusBar({ inert }: { inert?: boolean }) {
 /** Ctrl/⌘+B folds the sidebar, Alt+1…0 jump to a page, Escape closes the drawer. */
 function useShortcuts({ toggleSidebar, closeDrawer }: { toggleSidebar: () => void; closeDrawer: () => void }) {
   const navigate = useNavigate();
+  const tournamentSettings = useSettings().data?.tournament_settings ?? false;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
@@ -316,7 +318,7 @@ function useShortcuts({ toggleSidebar, closeDrawer }: { toggleSidebar: () => voi
         e.preventDefault();
         toggleSidebar();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && /^[0-9]$/.test(e.key) && !typing) {
-        const page = PAGES[(e.key === "0" ? 10 : Number(e.key)) - 1];
+        const page = visiblePages(tournamentSettings)[(e.key === "0" ? 10 : Number(e.key)) - 1];
         if (page) {
           e.preventDefault();
           void navigate(page.path);
@@ -325,7 +327,7 @@ function useShortcuts({ toggleSidebar, closeDrawer }: { toggleSidebar: () => voi
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate, toggleSidebar, closeDrawer]);
+  }, [navigate, toggleSidebar, closeDrawer, tournamentSettings]);
 }
 
 export function Layout() {

@@ -3533,6 +3533,12 @@
             "title": "Download Maps",
             "description": "Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for analyses, Detailed Map Analysis and Play Goals.",
             "default": true
+          },
+          "tournament_settings": {
+            "type": "boolean",
+            "title": "Tournament Settings",
+            "description": "Show Map Pool Practice in the Improve navigation.",
+            "default": false
           }
         },
         "type": "object",
@@ -9756,6 +9762,17 @@
               }
             ],
             "title": "Download Maps"
+          },
+          "tournament_settings": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tournament Settings"
           },
           "client": {
             "anyOf": [
