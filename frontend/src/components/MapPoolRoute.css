@@ -1,0 +1,58 @@
+/* Map Pool Practice's pink route (MapPoolRoute.tsx): over the page's columns and suggestions, never in the way */
+.pool-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.pool-route {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-raised);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pool-route__lines path,
+.pool-route__flow path {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+
+.pool-route__lines path {
+  stroke: var(--accent);
+}
+
+.pool-route__arrows path {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* outside the focus band: faint, blurred into the background */
+.pool-route__far {
+  opacity: 0.22;
+}
+
+/* the flow along the learning order: a lighter pink travelling down the lines */
+.pool-route__flow path {
+  stroke: var(--accent-hover);
+  stroke-dasharray: 14 34;
+  animation: pool-route-flow var(--dur-flow) linear infinite;
+}
+
+@keyframes pool-route-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-route__flow {
+    display: none;
+  }
+}

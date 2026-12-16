@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { MapPoolTable } from "../components/MapPoolTable";
+import { MapPoolRoute } from "../components/MapPoolRoute";
 import { MapPoolSuggestions, MapPoolTrain } from "../components/MapPoolTrain";
 import { cx } from "../lib/cx";
 import { skippedNote } from "../lib/mapPool";
@@ -19,6 +20,7 @@ export default function MapPoolPracticePage() {
   const { loaded, rows, skipped, reading, error, pools } = s;
   const [asking, setAsking] = useState<SavedPoolSummary | null>(null);
   const [dragging, setDragging] = useState<number | null>(null); // a table row on its way to the Map to Train box
+  const view = useRef<HTMLDivElement>(null); // the columns and the suggestions: what the pink route is drawn over
   const drop = { accept: ACCEPT, onFiles: poolStore.read, onSkipped: poolStore.skip, busy: reading };
   const note = skippedNote(skipped);
   const problems = (
@@ -58,6 +60,7 @@ export default function MapPoolPracticePage() {
           <Button className="pool-back" onClick={poolStore.empty}>
             <IconArrowLeft /> Back
           </Button>
+          <div className="pool-view" ref={view}>
           <div className={cx("pool-columns", s.search?.status === "done" && "pool-columns--results")}>
           <div className="pool-config">
             <div className="pool-config__head">
@@ -98,6 +101,8 @@ export default function MapPoolPracticePage() {
               <MapPoolSuggestions row={rows.find((r) => r.id === s.trainId) ?? null} search={s.search} />
             </div>
           )}
+          {s.search?.status === "done" && <MapPoolRoute viewRef={view} />}
+          </div>
         </>
       )}
     </Page>

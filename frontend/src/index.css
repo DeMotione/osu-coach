@@ -40,6 +40,7 @@
 @import "./pages/MapPoolPracticePage.css";
 @import "./components/MapPoolTable.css";
 @import "./components/MapPoolTrain.css";
+@import "./components/MapPoolRoute.css";
 @import "./components/AddGoalDialog.css";
 @import "./pages/TipsPage.css";
 @import "./pages/SkillsPage.css";
