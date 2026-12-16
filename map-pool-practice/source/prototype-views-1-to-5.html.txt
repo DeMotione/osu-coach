@@ -207,12 +207,14 @@ input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </sc-if>
 <sc-if value="{{ hasTrain }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 16px">
-<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 18px">
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
 <span style="padding: 3px 10px; border-radius: 4px; background: {{ t.bg }}; color: {{ t.fg }}; font-size: 13px; font-weight: 700">{{ t.slotText }}</span>
 <div style="font-size: 17px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere">{{ t.name }}</div>
 <div style="font-size: 13px; color: #c4c4c4; overflow-wrap: anywhere">{{ t.diffName }}</div>
 </div>
+<sc-if value="{{ t.hasCover }}" hint-placeholder-val="{{ true }}"><img src="{{ t.cover }}" alt="" style="flex: none; width: 88px; height: 88px; border-radius: 14px; object-fit: cover; background: #2f2f30"></sc-if>
+<sc-if value="{{ t.noCover }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="flex: none; width: 88px; height: 88px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #2f2f30; color: #a8a8a8"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="18" r="3"/><circle cx="18" cy="15" r="3"/><path d="M10 18V6l11-2v11"/></svg></div></sc-if>
 <button type="button" class="ghost" aria-label="Take this map out of the box" onClick="{{ clearTrain }}" style="flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #b8b8b8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 12px 32px">
@@ -267,10 +269,10 @@ const MODS = [
   { id: 'TB', label: 'Tiebreaker', min: 1, max: 1, color: '#f0f0f0' }
 ];
 const TINT = { NM: '#26343e', HR: '#422a2c', HD: '#3d3622', DT: '#352d45', FM: '#2d3a20', TB: '#424242' };
-// Sample pool: [name, [[difficulty, stars, BPM, AR, seconds], ...], slot]
+// Sample pool: [name, [[difficulty, stars, BPM, AR, seconds], ...], slot, background image]
 const SAMPLE = [
   ['lumious2 – clarity rmx (hayakou bootleg) (cut ver.)', [["hayakou's bootleg", 7.07, 235, 9.7, 36]], 'NM 1'],
-  ['Sample Artist – Northbound', [['Insane', 5.02, 150, 8.5, 140], ['Hyper', 4.11, 150, 8, 140], ['Normal', 2.36, 150, 5, 138]], 'DT 1'],
+  ['Sample Artist – Northbound', [['Insane', 5.02, 150, 8.5, 140], ['Hyper', 4.11, 150, 8, 140], ['Normal', 2.36, 150, 5, 138]], 'DT 1', '/_blob/b503059daed3c59e2000ebd9c2763dd9'],
   ['Shiggy Jr. – oyasumi (Speed Up Ver.)', [["emu's Special", 7.08, 250, 9.6, 34]], 'NM 2'],
   ['Sample Artist – Slow Comet', [['Extra', 6.55, 190, 9.3, 101], ['Insane', 5.2, 190, 9, 101]], 'HD 1'],
   ['Jeff Rosenstock – Killer Headache (feat. Pierce Jordan)', [["KUMOCHA'S EXTREME", 7.07, 269, 9.8, 53]], 'NM 3'],
@@ -294,7 +296,7 @@ const tidy = (maps) => maps.every((m) => m.slot) ? maps.slice().sort((a, b) => r
 const poolKey = (maps) => maps.map((m) => [m.id, m.d, m.slot].join(':')).join('|');
 // Sample saved pools for the list on the upload screen.
 const POOLS = ['Spring Cup – Qualifiers', 'Spring Cup – Round of 16', 'Spring Cup – Quarterfinals', 'Autumn Open – Finals'];
-const samplePool = () => tidy(SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, sample: true, slot: s[2] })));
+const samplePool = () => tidy(SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, covers: [s[3]], sample: true, slot: s[2] })));
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
 // Reads one .osu file's text.
@@ -306,30 +308,41 @@ function readOsu(text) {
     if (!line || line.startsWith('//')) continue;
     if (section === '[Metadata]' || section === '[Difficulty]') { const i = line.indexOf(':'); info[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
     else if (section === '[TimingPoints]') { const p = line.split(','); if (Number(p[1]) > 0) timing.push([Number(p[0]), Number(p[1])]); }
+    else if (section === '[Events]') { const m = line.match(/^(?:0|Background)\s*,[^,]*,\s*"?([^",]+)"?/i); if (m && !info.Background) info.Background = m[1].trim(); }
     else if (section === '[HitObjects]') times.push(Number(line.split(',')[2]));
   }
   if (!info.Title || !times.length) return null;
   const last = times[times.length - 1], held = {};
   timing.forEach((t, i) => { const end = i + 1 < timing.length ? timing[i + 1][0] : last; held[t[1]] = (held[t[1]] || 0) + Math.max(0, end - t[0]); });
   const beat = Number(Object.keys(held).sort((a, b) => held[b] - held[a])[0]);
-  return { name: info.Artist + ' – ' + info.Title, diff: [info.Version, null, beat ? Math.round(60000 / beat) : null, Number(info.ApproachRate || info.OverallDifficulty), Math.round((last - times[0]) / 1000)] };
+  return { background: info.Background, name: info.Artist + ' – ' + info.Title, diff: [info.Version, null, beat ? Math.round(60000 / beat) : null, Number(info.ApproachRate || info.OverallDifficulty), Math.round((last - times[0]) / 1000)] };
 }
-// An .osz is a zip: pull out every .osu inside it.
+// An .osz is a zip with the .osu files and their background images.
 async function readOsz(buffer) {
-  const v = new DataView(buffer), out = []; let e = buffer.byteLength - 22;
+  const v = new DataView(buffer), out = [], files = {}, covers = {}; let e = buffer.byteLength - 22;
   while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) return out;
   let at = v.getUint32(e + 16, true);
   for (let k = v.getUint16(e + 10, true); k > 0; k--) {
     const method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true), nameLen = v.getUint16(at + 28, true), local = v.getUint32(at + 42, true);
-    const name = new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameLen));
-    if (/\.osu$/i.test(name)) {
-      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-      let blob = new Blob([new Uint8Array(buffer, start, size)]);
-      if (method === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
-      const map = readOsu(await blob.text()); if (map) out.push(map);
-    }
+    files[new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameLen)).replace(/\\/g, '/').toLowerCase()] = { method, size, local };
     at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  const open = async (f) => {
+    const start = f.local + 30 + v.getUint16(f.local + 26, true) + v.getUint16(f.local + 28, true), blob = new Blob([new Uint8Array(buffer, start, f.size)]);
+    return f.method === 8 ? new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : blob;
+  };
+  // Each difficulty names its own background image, and several often share one.
+  const coverOf = async (name) => {
+    const key = (name || '').replace(/\\/g, '/').toLowerCase(), type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[key.split('.').pop()];
+    if (!files[key] || !type) return null;
+    if (!covers[key]) covers[key] = URL.createObjectURL(new Blob([await open(files[key])], { type }));
+    return covers[key];
+  };
+  for (const name of Object.keys(files)) {
+    if (!name.endsWith('.osu')) continue;
+    const map = readOsu(await (await open(files[name])).text());
+    if (map) out.push({ ...map, cover: await coverOf(map.background).catch(() => null) });
   }
   return out;
 }
@@ -345,7 +358,7 @@ class Component extends DCLogic {
     this.state = this.forStage(props.stage ?? 'empty');
   }
   forStage(stage) {
-    const maps = stage === 'empty' || stage === 'confirm' ? [] : SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, sample: true, slot: stage === 'ready' || i < 8 ? s[2] : null }));
+    const maps = stage === 'empty' || stage === 'confirm' ? [] : SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, covers: [s[3]], sample: true, slot: stage === 'ready' || i < 8 ? s[2] : null }));
     return { maps: tidy(maps), pools: POOLS.map((name, i) => ({ id: 'p' + i, name, maps: samplePool() })), poolId: null, askId: stage === 'confirm' ? 'p1' : null, open: null, diffOpen: null, train: stage === 'searching' ? 1 : null, naming: false, poolName: '', nameMissing: false, savedName: '', savedPool: '', dragId: null, overTrain: false, drag: false, skipped: [] };
   }
   componentDidUpdate(prev) { if (prev.stage !== this.props.stage) this.setState(this.forStage(this.props.stage ?? 'empty')); }
@@ -358,7 +371,7 @@ class Component extends DCLogic {
         if (/\.osu$/i.test(f.name)) { const m = readOsu(await f.text()); if (m) got = [m]; }
         else if (/\.osz$/i.test(f.name)) got = await readOsz(await f.arrayBuffer());
       } catch (err) { got = []; }
-      if (got.length) found.push({ name: got[0].name, diffs: got.map((g) => g.diff) }); else skipped.push(f.name);
+      if (got.length) found.push({ name: got[0].name, diffs: got.map((g) => g.diff), covers: got.map((g) => g.cover || null) }); else skipped.push(f.name);
     }
     this.setState((s) => {
       const key = (m) => m.name + '|' + m.diffs.map((d) => d[0]).join('|'), seen = new Set(s.maps.map(key)), fresh = [];
@@ -411,7 +424,8 @@ class Component extends DCLogic {
     const rows = maps.map((m, i) => {
       const mod = m.slot && MODS.find((x) => x.id === parts(m.slot).mod), multi = m.diffs.length > 1, up = i >= 6 && i >= total - 5;
       const downDiff = !(i >= 4 && i >= total - 4);
-      return { ...this.stats(m), id: m.id, name: m.name, multi, single: !multi, diffName: m.diffs[m.d][0], diffLabel: 'Difficulty ' + m.diffs[m.d][0] + ' for ' + m.name,
+      const cover = (m.covers && (m.covers[m.d] || m.covers[0])) || null;
+      return { ...this.stats(m), id: m.id, cover, hasCover: !!cover, noCover: !cover, name: m.name, multi, single: !multi, diffName: m.diffs[m.d][0], diffLabel: 'Difficulty ' + m.diffs[m.d][0] + ' for ' + m.name,
         diffOpen: diffOpen === m.id, diffLine: diffOpen === m.id ? '#ff70b3' : '#5a5a5b', diffTop: downDiff ? 'calc(100% - 4px)' : 'auto', diffBottom: downDiff ? 'auto' : 'calc(100% - 4px)',
         toggleDiff: () => this.setState((s) => ({ open: null, diffOpen: s.diffOpen === m.id ? null : m.id })),
         diffs: m.diffs.map((x, j) => ({ label: x[0], sr: this.stats({ ...m, d: j }).sr, on: j === m.d, bg: j === m.d ? '#4a2a3a' : 'transparent', fg: j === m.d ? '#ff9aca' : '#ffffff',

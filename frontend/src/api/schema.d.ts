@@ -899,6 +899,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The saved map pools
+         * @description Names only, in the order they were first saved; ``GET /api/map-pools/{id}`` has a pool's maps.
+         */
+        get: operations["pools_api_map_pools_get"];
+        put?: never;
+        /**
+         * Save a map pool
+         * @description A new pool in the list, whether or not every map has a slot yet.
+         */
+        post: operations["create_pool_api_map_pools_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pools/{pool_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A saved map pool */
+        get: operations["pool_api_map_pools__pool_id__get"];
+        /**
+         * Save a saved map pool again
+         * @description The pool is changed in place, also under a new name: no copy is made.
+         */
+        put: operations["update_pool_api_map_pools__pool_id__put"];
+        post?: never;
+        /** Remove a saved map pool */
+        delete: operations["delete_pool_api_map_pools__pool_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3151,6 +3197,13 @@ export interface components {
              * @default 1
              */
             next_id: number;
+            /**
+             * Pool Id
+             * @description The saved pool it was opened from or saved as: saving updates it.
+             */
+            pool_id?: string | null;
+            /** Pool Name */
+            pool_name?: string | null;
         };
         /** PoolDraftRow */
         PoolDraftRow: {
@@ -3402,6 +3455,48 @@ export interface components {
             end_miss_share: number | null;
             /** End Object Share */
             end_object_share: number | null;
+        };
+        /**
+         * SavePool
+         * @description A pool to save: its name, its maps and each map's difficulty and slot.
+         */
+        SavePool: {
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @default 1
+             */
+            next_id: number;
+        };
+        /**
+         * SavedPool
+         * @description A saved pool (``map_pools.json`` in the data folder).
+         */
+        SavedPool: {
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @default 1
+             */
+            next_id: number;
+            /** Id */
+            id: string;
+        };
+        /**
+         * SavedPoolSummary
+         * @description A saved pool in the Map Pools list.
+         */
+        SavedPoolSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ScanJob */
         ScanJob: {
@@ -6247,6 +6342,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolDraft"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pools_api_map_pools_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPoolSummary"][];
+                };
+            };
+        };
+    };
+    create_pool_api_map_pools_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePool"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pool_api_map_pools__pool_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_pool_api_map_pools__pool_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePool"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_pool_api_map_pools__pool_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */

@@ -2809,6 +2809,228 @@
           }
         }
       }
+    },
+    "/api/map-pools": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "The saved map pools",
+        "description": "Names only, in the order they were first saved; ``GET /api/map-pools/{id}`` has a pool's maps.",
+        "operationId": "pools_api_map_pools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedPoolSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Pools Api Map Pools Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Save a map pool",
+        "description": "A new pool in the list, whether or not every map has a slot yet.",
+        "operationId": "create_pool_api_map_pools_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pools/{pool_id}": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "A saved map pool",
+        "operationId": "pool_api_map_pools__pool_id__get",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Save a saved map pool again",
+        "description": "The pool is changed in place, also under a new name: no copy is made.",
+        "operationId": "update_pool_api_map_pools__pool_id__put",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Remove a saved map pool",
+        "operationId": "delete_pool_api_map_pools__pool_id__delete",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8829,6 +9051,30 @@
             "title": "Next Id",
             "description": "The id the next map added gets.",
             "default": 1
+          },
+          "pool_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Id",
+            "description": "The saved pool it was opened from or saved as: saving updates it."
+          },
+          "pool_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Name"
           }
         },
         "type": "object",
@@ -9548,6 +9794,90 @@
           "end_object_share"
         ],
         "title": "ReadingKpis"
+      },
+      "SavePool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rows"
+        ],
+        "title": "SavePool",
+        "description": "A pool to save: its name, its maps and each map's difficulty and slot."
+      },
+      "SavedPool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "default": 1
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rows",
+          "id"
+        ],
+        "title": "SavedPool",
+        "description": "A saved pool (``map_pools.json`` in the data folder)."
+      },
+      "SavedPoolSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SavedPoolSummary",
+        "description": "A saved pool in the Map Pools list."
       },
       "ScanJob": {
         "properties": {

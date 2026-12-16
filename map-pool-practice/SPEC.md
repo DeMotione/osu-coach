@@ -16,7 +16,7 @@ Rules for the build:
 
 1. Use the app's own framework, components, colours, icons and table styles wherever they exist. The design copies the app's look from screenshots, so if a value differs slightly from the app's own, the app's value wins.
 2. Don't rebuild the left menu, top bar or bottom status bar. They are in the design only for context.
-3. All maps, numbers and pool names in the design are examples. Never ship them.
+3. All maps, images, numbers and pool names in the design are examples. Never ship them.
 4. `03` to `06` are one page in different states, not separate pages.
 5. Follow the app's existing way of doing translations, light and dark theme, storage and file access.
 
@@ -28,7 +28,7 @@ Rules for the build:
 | 2 | Pop-up: remove a saved pool | `02-remove-pool-popup` |
 | 3 | Configure the pool | `03-configure-pool`, `03b` to `03f` |
 | 4 | Pool ready (every map has a slot) | `04-pool-ready` |
-| 5 | Finding suggestions (loading) | `05-finding-suggestions` |
+| 5 | Finding suggestions (loading) | `05-finding-suggestions`, `05b-map-without-image` |
 | 6 | Suggestions found | `06-suggestions-found-2560-wide`, `06-suggestions-found-1920-wide` |
 
 ---
@@ -58,6 +58,8 @@ There is no Back button on this view.
 - `.osz` is a zip with one or more `.osu` files. It becomes one row in the table, with all its difficulties in the Difficulty dropdown.
 - Read artist, title, difficulty name, BPM, AR and length. If the app already has a beatmap parser, use that.
 - BPM is the one used for the longest part of the map.
+- **Map image:** the `.osu` file names its background image in the `[Events]` section, like `0,0,"bg.jpg",0,0`. The image itself is inside the `.osz`. Each difficulty can have a different one. File names in the zip don't always match in upper and lower case, so ignore case.
+- A single `.osu` file has no image inside, only the name. Look for the map in the player's osu! library if the app can do that. Otherwise show the placeholder (`05b-map-without-image`).
 - If `ApproachRate` is missing (old maps), use `OverallDifficulty`.
 - Skip a file that can't be read and keep going with the others. Show the message in `03f-wrong-file-message`: "1 file skipped" and "No map could be read from notes.txt. Only .osu and .osz files work here."
 - Don't add the same map twice.
@@ -137,7 +139,7 @@ SR must come from the app's real star rating calculator. The prototype only fake
 
 ### What a saved pool must remember
 
-The name, the maps, and for each map the chosen difficulty and slot. It must still be there after the app restarts.
+The name, the maps, and for each map the chosen difficulty, slot and image. It must still be there after the app restarts.
 
 **Right column:** title "2. Search for the Map Suggestions", text "Choose a map to train and get similar maps to practise on." Below it the "Map to Train" box with an empty drop area: "Drop a map here", "Hold a map in the table and drag it into this box."
 
@@ -154,7 +156,8 @@ It only sorts once every map has a slot. Sorting after each pick would move rows
 
 ## View 5: Finding suggestions
 
-- The "Map to Train" box shows the chosen map: slot, name, difficulty, SR, BPM, AR, length, and an X that empties the box.
+- The "Map to Train" box shows the chosen map: its image, slot, name, difficulty, SR, BPM, AR, length, and an X that empties the box.
+- **Image:** 88 × 88 px with 14 px rounded corners, on the right side of the box, between the map name and the X. Crop it to the middle, don't stretch it. Use the image of the chosen difficulty. Without an image, show a dark gray square with a music note.
 - The map's row in the table has a pink tint.
 - Below it a spinning circle, "Finding the best maps to train on", and "Looking for maps that play like this one. To switch, drag another map into the box."
 - Dropping another map starts a new search. A result from the old search must not show up afterwards.
@@ -163,7 +166,7 @@ It only sorts once every map has a slot. Sorting after each pick would move rows
 
 Three separate boxes in the right column, 24 px apart:
 
-1. **Map to Train:** the chosen map, with its numbers on the right. The table column on the left gets a little narrower (880 px).
+1. **Map to Train:** the chosen map with its numbers on the right. The image from view 5 sits directly to the left of SR. The table column on the left gets a little narrower (880 px).
 2. **Learning Fundamentals** (24 px title), with two tables:
    - **Step 1: easier patterns, same approach rate.** "Similar maps, but with a lower star rating and easier patterns."
    - **Step 2: easier patterns, lower BPM.** "Similar patterns, but with a lower BPM."

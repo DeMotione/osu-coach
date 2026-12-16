@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+POOL_NAME_MAX = 60
 
 
 class PoolStars(BaseModel):
@@ -43,6 +45,37 @@ class PoolDraft(BaseModel):
 
     rows: list[PoolDraftRow] = Field(default_factory=list)
     next_id: int = Field(1, ge=1, description="The id the next map added gets.")
+    pool_id: str | None = Field(None, description="The saved pool it was opened from or saved as: saving updates it.")
+    pool_name: str | None = Field(None, max_length=POOL_NAME_MAX)
+
+
+class SavedPoolSummary(BaseModel):
+    """A saved pool in the Map Pools list."""
+
+    id: str
+    name: str
+
+
+class SavePool(BaseModel):
+    """A pool to save: its name, its maps and each map's difficulty and slot."""
+
+    name: str = Field(min_length=1, max_length=POOL_NAME_MAX)
+    rows: list[PoolDraftRow]
+    next_id: int = Field(1, ge=1)
+
+    @field_validator("name")
+    @classmethod
+    def _named(cls, name: str) -> str:
+        name = name.strip()
+        if not name:
+            raise ValueError("Type a name first.")
+        return name
+
+
+class SavedPool(SavePool):
+    """A saved pool (``map_pools.json`` in the data folder)."""
+
+    id: str
 
 
 class PoolFiles(BaseModel):

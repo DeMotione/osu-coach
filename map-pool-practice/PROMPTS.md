@@ -25,7 +25,7 @@ Don't write any code yet. Tell me:
 Build view 1 from design/map-pool-practice/SPEC.md: the Upload view, including reading .osu and .osz files.
 Match screenshots/01-upload.png and 01b-upload-no-saved-pools.png. Exact sizes and colours are in views/01-upload.html.
 The Map Pools list can be empty for now. After a successful upload, show the maps as a simple list. The real table comes in the next step.
-Add tests for reading files: one .osu, one .osz with several difficulties, a broken file, a wrong file type and a duplicate.
+Add tests for reading files: one .osu, one .osz with several difficulties, a broken file, a wrong file type, a duplicate, and finding the background image (also when there is none).
 Only do this step.
 ```
 
@@ -52,7 +52,8 @@ Only do this step.
 
 ```
 Build the right column of view 3 and view 5 from design/map-pool-practice/SPEC.md: the Map to Train box, dragging a table row into it, clicking the six dots instead of dragging, and the loading state.
-Match screenshots 03-configure-pool, 03e-dragging-a-map and 05-finding-suggestions.
+Show the map's background image in the box, or the placeholder when there is none.
+Match screenshots 03-configure-pool, 03e-dragging-a-map, 05-finding-suggestions and 05b-map-without-image.
 Put the search behind one function that returns the three lists. For now it waits 2 seconds and returns clearly marked test data.
 Dropping another map must cancel the old search. Only do this step.
 ```

@@ -205,6 +205,14 @@ export const readPoolFiles = (files: File[]) => postFiles<Schemas["PoolFiles"]>(
 /** The pool open on Map Pool Practice, kept in the data folder across reloads and restarts. */
 export const loadPoolDraft = () => unwrap(api.GET("/api/map-pool/draft"));
 export const savePoolDraft = (draft: Schemas["PoolDraft"]) => unwrap(api.PUT("/api/map-pool/draft", { body: draft }));
+/** Saved map pools (``map_pools.json`` in the data folder). */
+export const listSavedPools = () => unwrap(api.GET("/api/map-pools"));
+export const getSavedPool = (id: string) => unwrap(api.GET("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } } }));
+export const createSavedPool = (pool: Schemas["SavePool"]) => unwrap(api.POST("/api/map-pools", { body: pool }));
+export const updateSavedPool = (id: string, pool: Schemas["SavePool"]) =>
+  unwrap(api.PUT("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } }, body: pool }));
+export const deleteSavedPool = (id: string) =>
+  unwrap(api.DELETE("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } } }));
 
 // ------------------------------------------------------------------ analysis pages
 const page = <T>(name: string, fn: () => Promise<T>) =>
