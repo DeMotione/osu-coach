@@ -4,10 +4,11 @@ import { Children, type CSSProperties, type ReactNode } from "react";
 import { Hint } from "./Hint";
 
 // ------------------------------------------------------------------ page structure
-/** A page. Its title is a heading for screen readers only: the sidebar and the toolbar show which page this is. */
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+/** A page. Its title is a heading for screen readers only: the sidebar and the toolbar show which page this is.
+ * ``wide``: the page takes the whole window's width from the left, instead of a centred column (Map Pool Practice). */
+export function Page({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="page">
+    <div className={wide ? "page page--wide" : "page"}>
       <h1 className="visually-hidden">{title}</h1>
       {children}
     </div>

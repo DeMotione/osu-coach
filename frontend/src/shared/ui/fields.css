@@ -390,6 +390,45 @@
   color: var(--text);
 }
 
+/* the area only takes drops; its button opens the chooser */
+.dropzone--static {
+  cursor: default;
+}
+
+.dropzone--static:hover:not(.over) {
+  border-color: var(--control-base);
+  background: var(--well);
+  color: var(--muted);
+}
+
+/* the page's main drop area */
+.dropzone--large {
+  flex: 1;
+  gap: var(--s-3-5);
+  padding: var(--s-7) var(--s-5);
+  border-width: 2px;
+  border-radius: var(--radius-btn);
+}
+
+.dropzone--large .dropzone__icon {
+  color: var(--accent);
+}
+
+.dropzone--large .dropzone__title {
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+.dropzone--large .small {
+  max-width: 440px;
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+.dropzone__action {
+  margin-top: var(--s-2);
+}
+
 .dropzone input {
   display: none;
 }

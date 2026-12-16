@@ -1,10 +1,10 @@
 /** Controls: text and number fields, drop-downs, checkboxes, switches, choices, tabs, files. */
-import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 import { cx } from "../../lib/cx";
 import { int } from "../../lib/format";
 import { IconUpload } from "../icons";
-import { Toggle } from "./Button";
+import { Button, Toggle } from "./Button";
 import { Hint } from "./Hint";
 
 // ------------------------------------------------------------------ controls
@@ -181,31 +181,43 @@ export function Tabs<T extends string>({
   );
 }
 
+/**
+ * Where files are dropped. Without ``action`` the whole area is a button that opens the file chooser; with it, the area
+ * only takes drops and the chooser opens from a primary button labelled ``action``. ``large``: the page's main drop
+ * area (a bigger icon and title), filling the height its container gives it.
+ */
 export function Dropzone({
   accept,
   multiple = true,
   onFiles,
   title,
   help,
+  action,
+  large = false,
+  className,
 }: {
   accept: string;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
   title: ReactNode;
   help?: ReactNode;
+  action?: ReactNode;
+  large?: boolean;
+  className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const exts = accept.split(",").map((s) => s.trim().toLowerCase());
   const keep = (files: FileList | null) =>
     Array.from(files ?? []).filter((f) => exts.some((x) => f.name.toLowerCase().endsWith(x)));
+  const choose = () => input.current?.click();
+  const clickable = action
+    ? {}
+    : { role: "button", tabIndex: 0, onClick: choose, onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && choose() };
   return (
     <div
-      className={over ? "dropzone over" : "dropzone"}
-      role="button"
-      tabIndex={0}
-      onClick={() => input.current?.click()}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+      className={cx("dropzone", over && "over", large && "dropzone--large", action != null && "dropzone--static", className)}
+      {...clickable}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -218,11 +230,16 @@ export function Dropzone({
         if (files.length) onFiles(multiple ? files : files.slice(0, 1));
       }}
     >
-      <IconUpload width={22} height={22} />
-      <span>
+      <IconUpload width={large ? 44 : 22} height={large ? 44 : 22} className="dropzone__icon" />
+      <span className="dropzone__title">
         <strong>{title}</strong>
       </span>
       {help && <span className="small">{help}</span>}
+      {action && (
+        <Button variant="primary" className="dropzone__action" onClick={choose}>
+          {action}
+        </Button>
+      )}
       <input
         ref={input}
         type="file"
