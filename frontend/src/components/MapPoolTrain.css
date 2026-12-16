@@ -1,0 +1,271 @@
+/* Map Pool Practice's right column (MapPoolTrain.tsx; map-pool-practice/SPEC.md, views 3, 5 and 6) */
+.pool-train {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* the box a table row is dropped into */
+.pool-train__drop {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--s-5);
+  border: 2px dashed var(--control-base);
+  border-radius: var(--radius-btn);
+  background: var(--well);
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.pool-train__drop--filled {
+  border-style: solid;
+  border-color: var(--border-strong);
+}
+
+.pool-train__drop--active {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pool-train__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2-5);
+  text-align: center;
+}
+
+.pool-train__empty svg {
+  color: var(--accent);
+}
+
+.pool-train__empty-title {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+.pool-train__empty p,
+.pool-train__loading p,
+.pool-train__lead {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+.pool-train__lead {
+  max-width: none;
+}
+
+/* the chosen map */
+.pool-train__map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.pool-train__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.pool-train__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.pool-train__slot {
+  padding: var(--s-0-5) var(--s-2-5);
+  border-radius: var(--radius-sm);
+  background: var(--slot-soft, var(--surface-3));
+  color: var(--slot, var(--text-2));
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.pool-train__name {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pool-train__diff {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+/* the map's background image: cropped to the middle, never stretched */
+.pool-train__image {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-art);
+  object-fit: cover;
+  object-position: center;
+}
+
+.pool-train__image--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.pool-train__numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  margin: 0;
+}
+
+.pool-train__numbers div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-0-5);
+}
+
+.pool-train__numbers dt {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.pool-train__numbers dd {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the search running */
+.pool-train__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3-5);
+  padding: var(--s-6) var(--s-4) var(--s-5);
+  text-align: center;
+}
+
+.pool-train__loading .spinner {
+  width: 48px;
+  height: 48px;
+  border-width: 5px;
+}
+
+.pool-train__loading-title {
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.pool-train__fundamentals .card__title {
+  font-size: var(--t-heading);
+}
+
+/* Learning Fundamentals: Step 2 under Step 1, or side by side 32px apart when each table has 600px (the results'
+ * room, MapPoolPracticePage.css) */
+.pool-train__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+}
+
+@container (min-width: 1280px) {
+  .pool-train__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-6);
+    row-gap: var(--s-2);
+  }
+
+  /* each step's title, intro, note, paging and table on the rows they share with the other step: both notes and both
+   * tables start at the same height, whatever the texts' lengths */
+  .pool-train__steps > .section {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+}
+
+.pool-train__steps .section__title {
+  font-size: var(--t-lg);
+}
+
+.pool-train__note .alert {
+  margin: var(--s-1) 0;
+}
+
+.pool-train__nav:empty,
+.pool-train__note:empty {
+  display: none;
+}
+
+@container (min-width: 1280px) {
+  /* side by side, an empty paging or note row still holds its place in the shared rows (a list of five or fewer, a
+   * step whose maps are at the right AR) */
+  .pool-train__steps .pool-train__nav:empty,
+  .pool-train__steps .pool-train__note:empty {
+    display: block;
+  }
+}
+
+.pool-train__steps > .section + .section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* a step's Back / Forward / Other maps, right above its table */
+.pool-train__nav {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* view 6: the chosen map on one row, its image right before its numbers; on a narrow box the numbers wrap under it,
+ * and the X stays in the corner */
+.pool-train__row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+  min-width: 0;
+}
+
+.pool-train__row .pool-train__info {
+  flex: 1 1 160px;
+}
+
+.pool-train__row .pool-train__numbers {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--s-5);
+}
+
+/* a DT slot's speeds, under the chosen map's numbers */
+.pool-train__speed {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+  max-width: 440px;
+}
+
+.pool-train__speed .range-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.pool-train__apply {
+  flex: none;
+}

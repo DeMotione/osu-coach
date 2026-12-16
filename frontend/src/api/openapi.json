@@ -2706,6 +2706,433 @@
           }
         }
       }
+    },
+    "/api/map-pool/files": {
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Read a map pool's .osu / .osz files",
+        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept\nwith the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file\nis left out.",
+        "operationId": "read_files_api_map_pool_files_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_files_api_map_pool_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolFiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/images/{name}": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "A map's background image",
+        "operationId": "image_api_map_pool_images__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/draft": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "The pool open on the Map Pool Practice page",
+        "description": "Kept across reloads and restarts; no rows: the page shows the upload view.",
+        "operationId": "draft_api_map_pool_draft_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraft"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Keep the pool open on the Map Pool Practice page",
+        "operationId": "save_draft_api_map_pool_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoolDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pools": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "The saved map pools",
+        "description": "Names only, in the order they were first saved; ``GET /api/map-pools/{id}`` has a pool's maps.",
+        "operationId": "pools_api_map_pools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedPoolSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Pools Api Map Pools Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Save a map pool",
+        "description": "A new pool in the list, whether or not every map has a slot yet.",
+        "operationId": "create_pool_api_map_pools_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pools/{pool_id}": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "A saved map pool",
+        "operationId": "pool_api_map_pools__pool_id__get",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Save a saved map pool again",
+        "description": "The pool is changed in place, also under a new name: no copy is made.",
+        "operationId": "update_pool_api_map_pools__pool_id__put",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePool"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPool"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Remove a saved map pool",
+        "operationId": "delete_pool_api_map_pools__pool_id__delete",
+        "parameters": [
+          {
+            "name": "pool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pool Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/similar": {
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Maps that play like a map of the pool",
+        "description": "From the bundled pool, in the slot's mod (read from the table of maps with mods): the same AR, a similar BPM\nand star rating, ranked by how close they are and how they fit your skill ratings (your rating engine's).",
+        "operationId": "similar_api_map_pool_similar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarMaps"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required local data is unavailable or incompatible; `code` identifies it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3533,6 +3960,12 @@
             "title": "Download Maps",
             "description": "Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for analyses, Detailed Map Analysis and Play Goals.",
             "default": true
+          },
+          "tournament_settings": {
+            "type": "boolean",
+            "title": "Tournament Settings",
+            "description": "Show Map Pool Practice in the Improve navigation.",
+            "default": false
           }
         },
         "type": "object",
@@ -3568,6 +4001,24 @@
           "objects"
         ],
         "title": "ArMissRow"
+      },
+      "Body_read_files_api_map_pool_files_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": ".osu and .osz files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_read_files_api_map_pool_files_post"
       },
       "Body_upload_api_uploads_post": {
         "properties": {
@@ -8645,6 +9096,251 @@
         ],
         "title": "PlaylistStage"
       },
+      "PoolDifficulty": {
+        "properties": {
+          "md5": {
+            "type": "string",
+            "title": "Md5",
+            "description": "MD5 of the .osu file: the same difficulty is not added twice."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The difficulty's name ([Version])."
+          },
+          "bpm": {
+            "type": "number",
+            "title": "Bpm",
+            "description": "BPM of the longest part of the map, without mods."
+          },
+          "ar": {
+            "type": "number",
+            "title": "Ar",
+            "description": "Approach rate without mods (the overall difficulty on old maps without one)."
+          },
+          "length": {
+            "type": "number",
+            "title": "Length",
+            "description": "Seconds from the first object to the end of the last, without mods."
+          },
+          "stars": {
+            "$ref": "#/components/schemas/PoolStars"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "The difficulty's background image, served at ``GET /api/map-pool/images/{image}``; none: the file names none, or it wasn't in the .osz (a single .osu: in the scanned osu!stable Songs folder)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "md5",
+          "name",
+          "bpm",
+          "ar",
+          "length",
+          "stars"
+        ],
+        "title": "PoolDifficulty"
+      },
+      "PoolDraft": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "description": "The id the next map added gets.",
+            "default": 1
+          },
+          "pool_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Id",
+            "description": "The saved pool it was opened from or saved as: saving updates it."
+          },
+          "pool_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Name"
+          }
+        },
+        "type": "object",
+        "title": "PoolDraft",
+        "description": "The pool open on the Map Pool Practice page (``map_pool_draft.json`` in the data folder): the page opens it\nagain after a reload or a restart. No rows: the upload view."
+      },
+      "PoolDraftRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "map": {
+            "$ref": "#/components/schemas/PoolMap"
+          },
+          "diff": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Diff",
+            "description": "Index of the picked difficulty in ``map.difficulties``.",
+            "default": 0
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot",
+            "description": "The picked slot (\"NM 1\", \"TB 1\"), or none yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "map"
+        ],
+        "title": "PoolDraftRow"
+      },
+      "PoolFiles": {
+        "properties": {
+          "maps": {
+            "items": {
+              "$ref": "#/components/schemas/PoolMap"
+            },
+            "type": "array",
+            "title": "Maps"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Names of the files no map could be read from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps",
+          "skipped"
+        ],
+        "title": "PoolFiles"
+      },
+      "PoolMap": {
+        "properties": {
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "difficulties": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDifficulty"
+            },
+            "type": "array",
+            "title": "Difficulties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artist",
+          "title",
+          "difficulties"
+        ],
+        "title": "PoolMap",
+        "description": "One .osu file, or one .osz with all its osu!standard difficulties, hardest first."
+      },
+      "PoolStars": {
+        "properties": {
+          "nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nm"
+          },
+          "hr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr"
+          },
+          "hd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hd"
+          },
+          "dt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nm",
+          "hr",
+          "hd",
+          "dt"
+        ],
+        "title": "PoolStars",
+        "description": "The difficulty's star rating with each slot's mod (FM and TB play as no mod); ``null``: it couldn't be\ncalculated."
+      },
       "PracticeSection": {
         "properties": {
           "start": {
@@ -9213,6 +9909,90 @@
         ],
         "title": "ReadingKpis"
       },
+      "SavePool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rows"
+        ],
+        "title": "SavePool",
+        "description": "A pool to save: its name, its maps and each map's difficulty and slot."
+      },
+      "SavedPool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "next_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Next Id",
+            "default": 1
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rows",
+          "id"
+        ],
+        "title": "SavedPool",
+        "description": "A saved pool (``map_pools.json`` in the data folder)."
+      },
+      "SavedPoolSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SavedPoolSummary",
+        "description": "A saved pool in the Map Pools list."
+      },
       "ScanJob": {
         "properties": {
           "id": {
@@ -9756,6 +10536,17 @@
               }
             ],
             "title": "Download Maps"
+          },
+          "tournament_settings": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tournament Settings"
           },
           "client": {
             "anyOf": [
@@ -10479,6 +11270,177 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SetupUpdate"
+      },
+      "SimilarMaps": {
+        "properties": {
+          "maps": {
+            "items": {
+              "$ref": "#/components/schemas/MapRow"
+            },
+            "type": "array",
+            "title": "Maps"
+          },
+          "step1": {
+            "items": {
+              "$ref": "#/components/schemas/MapRow"
+            },
+            "type": "array",
+            "title": "Step1",
+            "description": "Step 1: easier patterns, same approach rate (lower stars, about the same BPM)."
+          },
+          "step2": {
+            "items": {
+              "$ref": "#/components/schemas/MapRow"
+            },
+            "type": "array",
+            "title": "Step2",
+            "description": "Step 2: easier patterns, lower BPM (the same patterns and AR, slower)."
+          },
+          "comfort": {
+            "type": "number",
+            "title": "Comfort",
+            "description": "The comfort level the skill demands are measured from."
+          },
+          "has_profile": {
+            "type": "boolean",
+            "title": "Has Profile",
+            "description": "Ranked by your skill ratings too (else by closeness only)."
+          },
+          "patterns": {
+            "type": "boolean",
+            "title": "Patterns",
+            "description": "The map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were; add its file again)."
+          },
+          "kind": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kind",
+            "description": "What the map is made of: streams, bursts, jumps, sliders."
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill",
+            "description": "The skill the map is about: the Skill demand column's."
+          },
+          "adjusted": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "similar",
+                "step1",
+                "step2"
+              ]
+            },
+            "type": "array",
+            "title": "Adjusted",
+            "description": "The lists no map at the map's AR fitted: theirs are maps of any AR with its patterns, played with osu!lazer's Difficulty Adjust (mod DA) set to its AR. Only for lazer players."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps",
+          "comfort",
+          "has_profile",
+          "patterns"
+        ],
+        "title": "SimilarMaps",
+        "description": "Maps of the bundled pool that play like the map to train, in its slot's mod, best first: Similar Maps\n(``maps``) and Learning Fundamentals' two steps, the same patterns made easier."
+      },
+      "SimilarRequest": {
+        "properties": {
+          "mod": {
+            "type": "string",
+            "enum": [
+              "NM",
+              "HR",
+              "HD",
+              "DT",
+              "FM",
+              "TB"
+            ],
+            "title": "Mod",
+            "description": "The slot's mod; FM and TB play as NM."
+          },
+          "stars": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stars",
+            "description": "Stars with the mod."
+          },
+          "bpm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Bpm",
+            "description": "BPM with the mod."
+          },
+          "ar": {
+            "type": "number",
+            "maximum": 11.0,
+            "minimum": 0.0,
+            "title": "Ar",
+            "description": "AR with the mod."
+          },
+          "md5s": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Md5S",
+            "description": "Its difficulties: never suggested as similar to itself."
+          },
+          "md5": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Md5",
+            "description": "The difficulty picked: its patterns are measured from its kept .osu."
+          },
+          "rates": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rates",
+            "description": "A DT slot's speeds to look at (lowest, highest; 1.10–2.00): lazer's DT with a custom speed. Each map is listed once, at its best speed. None, another slot or osu!stable: 1.5× only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mod",
+          "stars",
+          "bpm",
+          "ar"
+        ],
+        "title": "SimilarRequest",
+        "description": "The tournament map to train, with its slot's mod: its numbers after the mod (as the pool table shows them)."
       },
       "SkillMeta": {
         "properties": {
@@ -11958,6 +12920,10 @@
     {
       "name": "Play Goals",
       "description": "FC a map, find PP opportunities, or improve HD/DT with local evidence."
+    },
+    {
+      "name": "Map Pool Practice",
+      "description": "A tournament map pool read from .osu / .osz files."
     },
     {
       "name": "Get maps into osu!",

@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
-import { IconBulb, IconFolder, IconGauge, IconGear, IconKeys, IconMagnify, IconMap, IconSliders, IconStairs, IconTarget, IconTrend, IconWave } from "../shared";
+import { IconBulb, IconFolder, IconGauge, IconGear, IconKeys, IconMagnify, IconMap, IconSliders, IconStairs, IconTarget, IconTrend, IconTrophy, IconWave } from "../shared";
 
 
 interface NavItem {
@@ -8,6 +8,8 @@ interface NavItem {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   /** Needs an analysed profile to show anything: dimmed in the sidebar until one exists. */
   needsAnalysis?: boolean;
+  /** Show only when Tournament Settings is enabled. */
+  tournamentOnly?: boolean;
   /** What the page is for, in a sentence (the setup guide's tour). */
   about: string;
 }
@@ -99,6 +101,13 @@ export const NAV: NavGroup[] = [
         about: "What to change in your tablet area, sensitivity, offset or keys, with the exact values, and what to keep.",
       },
       {
+        path: "/map-pool-practice",
+        label: "Map Pool Practice",
+        icon: IconTrophy,
+        tournamentOnly: true,
+        about: "Practice maps from a tournament map pool.",
+      },
+      {
         path: "/maps",
         label: "Skill Development",
         icon: IconMap,
@@ -131,8 +140,15 @@ export const SETTINGS: NavItem = {
 };
 const SETTINGS_GROUP: NavGroup = { group: "Settings", about: SETTINGS.about, items: [SETTINGS] };
 
-/** The pages in sidebar order, for the Alt+number shortcuts. */
-export const PAGES: NavItem[] = NAV.flatMap((g) => g.items);
+export const visibleNav = (tournamentSettings: boolean): NavGroup[] =>
+  NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.tournamentOnly || tournamentSettings),
+  }));
+
+/** The visible pages in sidebar order, for the Alt+number shortcuts. */
+export const visiblePages = (tournamentSettings: boolean): NavItem[] =>
+  visibleNav(tournamentSettings).flatMap((group) => group.items);
 
 const isActive = (item: NavItem, pathname: string) => pathname === item.path || pathname.startsWith(`${item.path}/`);
 

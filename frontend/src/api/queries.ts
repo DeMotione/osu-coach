@@ -183,19 +183,39 @@ export const useAnalysisStatus = () =>
     refetchInterval: (q) => (q.state.data?.restoring ? RESTORE_POLL_MS : false),
   });
 
-export async function uploadFiles(files: File[]): Promise<Schemas["UploadedFile"][]> {
+/** Files sent as ``files`` of a multipart form (openapi-fetch doesn't send files). */
+async function postFiles<T>(path: string, files: File[]): Promise<T> {
   const form = new FormData();
   for (const f of files) form.append("files", f, f.name);
   let response: Response;
   try {
-    response = await fetch("/api/uploads", { method: "POST", body: form });
+    response = await fetch(path, { method: "POST", body: form });
   } catch {
     throw new ApiError(0, "offline", "osu! coach isn't running.");
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, body?.code ?? "error", body?.detail ?? "Upload failed.");
-  return body as Schemas["UploadedFile"][];
+  return body as T;
 }
+
+export const uploadFiles = (files: File[]) => postFiles<Schemas["UploadedFile"][]>("/api/uploads", files);
+
+/** Map Pool Practice: the maps of a pool's .osu / .osz files, read (and their stars calculated), not stored. */
+export const readPoolFiles = (files: File[]) => postFiles<Schemas["PoolFiles"]>("/api/map-pool/files", files);
+/** The pool open on Map Pool Practice, kept in the data folder across reloads and restarts. */
+export const loadPoolDraft = () => unwrap(api.GET("/api/map-pool/draft"));
+export const savePoolDraft = (draft: Schemas["PoolDraft"]) => unwrap(api.PUT("/api/map-pool/draft", { body: draft }));
+/** Maps of the bundled pool that play like a pool map with its slot's mod (``signal``: a newer search cancels it). */
+export const findSimilarMaps = (req: Schemas["SimilarRequest"], signal?: AbortSignal) =>
+  unwrap(api.POST("/api/map-pool/similar", { body: req, signal }));
+/** Saved map pools (``map_pools.json`` in the data folder). */
+export const listSavedPools = () => unwrap(api.GET("/api/map-pools"));
+export const getSavedPool = (id: string) => unwrap(api.GET("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } } }));
+export const createSavedPool = (pool: Schemas["SavePool"]) => unwrap(api.POST("/api/map-pools", { body: pool }));
+export const updateSavedPool = (id: string, pool: Schemas["SavePool"]) =>
+  unwrap(api.PUT("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } }, body: pool }));
+export const deleteSavedPool = (id: string) =>
+  unwrap(api.DELETE("/api/map-pools/{pool_id}", { params: { path: { pool_id: id } } }));
 
 // ------------------------------------------------------------------ analysis pages
 const page = <T>(name: string, fn: () => Promise<T>) =>

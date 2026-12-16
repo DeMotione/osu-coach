@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map Pool Practice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#ff70b3}a:hover{color:#ff9aca}
+.nav:hover{background:#201f23;color:#fff}
+.ghost:hover{background:#3b3b3b!important;color:#fff!important}
+.pink:hover{background:#ff8cc3!important}
+.danger:hover{background:#ff9dac!important}
+.pools li:last-child{border-bottom:0!important}
+.grey:hover{background:#4a4a4b!important}
+.opt-row:hover{background:#454546!important}
+.pick:hover{border-color:#fff!important}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pool th:first-child{border-top-left-radius:6px}.pool th:last-child{border-top-right-radius:6px}
+.pool tbody tr:last-child td{border-bottom:0!important}
+.pool tbody tr:hover td{background:#2b2b2c}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slide{transition:flex-grow .3s ease,width .3s ease,opacity .2s ease,margin .3s ease}
+input::placeholder{color:#a8a8a8;opacity:1}
+input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+.spin{animation:spin 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
+@media (max-width:1620px){.two .mid{display:none}}
+@media (max-width:860px){.side{flex:1 1 100%!important}.opt{display:none}.wrap{padding:20px 16px!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: #121114; color: #ffffff; font-family: 'Segoe UI', 'Noto Sans', system-ui, sans-serif">
+<aside class="side" style="flex: 0 0 248px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 20px; background: linear-gradient(180deg, #131214 0%, #161219 35%, #111415 100%)">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" style="flex: none"><circle cx="15" cy="15" r="15" fill="#ff70b3"/><circle cx="15" cy="15" r="10.500" fill="none" stroke="#ffffff" stroke-width="2.500"/><circle cx="15" cy="15" r="4.500" fill="#ffffff"/></svg>
+<div style="font-size: 18px; font-weight: 700">osu! <span style="font-weight: 400; color: #ff70b3">coach</span></div>
+</div>
+<nav aria-label="Main menu" style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 2px"><div style="padding: 0 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #b8b8b8">REPLAYS</div><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #e6e6e6; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span style="flex: 1">Replays</span><span style="padding: 2px 8px; border-radius: 2px; background: #ff70b3; color: #1a0a12; font-size: 11px; font-weight: 700">Start</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #e6e6e6; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5.8-5.8M10.5 8v5M8 10.5h5"/></svg><span style="flex: 1">Detailed Map Analysis</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><div style="padding: 0 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #b8b8b8">ANALYSIS</div><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 18a9 9 0 1 1 16 0z"/><path d="M12 15l4-5"/></svg><span style="flex: 1">Overview</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span style="flex: 1">Progress</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span style="flex: 1">Aim</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10.5 10h.01M14.5 10h.01M18 10h.01M7 14h10"/></svg><span style="flex: 1">Tapping</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M2 13c3-7 6-7 9 0s6 5 11-2"/></svg><span style="flex: 1">Sliders &amp; Reading</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><div style="padding: 0 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #b8b8b8">IMPROVE</div><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.300-1 2H9c0-.7-.3-1.300-1-2z"/></svg><span style="flex: 1">Tips</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 6h10M17 6h4M3 12h4M11 12h10M3 18h10M17 18h4"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg><span style="flex: 1">Setup Tips</span></a><a class="nav" href="#pool" aria-current="page" style="position: relative; display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; background: #27252b; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none"><span aria-hidden="true" style="position: absolute; left: 0; top: 10px; width: 3px; height: 16px; border-radius: 2px; background: #ff70b3"></span><span style="display: flex; color: #ff70b3"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 4h10v6a5 5 0 0 1-10 0zM12 15v5M8 20h8M7 6H3v1a4 4 0 0 0 4 4M17 6h4v1a4 4 0 0 1-4 4"/></svg></span><span>Map Pool Practice</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span style="flex: 1">Skill Development</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #b0b0b0; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg><span style="flex: 1">Goals &amp; Training</span></a><a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #e6e6e6; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span style="flex: 1">Play Goals</span></a></div>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 14px">
+<a class="nav" href="#pool" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; color: #e6e6e6; font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg><span style="flex: 1">Settings</span></a>
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div aria-hidden="true" style="width: 32px; height: 32px; border: 1px solid #a34b78; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #33202a; color: #ff9aca; font-size: 13px; font-weight: 700">?</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">No player yet</span><span style="font-size: 12px; color: #b8b8b8">Scan your replays · osu!lazer</span></div>
+</div>
+</div>
+</aside>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: radial-gradient(60% 420px at 100% 0%, #1d0f17 0%, rgba(18,17,20,0) 100%), radial-gradient(50% 500px at 0% 100%, #101a20 0%, rgba(18,17,20,0) 100%), #111112">
+<header style="display: flex; align-items: center; gap: 12px; min-height: 55px; box-sizing: border-box; padding: 8px 24px; background: #080808">
+<button type="button" class="ghost" aria-label="Toggle menu" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #c8c8c8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+<h1 style="margin: 0; flex: 1; font-size: 15px; font-weight: 700">Map Pool Practice</h1>
+<div style="display: flex; align-items: center; gap: 6px"><button type="button" class="ghost" aria-label="Tour" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #c8c8c8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg></button><div style="display: flex; padding: 3px; border-radius: 7px; background: #1c1c1d"><button type="button" class="ghost" aria-label="System theme" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: #3b3b3b; color: #ffffff; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button><button type="button" class="ghost" aria-label="Light theme" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #c8c8c8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M19 5l-1.400 1.400M6.400 17.600L5 19"/></svg></button><button type="button" class="ghost" aria-label="Dark theme" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #c8c8c8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg></button></div><button type="button" class="ghost" aria-label="Guide" style="width: 34px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #c8c8c8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18a2 2 0 0 1 2-1h13"/></svg></button></div>
+</header>
+
+<main id="pool" class="wrap" style="flex: 1; width: 100%; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<input ref="{{ fileRef }}" type="file" multiple accept=".osu,.osz" aria-label="Map pool files" onChange="{{ onFiles }}" style="display: none">
+
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 32px">
+<section aria-label="Saved map pools" style="box-sizing: border-box; border: 1px solid #363637; border-radius: 10px; background: #29292a; flex: 1 1 320px; max-width: 420px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Map Pools</h2>
+<div style="flex: 1 1 0px; min-height: 240px; overflow-y: auto; box-sizing: border-box; padding: 4px; border: 1px solid #424242; border-radius: 8px; background: #1b1b1c">
+<sc-if value="{{ hasPools }}" hint-placeholder-val="{{ true }}">
+<ul class="pools" style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{ poolList }}" as="p" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 2px; border-bottom: 1px solid #333333">
+<button type="button" class="ghost" title="{{ p.name }}" onClick="{{ p.load }}" style="flex: 1; min-width: 0; height: 46px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer">{{ p.name }}</button>
+<button type="button" class="ghost" aria-label="{{ p.removeLabel }}" onClick="{{ p.ask }}" style="flex: none; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #b8b8b8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{ noPools }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 12px 8px; font-size: 14px; line-height: 1.5; color: #b8b8b8">No saved map pools yet.</p>
+</sc-if>
+</div>
+</section>
+<section style="box-sizing: border-box; border: 1px solid #363637; border-radius: 10px; background: linear-gradient(180deg, #29292a 0%, #1e1e1f 100%); flex: 3 1 480px; min-width: 0; max-width: 960px; aspect-ratio: 16 / 9; align-self: flex-start; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Add your map pool</h2>
+<div onDragOver="{{ dragOver }}" onDragLeave="{{ dragLeave }}" onDrop="{{ drop }}" style="flex: 1; box-sizing: border-box; min-height: 320px; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; border-radius: 8px; border: 2px dashed {{ dropLine }}; background: {{ dropFill }}">
+<span style="display: flex; color: #ff70b3"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+<div style="font-size: 22px; font-weight: 700">Drop your map pool here</div>
+<div style="max-width: 440px; font-size: 14px; line-height: 1.5; color: #c4c4c4">Add all the .osu and .osz files of the pool at once.</div>
+<button type="button" class="pink" onClick="{{ browse }}" style="height: 40px; padding: 0 20px; border: 0; border-radius: 6px; background: #ff70b3; color: #1a0a12; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px">Choose files</button>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}">
+<a href="Main.dc.html" class="grey" style="align-self: flex-start; height: 36px; box-sizing: border-box; min-width: 120px; padding: 0 22px 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Back</a>
+</sc-if>
+<sc-if value="{{ showOwnBack }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="grey" onClick="{{ removeAll }}" style="border: 0; font-family: inherit; cursor: pointer; align-self: flex-start; height: 36px; box-sizing: border-box; min-width: 120px; padding: 0 22px 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); font-size: 14px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Back</button>
+</sc-if>
+<div style="display: {{ colsShown }}; flex-wrap: wrap; align-items: stretch; gap: 32px">
+<div style="flex: 3 1 min(720px, 100%); min-width: 0; max-width: {{ leftMax }}; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ showSteps }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 30px; font-weight: 700">1. Configure the Map Pool</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #b8b8b8">Select the correct difficulty and the correct pick for each map.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasMaps }}" hint-placeholder-val="{{ false }}">
+<section style="box-sizing: border-box; border: 1px solid #363637; border-radius: 10px; background: linear-gradient(180deg, #29292a 0%, #1e1e1f 100%); padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<h2 style="margin: 0; flex: 1 1 auto; font-size: 16px; font-weight: 700">Maps in this pool</h2>
+<button type="button" class="grey" onClick="{{ removeAll }}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #3b3b3b; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Remove all</button>
+</div>
+<table class="{{ tableClass }}" style="width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed">
+<thead><tr><th scope="col" class="" style="width: 28.5%; padding: 0 12px; height: 46px; text-align: left; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">Map</th><th scope="col" class="" style="width: 9%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">SR</th><th scope="col" class="opt" style="width: 7%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">BPM</th><th scope="col" class="opt mid" style="width: 6%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">AR</th><th scope="col" class="opt mid" style="width: 8%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">Length</th><th scope="col" class="" style="width: 18.5%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">Difficulty</th><th scope="col" class="" style="width: 15%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">Slot</th><th scope="col" class="" style="width: 8%; padding: 0 6px; height: 46px; text-align: center; font-size: 12px; font-weight: 700; color: #c4c4c4; background: #333333; border-bottom: 1px solid #424242">Remove</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<tr draggable="{{ showSteps }}" onDragStart="{{ r.dragStart }}" onDragEnd="{{ dragEnd }}" style="opacity: {{ r.fade }}; background: {{ r.rowBg }}; cursor: {{ rowCursor }}">
+<td style="padding: 10px 12px; font-size: 13px; line-height: 1.5; font-weight: 600; color: #ffffff; border-bottom: 1px solid #333333; overflow-wrap: anywhere">
+<div style="display: flex; align-items: center; gap: 8px"><sc-if value="{{ showSteps }}" hint-placeholder-val="{{ false }}"><button type="button" class="ghost" aria-label="{{ r.trainLabel }}" title="Drag to the training box, or click to send it there" onClick="{{ r.train }}" style="flex: none; width: 24px; height: 32px; margin-left: -6px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: #a8a8a8; cursor: grab"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20" fill="currentColor"><circle cx="5" cy="4" r="1.600"/><circle cx="5" cy="10" r="1.600"/><circle cx="5" cy="16" r="1.600"/><circle cx="11" cy="4" r="1.600"/><circle cx="11" cy="10" r="1.600"/><circle cx="11" cy="16" r="1.600"/></svg></button></sc-if><span style="min-width: 0">{{ r.name }}</span></div></td>
+<td class="" style="padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; border-bottom: 1px solid #333333">{{ r.sr }}</td><td class="opt" style="padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; border-bottom: 1px solid #333333">{{ r.bpm }}</td><td class="opt mid" style="padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; border-bottom: 1px solid #333333">{{ r.ar }}</td><td class="opt mid" style="padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; border-bottom: 1px solid #333333">{{ r.len }}</td>
+<td style="position: relative; padding: 10px 6px; border-bottom: 1px solid #333333">
+<sc-if value="{{ r.single }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 10px 0 12px; font-size: 13px; line-height: 1.4; font-weight: 600; color: #c4c4c4; overflow-wrap: anywhere">{{ r.diffName }}</div></sc-if>
+<sc-if value="{{ r.multi }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="pick" aria-haspopup="dialog" aria-expanded="{{ r.diffOpen }}" aria-label="{{ r.diffLabel }}" title="{{ r.diffName }}" onClick="{{ r.toggleDiff }}" style="width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border-radius: 6px; border: 1px solid {{ r.diffLine }}; background: #2f2f30; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.diffName }}</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"/></svg></button>
+</sc-if>
+<sc-if value="{{ r.diffOpen }}" hint-placeholder-val="{{ false }}">
+<button type="button" tabindex="-1" aria-label="Close difficulty list" onClick="{{ close }}" style="position: fixed; inset: 0; z-index: 8; border: 0; background: transparent; cursor: default"></button>
+<div role="dialog" aria-label="Pick a difficulty" onKeyDown="{{ panelKey }}" style="position: absolute; z-index: 9; left: 6px; top: {{ r.diffTop }}; bottom: {{ r.diffBottom }}; width: 240px; max-height: 284px; overflow-y: auto; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid #5a5a5b; border-radius: 10px; background: #2a2a2b; box-shadow: 0 16px 40px rgba(0,0,0,0.6)">
+<sc-for list="{{ r.diffs }}" as="o" hint-placeholder-count="3">
+<button type="button" class="opt-row" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="flex: none; min-height: 36px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 6px; background: {{ o.bg }}; color: {{ o.fg }}; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer"><span style="min-width: 0; overflow-wrap: anywhere">{{ o.label }}</span><span style="flex: none; color: #c4c4c4">{{ o.sr }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+</td>
+<td style="position: relative; padding: 10px 6px; border-bottom: 1px solid #333333">
+<button type="button" class="pick" aria-haspopup="dialog" aria-expanded="{{ r.open }}" aria-label="{{ r.slotLabel }}" onClick="{{ r.toggle }}" style="width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border-radius: 6px; border: 1px solid {{ r.line }}; background: {{ r.bg }}; color: {{ r.fg }}; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer"><span>{{ r.slotText }}</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"/></svg></button>
+<sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+<button type="button" tabindex="-1" aria-label="Close slot picker" onClick="{{ close }}" style="position: fixed; inset: 0; z-index: 8; border: 0; background: transparent; cursor: default"></button>
+<div role="dialog" aria-label="Pick a slot" onKeyDown="{{ panelKey }}" style="position: absolute; z-index: 9; right: 6px; top: {{ r.top }}; bottom: {{ r.bottom }}; width: 448px; max-width: calc(100vw - 56px); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #5a5a5b; border-radius: 10px; background: #2a2a2b; box-shadow: 0 16px 40px rgba(0,0,0,0.6)">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="6">
+<div style="display: flex; align-items: flex-start; gap: 10px">
+<div style="flex: 0 0 84px; line-height: 36px; font-size: 13px; font-weight: 600; color: {{ g.color }}">{{ g.label }}</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ g.slots }}" as="s" hint-placeholder-count="4">
+<button type="button" class="pick" aria-label="{{ s.hint }}" title="{{ s.hint }}" onClick="{{ s.pick }}" style="width: 49px; height: 36px; padding: 0; border-radius: 6px; border: 1px {{ s.dash }} {{ s.line }}; background: {{ s.bg }}; color: {{ s.fg }}; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer">{{ s.name }}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding-top: 8px; border-top: 1px solid #424242">
+<span style="font-size: 12px; line-height: 1.4; color: #c4c4c4">Dashed slots are taken. Pick one to swap the two maps.</span>
+<sc-if value="{{ r.has }}" hint-placeholder-val="{{ false }}"><button type="button" class="grey" onClick="{{ r.clear }}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #3b3b3b; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; flex: none">Clear slot</button></sc-if>
+</div>
+</div>
+</sc-if>
+</td>
+<td style="padding: 10px 6px; border-bottom: 1px solid #333333"><button type="button" class="ghost" aria-label="{{ r.removeLabel }}" onClick="{{ r.remove }}" style="width: 36px; height: 36px; margin: 0 auto; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #b8b8b8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</sc-if>
+
+<sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 12px 18px; border-radius: 6px; border-left: 3px solid #ff8195; background: #473135"><strong style="font-size: 26px; line-height: 1.2; font-weight: 700; color: #ff8195; white-space: nowrap">{{ noteCount }} skipped</strong><span style="flex: 1 1 260px; font-size: 15px; line-height: 1.45; color: #ffffff">{{ noteText }}</span></div>
+</sc-if>
+
+<sc-if value="{{ hasMaps }}" hint-placeholder-val="{{ false }}">
+<div onDragOver="{{ dragOver }}" onDragLeave="{{ dragLeave }}" onDrop="{{ drop }}" style="box-sizing: border-box; padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 10px; border: 2px dashed {{ dropLine }}; background: {{ dropFill }}">
+<span style="display: flex; color: #ff70b3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+<div style="flex: 1 1 240px; font-size: 14px; color: #e0e0e0"><strong style="font-weight: 700; color: #ffffff">Missing a map?</strong> Drop more .osu or .osz files here.</div>
+<button type="button" class="grey" onClick="{{ browse }}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #3b3b3b; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Choose files</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; min-height: 40px">
+<sc-if value="{{ showSaved }}" hint-placeholder-val="{{ false }}"><span role="status" style="min-width: 0; margin-right: 14px; font-size: 14px; color: #c4c4c4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Saved as <strong style="font-weight: 700; color: #ffffff">{{ savedName }}</strong></span></sc-if>
+<div class="slide" style="flex: {{ nameGrow }} 1 0px; min-width: 0; margin-right: {{ nameGap }}; opacity: {{ nameFade }}; visibility: {{ nameShown }}">
+<input ref="{{ nameRef }}" type="text" maxlength="60" autocomplete="off" aria-label="Map pool name" placeholder="{{ nameHint }}" value="{{ poolName }}" onChange="{{ typeName }}" onKeyDown="{{ nameKey }}" style="display: block; width: 100%; height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid {{ nameLine }}; border-radius: 6px; background: #2f2f30; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600">
+</div>
+<button type="button" class="pink slide" aria-expanded="{{ naming }}" onClick="{{ savePool }}" style="flex: none; width: {{ saveWidth }}; height: 40px; padding: 0; border: 0; border-radius: 6px; background: #ff70b3; color: #1a0a12; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer">{{ saveLabel }}</button>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ showSteps }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 min(320px, 100%); min-width: 0; max-width: 760px">
+<div style="position: sticky; top: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 30px; font-weight: 700">2. Search for the Map Suggestions</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #b8b8b8">Choose a map to train and get similar maps to practise on.</p>
+</div>
+<section aria-label="Map to train" style="box-sizing: border-box; border: 1px solid #363637; border-radius: 10px; background: linear-gradient(180deg, #29292a 0%, #1e1e1f 100%); padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<h3 style="margin: 0; min-height: 36px; display: flex; align-items: center; font-size: 16px; font-weight: 700">Map to train</h3>
+<div onDragOver="{{ trainOver }}" onDragLeave="{{ trainLeave }}" onDrop="{{ trainDrop }}" style="box-sizing: border-box; min-height: 200px; padding: 20px; display: flex; flex-direction: column; justify-content: center; border-radius: 8px; border: 2px {{ trainDash }} {{ trainLine }}; background: {{ trainFill }}">
+<sc-if value="{{ noTrain }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ff70b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4"/><path d="M11 11l9 3.500-4 1.500-1.500 4z"/></svg>
+<div style="font-size: 18px; font-weight: 700">{{ trainTitle }}</div>
+<div style="max-width: 340px; font-size: 14px; line-height: 1.5; color: #c4c4c4">Hold a map in the table and drag it into this box.</div>
+</div>
+</sc-if>
+<sc-if value="{{ hasTrain }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; gap: 18px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
+<span style="padding: 3px 10px; border-radius: 4px; background: {{ t.bg }}; color: {{ t.fg }}; font-size: 13px; font-weight: 700">{{ t.slotText }}</span>
+<div style="font-size: 17px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere">{{ t.name }}</div>
+<div style="font-size: 13px; color: #c4c4c4; overflow-wrap: anywhere">{{ t.diffName }}</div>
+</div>
+<sc-if value="{{ t.hasCover }}" hint-placeholder-val="{{ true }}"><img src="{{ t.cover }}" alt="" style="flex: none; width: 88px; height: 88px; border-radius: 14px; object-fit: cover; background: #2f2f30"></sc-if>
+<sc-if value="{{ t.noCover }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="flex: none; width: 88px; height: 88px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #2f2f30; color: #a8a8a8"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="18" r="3"/><circle cx="18" cy="15" r="3"/><path d="M10 18V6l11-2v11"/></svg></div></sc-if>
+<button type="button" class="ghost" aria-label="Take this map out of the box" onClick="{{ clearTrain }}" style="flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #b8b8b8; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 12px 32px">
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; font-weight: 600; color: #b8b8b8">SR</dt><dd style="margin: 0; font-size: 15px; font-weight: 700">{{ t.sr }}</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; font-weight: 600; color: #b8b8b8">BPM</dt><dd style="margin: 0; font-size: 15px; font-weight: 700">{{ t.bpm }}</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; font-weight: 600; color: #b8b8b8">AR</dt><dd style="margin: 0; font-size: 15px; font-weight: 700">{{ t.ar }}</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 12px; font-weight: 600; color: #b8b8b8">Length</dt><dd style="margin: 0; font-size: 15px; font-weight: 700">{{ t.len }}</dd></div>
+</dl>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ hasTrain }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding: 28px 16px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<svg class="spin" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke-width="5" stroke-linecap="round"><circle cx="24" cy="24" r="20" stroke="#424242"/><path d="M24 4a20 20 0 0 1 20 20" stroke="#ff70b3"/></svg>
+<div style="font-size: 16px; font-weight: 700">Finding the best maps to train on</div>
+<div style="max-width: 360px; font-size: 14px; line-height: 1.5; color: #c4c4c4">Looking for maps that play like this one. To switch, drag another map into the box.</div>
+</div>
+</sc-if>
+</section>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.7)">
+<div role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text" onKeyDown="{{ askKey }}" style="width: 420px; max-width: 100%; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #5a5a5b; border-radius: 10px; background: #2a2a2b; box-shadow: 0 24px 60px rgba(0,0,0,0.6)">
+<h2 id="ask-title" style="margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700">Remove this map pool?</h2>
+<p id="ask-text" style="margin: 0; font-size: 14px; line-height: 1.5; color: #c4c4c4; overflow-wrap: anywhere"><strong style="font-weight: 700; color: #ffffff">{{ askName }}</strong> will be removed from your list. You can't undo this.</p>
+<div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 12px">
+<button ref="{{ cancelRef }}" type="button" class="grey" onClick="{{ askCancel }}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 6px; background: #3b3b3b; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Cancel</button>
+<button ref="{{ confirmRef }}" type="button" class="danger" onClick="{{ askConfirm }}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 6px; background: #ff8195; color: #2a0a10; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Remove</button>
+</div>
+</div>
+</div>
+</sc-if>
+</main>
+
+<footer style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 26px; box-sizing: border-box; padding: 4px 16px; background: #0b0b0c; font-size: 12px; color: #b8b8b8">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #9be34f"></span>Connected</span><span>No replays analysed yet</span><span style="flex: 1; color: #ffffff; font-weight: 600">osu!lazer</span><span>v0.10.4</span>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["empty","confirm","sorting","searching","ready"],"default":"empty"},"$preview":{"width":1920,"height":1080}}'>
+// Slot types. "min" is how many slots the picker offers at first; it always offers one more than the pool uses.
+const MODS = [
+  { id: 'NM', label: 'No mod', min: 5, color: '#8fd0ff' },
+  { id: 'HR', label: 'Hard rock', min: 2, color: '#ff9a9a' },
+  { id: 'HD', label: 'Hidden', min: 2, color: '#ffd76a' },
+  { id: 'DT', label: 'Double time', min: 3, color: '#cbb0ff' },
+  { id: 'FM', label: 'Free mod', min: 2, color: '#9be34f' },
+  { id: 'TB', label: 'Tiebreaker', min: 1, max: 1, color: '#f0f0f0' }
+];
+const TINT = { NM: '#26343e', HR: '#422a2c', HD: '#3d3622', DT: '#352d45', FM: '#2d3a20', TB: '#424242' };
+// Sample pool: [name, [[difficulty, stars, BPM, AR, seconds], ...], slot, background image]
+const SAMPLE = [
+  ['lumious2 – clarity rmx (hayakou bootleg) (cut ver.)', [["hayakou's bootleg", 7.07, 235, 9.7, 36]], 'NM 1'],
+  ['Sample Artist – Northbound', [['Insane', 5.02, 150, 8.5, 140], ['Hyper', 4.11, 150, 8, 140], ['Normal', 2.36, 150, 5, 138]], 'DT 1', '/_blob/b503059daed3c59e2000ebd9c2763dd9'],
+  ['Shiggy Jr. – oyasumi (Speed Up Ver.)', [["emu's Special", 7.08, 250, 9.6, 34]], 'NM 2'],
+  ['Sample Artist – Slow Comet', [['Extra', 6.55, 190, 9.3, 101], ['Insane', 5.2, 190, 9, 101]], 'HD 1'],
+  ['Jeff Rosenstock – Killer Headache (feat. Pierce Jordan)', [["KUMOCHA'S EXTREME", 7.07, 269, 9.8, 53]], 'NM 3'],
+  ['Sample Artist – Halogen', [['Expert', 6.42, 182, 9, 94], ['Insane', 5.08, 182, 8.8, 94], ['Hard', 3.64, 182, 7.5, 94]], 'HR 1'],
+  ['Sample Artist – Signal Lost', [['Insane', 4.88, 165, 8.7, 118], ['Hard', 3.41, 165, 7.5, 118]], 'DT 2'],
+  ['Sample Artist – Kite Weather', [['Another', 6.31, 170, 8.8, 122]], 'HR 2'],
+  ['Sample Artist – Glass Garden', [['Extra', 6.48, 186, 9.3, 108], ['Insane', 5.31, 186, 9, 108], ['Hard', 3.72, 186, 8, 108], ['Normal', 2.2, 186, 5, 106]], 'HD 2'],
+  ['Maffalda – Feliz Pascoa pra todos voces apesar de ninguem ter me mandado chocolates', [['Ovos do Kalindraz', 7.11, 210, 9.7, 33]], 'NM 4'],
+  ['Sample Artist – Paper Lanterns', [['Expert', 6.24, 178, 9.2, 131], ['Insane', 5.15, 178, 9, 131]], 'FM 1'],
+  ['Uchida Maaya, Saito Chiwa, Ise Mariya, Koshimizu Ami – Kan Kan Nyan Nyan (TV Size)', [["Deppy's Tsuuiisou", 7.05, 131, 9.5, 30]], 'NM 5'],
+  ['Sample Artist – Afterimage', [['Insane', 5.1, 142, 8.4, 155], ['Hard', 3.58, 142, 7, 155]], 'DT 3'],
+  ['Sample Artist – Low Tide', [['Extra', 6.17, 174, 9.2, 126]], 'FM 2'],
+  ['Sample Artist – Last Train Home', [['Ultra', 6.93, 200, 9.4, 312], ['Extra', 6.02, 200, 9.2, 312], ['Insane', 4.97, 200, 9, 312]], 'TB 1']
+];
+const parts = (slot) => { const p = slot.split(' '); return { mod: p[0], n: Number(p[1]) }; };
+const rank = (slot) => { if (!slot) return 9999; const p = parts(slot); return MODS.findIndex((m) => m.id === p.mod) * 100 + p.n; };
+const rowsById = (maps, id) => maps.find((m) => m.id === id);
+// Once every map has a slot, put the pool in tournament order: NM, HR, HD, DT, FM, TB.
+const tidy = (maps) => maps.every((m) => m.slot) ? maps.slice().sort((a, b) => rank(a.slot) - rank(b.slot)) : maps;
+// Used to hide "Saved as" again once the pool has changed.
+const poolKey = (maps) => maps.map((m) => [m.id, m.d, m.slot].join(':')).join('|');
+// Sample saved pools for the list on the upload screen.
+const POOLS = ['Spring Cup – Qualifiers', 'Spring Cup – Round of 16', 'Spring Cup – Quarterfinals', 'Autumn Open – Finals'];
+const samplePool = () => tidy(SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, covers: [s[3]], sample: true, slot: s[2] })));
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+// Reads one .osu file's text.
+function readOsu(text) {
+  const info = {}, timing = [], times = []; let section = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line[0] === '[') { section = line; continue; }
+    if (!line || line.startsWith('//')) continue;
+    if (section === '[Metadata]' || section === '[Difficulty]') { const i = line.indexOf(':'); info[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
+    else if (section === '[TimingPoints]') { const p = line.split(','); if (Number(p[1]) > 0) timing.push([Number(p[0]), Number(p[1])]); }
+    else if (section === '[Events]') { const m = line.match(/^(?:0|Background)\s*,[^,]*,\s*"?([^",]+)"?/i); if (m && !info.Background) info.Background = m[1].trim(); }
+    else if (section === '[HitObjects]') times.push(Number(line.split(',')[2]));
+  }
+  if (!info.Title || !times.length) return null;
+  const last = times[times.length - 1], held = {};
+  timing.forEach((t, i) => { const end = i + 1 < timing.length ? timing[i + 1][0] : last; held[t[1]] = (held[t[1]] || 0) + Math.max(0, end - t[0]); });
+  const beat = Number(Object.keys(held).sort((a, b) => held[b] - held[a])[0]);
+  return { background: info.Background, name: info.Artist + ' – ' + info.Title, diff: [info.Version, null, beat ? Math.round(60000 / beat) : null, Number(info.ApproachRate || info.OverallDifficulty), Math.round((last - times[0]) / 1000)] };
+}
+// An .osz is a zip with the .osu files and their background images.
+async function readOsz(buffer) {
+  const v = new DataView(buffer), out = [], files = {}, covers = {}; let e = buffer.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) return out;
+  let at = v.getUint32(e + 16, true);
+  for (let k = v.getUint16(e + 10, true); k > 0; k--) {
+    const method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true), nameLen = v.getUint16(at + 28, true), local = v.getUint32(at + 42, true);
+    files[new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameLen)).replace(/\\/g, '/').toLowerCase()] = { method, size, local };
+    at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  const open = async (f) => {
+    const start = f.local + 30 + v.getUint16(f.local + 26, true) + v.getUint16(f.local + 28, true), blob = new Blob([new Uint8Array(buffer, start, f.size)]);
+    return f.method === 8 ? new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : blob;
+  };
+  // Each difficulty names its own background image, and several often share one.
+  const coverOf = async (name) => {
+    const key = (name || '').replace(/\\/g, '/').toLowerCase(), type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[key.split('.').pop()];
+    if (!files[key] || !type) return null;
+    if (!covers[key]) covers[key] = URL.createObjectURL(new Blob([await open(files[key])], { type }));
+    return covers[key];
+  };
+  for (const name of Object.keys(files)) {
+    if (!name.endsWith('.osu')) continue;
+    const map = readOsu(await (await open(files[name])).text());
+    if (map) out.push({ ...map, cover: await coverOf(map.background).catch(() => null) });
+  }
+  return out;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nextId = 100;
+    this.fileRef = (el) => { this.input = el; };
+    this.cancelRef = (el) => { this.cancelBtn = el; };
+    this.confirmRef = (el) => { this.confirmBtn = el; };
+    this.nameRef = (el) => { this.nameInput = el; };
+    this.state = this.forStage(props.stage ?? 'empty');
+  }
+  forStage(stage) {
+    const maps = stage === 'empty' || stage === 'confirm' ? [] : SAMPLE.map((s, i) => ({ id: i, name: s[0], diffs: s[1], d: 0, covers: [s[3]], sample: true, slot: stage === 'ready' || i < 8 ? s[2] : null }));
+    return { maps: tidy(maps), pools: POOLS.map((name, i) => ({ id: 'p' + i, name, maps: samplePool() })), poolId: null, askId: stage === 'confirm' ? 'p1' : null, open: null, diffOpen: null, train: stage === 'searching' ? 1 : null, naming: false, poolName: '', nameMissing: false, savedName: '', savedPool: '', dragId: null, overTrain: false, drag: false, skipped: [] };
+  }
+  componentDidUpdate(prev) { if (prev.stage !== this.props.stage) this.setState(this.forStage(this.props.stage ?? 'empty')); }
+
+  async addFiles(list) {
+    const files = Array.from(list), found = [], skipped = [];
+    for (const f of files) {
+      let got = [];
+      try {
+        if (/\.osu$/i.test(f.name)) { const m = readOsu(await f.text()); if (m) got = [m]; }
+        else if (/\.osz$/i.test(f.name)) got = await readOsz(await f.arrayBuffer());
+      } catch (err) { got = []; }
+      if (got.length) found.push({ name: got[0].name, diffs: got.map((g) => g.diff), covers: got.map((g) => g.cover || null) }); else skipped.push(f.name);
+    }
+    this.setState((s) => {
+      const key = (m) => m.name + '|' + m.diffs.map((d) => d[0]).join('|'), seen = new Set(s.maps.map(key)), fresh = [];
+      found.forEach((m) => { if (!seen.has(key(m))) { seen.add(key(m)); fresh.push({ ...m, id: this.nextId++, d: 0, slot: null }); } });
+      return { maps: s.maps.concat(fresh), skipped, drag: false };
+    });
+  }
+  patch(id, change) { this.setState((s) => ({ maps: s.maps.map((m) => m.id === id ? { ...m, ...change } : m) })); }
+  pick(id, slot) {
+    this.setState((s) => {
+      const old = s.maps.find((m) => m.id === id).slot;
+      return { open: null, diffOpen: null, maps: tidy(s.maps.map((m) => m.id === id ? { ...m, slot } : m.slot === slot ? { ...m, slot: old } : m)) };
+    });
+  }
+  stats(m) {
+    let [, sr, bpm, ar, len] = m.diffs[m.d]; const mod = m.slot ? parts(m.slot).mod : '';
+    if (mod === 'DT') {
+      const ms = (ar > 5 ? 1200 - 150 * (ar - 5) : 1800 - 120 * ar) / 1.5;
+      ar = ms < 1200 ? 5 + (1200 - ms) / 150 : (1800 - ms) / 120; bpm = bpm && Math.round(bpm * 1.5); len = Math.round(len / 1.5); sr = sr && sr * 1.4;
+    }
+    if (mod === 'HR') { ar = Math.min(10, ar * 1.4); sr = sr && sr * 1.07; }
+    return { sr: sr ? sr.toFixed(2) + ' ★' : '—', bpm: bpm || '—', ar: ar.toFixed(1), len: Math.floor(len / 60) + ':' + String(len % 60).padStart(2, '0') };
+  }
+  ask(id) { this.setState({ askId: id }); setTimeout(() => this.cancelBtn && this.cancelBtn.focus(), 50); }
+  // First press opens the name field, second press saves the pool under that name.
+  savePool() {
+    if (!this.state.naming) { this.setState({ naming: true, nameMissing: false }); setTimeout(() => this.nameInput && this.nameInput.focus(), 50); return; }
+    const name = this.state.poolName.trim();
+    if (!name) { this.setState({ nameMissing: true }); if (this.nameInput) this.nameInput.focus(); return; }
+    this.setState((s) => {
+      const id = s.poolId || 'p' + Date.now(), pool = { id, name, maps: s.maps };
+      return { naming: false, nameMissing: false, poolName: name, savedName: name, savedPool: poolKey(s.maps), poolId: id, pools: s.poolId ? s.pools.map((p) => p.id === id ? pool : p) : s.pools.concat(pool) };
+    });
+  }
+  renderVals() {
+    const { maps, open, diffOpen, train, dragId, overTrain, drag, skipped } = this.state;
+    const total = maps.length;
+    const used = {}; maps.forEach((m) => { if (m.slot) used[m.slot] = m; });
+    const numsOf = (id) => maps.filter((m) => m.slot && parts(m.slot).mod === id).map((m) => parts(m.slot).n).sort((a, b) => a - b);
+    const current = maps.find((m) => m.id === open);
+    const groups = MODS.map((m) => {
+      const nums = numsOf(m.id), top = nums[nums.length - 1] || 0, n = m.max || Math.max(m.min, top + 1);
+      return { label: m.label, color: m.color, slots: Array.from({ length: n }, (_, i) => {
+        const slot = m.id + ' ' + (i + 1), name = m.max === 1 ? m.id : slot, owner = used[slot], mine = current && current.slot === slot;
+        return { name, pick: () => this.pick(open, slot), hint: mine ? name + ', picked' : owner ? name + ', taken by ' + owner.name : name + ', free',
+          dash: owner && !mine ? 'dashed' : 'solid', line: mine ? m.color : owner ? '#6a6a6b' : '#4a4a4b', bg: mine ? m.color : owner ? 'transparent' : '#3b3b3b', fg: mine ? '#141414' : owner ? '#a8a8a8' : '#ffffff' };
+      }) };
+    });
+    const steps = total > 0, target = steps && rowsById(maps, train);
+    const rows = maps.map((m, i) => {
+      const mod = m.slot && MODS.find((x) => x.id === parts(m.slot).mod), multi = m.diffs.length > 1, up = i >= 6 && i >= total - 5;
+      const downDiff = !(i >= 4 && i >= total - 4);
+      const cover = (m.covers && (m.covers[m.d] || m.covers[0])) || null;
+      return { ...this.stats(m), id: m.id, cover, hasCover: !!cover, noCover: !cover, name: m.name, multi, single: !multi, diffName: m.diffs[m.d][0], diffLabel: 'Difficulty ' + m.diffs[m.d][0] + ' for ' + m.name,
+        diffOpen: diffOpen === m.id, diffLine: diffOpen === m.id ? '#ff70b3' : '#5a5a5b', diffTop: downDiff ? 'calc(100% - 4px)' : 'auto', diffBottom: downDiff ? 'auto' : 'calc(100% - 4px)',
+        toggleDiff: () => this.setState((s) => ({ open: null, diffOpen: s.diffOpen === m.id ? null : m.id })),
+        diffs: m.diffs.map((x, j) => ({ label: x[0], sr: this.stats({ ...m, d: j }).sr, on: j === m.d, bg: j === m.d ? '#4a2a3a' : 'transparent', fg: j === m.d ? '#ff9aca' : '#ffffff',
+          pick: () => { this.patch(m.id, { d: j }); this.setState({ open: null, diffOpen: null }); } })),
+        fade: dragId === m.id ? 0.45 : 1, rowBg: steps && train === m.id ? '#3a2430' : 'transparent', trainLabel: 'Train ' + m.name, train: () => this.setState({ train: m.id }),
+        // The state change waits a tick: changing the row inside dragstart makes browsers cancel the drag.
+        dragStart: (e) => { e.dataTransfer.setData('text/plain', m.name); e.dataTransfer.effectAllowed = 'copy'; this.dragging = m.id; setTimeout(() => this.setState({ dragId: m.id, open: null, diffOpen: null }), 0); },
+        has: !!m.slot, open: open === m.id, top: up ? 'auto' : 'calc(100% - 4px)', bottom: up ? 'calc(100% - 4px)' : 'auto',
+        slotText: !m.slot ? 'Pick a slot' : mod.max === 1 ? mod.id : m.slot, slotLabel: (m.slot ? 'Slot ' + m.slot : 'Pick a slot') + ' for ' + m.name,
+        fg: mod ? mod.color : '#ffffff', bg: mod ? TINT[mod.id] : '#2f2f30', line: open === m.id ? '#ff70b3' : mod ? TINT[mod.id] : '#838384',
+        toggle: () => this.setState((s) => ({ diffOpen: null, open: s.open === m.id ? null : m.id })),
+        clear: () => { this.patch(m.id, { slot: null }); this.setState({ open: null, diffOpen: null }); },
+        removeLabel: 'Remove ' + m.name, remove: () => this.setState((s) => ({ open: null, diffOpen: null, maps: tidy(s.maps.filter((x) => x.id !== m.id)) })) };
+    });
+        const { naming, poolName, nameMissing, savedName, savedPool } = this.state;
+    const { pools, askId } = this.state, asked = pools.find((p) => p.id === askId);
+    return {
+      hasPools: pools.length > 0, noPools: !pools.length,
+      poolList: pools.map((p) => ({ name: p.name, removeLabel: 'Remove ' + p.name, ask: () => this.ask(p.id),
+        load: () => this.setState({ maps: p.maps, poolId: p.id, poolName: p.name, savedName: p.name, savedPool: poolKey(p.maps), skipped: [] }) })),
+      asking: !!asked, askName: asked ? asked.name : '', cancelRef: this.cancelRef, confirmRef: this.confirmRef, askCancel: () => this.setState({ askId: null }),
+      askConfirm: () => this.setState((s) => ({ askId: null, pools: s.pools.filter((p) => p.id !== s.askId) })),
+      askKey: (e) => {
+        if (e.key === 'Escape') this.setState({ askId: null });
+        if (e.key === 'Tab') { e.preventDefault(); const next = e.target === this.cancelBtn ? this.confirmBtn : this.cancelBtn; if (next) next.focus(); }
+      },
+      nameRef: this.nameRef, naming, poolName, savedName, showSaved: !naming && !!savedName && savedPool === poolKey(maps), savePool: () => this.savePool(), saveLabel: naming ? 'Save' : 'Save Map Pool', saveWidth: naming ? '96px' : '148px',
+      nameGrow: naming ? '1' : '0', nameGap: naming ? '12px' : '0px', nameFade: naming ? 1 : 0, nameShown: naming ? 'visible' : 'hidden',
+      nameHint: nameMissing ? 'Type a name first' : 'Map pool name', nameLine: nameMissing ? '#ff8195' : '#838384',
+      typeName: (e) => this.setState({ poolName: e.target.value, nameMissing: false }),
+      nameKey: (e) => { if (e.key === 'Enter') this.savePool(); if (e.key === 'Escape') this.setState({ naming: false, nameMissing: false }); },
+      fileRef: this.fileRef, browse: () => this.input && this.input.click(),
+      onFiles: (e) => { this.addFiles(e.target.files); e.target.value = ''; },
+      dragOver: (e) => { if (this.dragging != null) return; e.preventDefault(); if (!this.state.drag) this.setState({ drag: true }); },
+      dragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) this.setState({ drag: false }); },
+      drop: (e) => { e.preventDefault(); this.setState({ drag: false }); this.addFiles(e.dataTransfer.files); },
+      dropLine: drag ? '#ff70b3' : '#5a5a5b', dropFill: drag ? '#35202b' : '#1b1b1c',
+      showSteps: steps, colsShown: steps || skipped.length ? 'flex' : 'none', showBack: steps && !!this.props.showBack, showOwnBack: steps && !this.props.showBack, tableClass: steps ? 'pool two' : 'pool', rowCursor: steps ? 'grab' : 'default', leftMax: total > 0 ? '936px' : 'none',
+      // Step 2. "train" is the chosen map; start the real search for similar maps where it is set.
+      hasTrain: !!target, noTrain: !target, t: rows.filter((x) => target && x.id === target.id).map((x) => x.has ? x : { ...x, slotText: 'No slot yet' })[0] || {}, clearTrain: () => this.setState({ train: null }),
+      trainTitle: dragId !== null ? 'Drop it here' : 'Drop a map here', trainDash: target && dragId === null ? 'solid' : 'dashed',
+      trainLine: overTrain || dragId !== null ? '#ff70b3' : target ? '#4a4a4b' : '#5a5a5b', trainFill: overTrain ? '#35202b' : '#1b1b1c',
+      trainOver: (e) => { e.preventDefault(); if (this.dragging != null && !this.state.overTrain) this.setState({ overTrain: true }); },
+      trainLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) this.setState({ overTrain: false }); },
+      trainDrop: (e) => { e.preventDefault(); const id = this.dragging; this.dragging = null; this.setState((s) => ({ train: id != null ? id : s.train, dragId: null, overTrain: false })); },
+      dragEnd: () => { this.dragging = null; setTimeout(() => this.setState({ dragId: null, overTrain: false }), 0); },
+     
+      isEmpty: !total, hasMaps: total > 0, hasNote: skipped.length > 0, noteCount: plural(skipped.length, 'file'),
+      noteText: 'No map could be read from ' + skipped.slice(0, 3).join(', ') + (skipped.length > 3 ? ' and ' + (skipped.length - 3) + ' more' : '') + '. Only .osu and .osz files work here.',
+      groups, rows, close: () => this.setState({ open: null, diffOpen: null }), panelKey: (e) => { if (e.key === 'Escape') this.setState({ open: null, diffOpen: null }); },
+      removeAll: () => this.setState({ maps: [], poolId: null, poolName: '', savedName: '', savedPool: '', naming: false, train: null, open: null, diffOpen: null, skipped: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -25,6 +25,17 @@ describe("ModsIcons", () => {
     expect(Array.from(icons, (icon) => icon.getAttribute("title"))).toEqual(["Double Time", "Hidden", "Hard Rock"]);
   });
 
+  it("shows Difficulty Adjust as its icon, after the slot's mod", () => {
+    const { rerender } = render(<ModsIcons mods="Difficulty Adjust" />);
+    const alone = screen.getByRole("img", { name: "Difficulty Adjust" }).querySelectorAll("img");
+    expect(Array.from(alone, (icon) => icon.getAttribute("src"))).toEqual(["/mod-difficulty-adjustment.svg"]);
+
+    rerender(<ModsIcons mods="HR + Difficulty Adjust" />);
+    const both = screen.getByRole("img", { name: "Hard Rock, Difficulty Adjust" }).querySelectorAll("img");
+    expect(Array.from(both, (icon) => icon.getAttribute("src"))).toEqual(["/mod-hard-rock.svg", "/mod-difficulty-adjustment.svg"]);
+    expect(screen.queryByText("Difficulty Adjust")).toBeNull(); // the icon, not the words
+  });
+
   it("keeps unfamiliar mods visible", () => {
     const { container } = render(<ModsIcons mods="NC" />);
     expect(container.textContent).toBe("NC");

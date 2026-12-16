@@ -57,6 +57,13 @@ export const IconBulb = (p: P) => (
 export const IconMap = (p: P) => (
   <I {...p}><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></I>
 );
+/** Font Awesome Free 6.6.0, trophy (solid), Fonticons, Inc.; CC BY 4.0.
+ * https://fontawesome.com/icons/trophy https://fontawesome.com/license/free */
+export const IconTrophy = (p: P) => (
+  <svg viewBox="0 0 576 512" fill="currentColor" aria-hidden="true" {...p}>
+    <path d="M400 0L176 0c-26.5 0-48.1 21.8-47.1 48.2c.2 5.3 .4 10.6 .7 15.8L24 64C10.7 64 0 74.7 0 88c0 92.6 33.5 157 78.5 200.7c44.3 43.1 98.3 64.8 138.1 75.8c23.4 6.5 39.4 26 39.4 45.6c0 20.9-17 37.9-37.9 37.9L192 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l192 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-26.1 0C337 448 320 431 320 410.1c0-19.6 15.9-39.2 39.4-45.6c39.9-11 93.9-32.7 138.2-75.8C542.5 245 576 180.6 576 88c0-13.3-10.7-24-24-24L446.4 64c.3-5.2 .5-10.4 .7-15.8C448.1 21.8 426.5 0 400 0zM48.9 112l84.4 0c9.1 90.1 29.2 150.3 51.9 190.6c-24.9-11-50.8-26.5-73.2-48.3c-32-31.1-58-76-63-142.3zM464.1 254.3c-22.4 21.8-48.3 37.3-73.2 48.3c22.7-40.3 42.8-100.5 51.9-190.6l84.4 0c-5.1 66.3-31.1 111.2-63 142.3z" />
+  </svg>
+);
 export const IconStairs = (p: P) => (
   <I {...p}><path d="M3 20h5v-5h5v-5h5V5h3" /></I>
 );
@@ -89,6 +96,24 @@ export const IconMenu = (p: P) => (
 );
 export const IconDownload = (p: P) => (
   <I {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></I>
+);
+export const IconChevronDown = (p: P) => (
+  <I {...p}><path d="m6 9 6 6 6-6" /></I>
+);
+/** Six dots: a row that can be dragged. */
+export const IconGrip = (p: P) => (
+  <I fill="currentColor" stroke="none" {...p}>
+    <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
+  </I>
+);
+/** Corners and a pointer: something can be dropped here. */
+export const IconDropTarget = (p: P) => (
+  <I {...p}><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4" /><path d="m11 11 9 3.5-4 1.5-1.5 4z" /></I>
+);
+/** A music note: a map without a background image. */
+export const IconMusic = (p: P) => (
+  <I {...p}><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></I>
 );
 export const IconUpload = (p: P) => (
   <I {...p}><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></I>

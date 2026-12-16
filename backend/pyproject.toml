@@ -95,7 +95,7 @@ name = "feature slices never import each other"
 type = "independence"
 modules = [
     "osu_coach.features.check", "osu_coach.features.dashboard", "osu_coach.features.exports",
-    "osu_coach.features.library", "osu_coach.features.maps", "osu_coach.features.play_goals",
+    "osu_coach.features.library", "osu_coach.features.map_pool_practice", "osu_coach.features.maps", "osu_coach.features.play_goals",
     "osu_coach.features.progress", "osu_coach.features.settings", "osu_coach.features.system",
     "osu_coach.features.tips",
 ]

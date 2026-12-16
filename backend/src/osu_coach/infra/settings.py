@@ -176,6 +176,11 @@ class UserSettings:
         """Download the beatmaps that aren't on this computer (on unless switched off)."""
         return _bool(self.values.get("download_maps")) is not False
 
+    @property
+    def tournament_settings(self) -> bool:
+        """Show Map Pool Practice when tournament settings are enabled."""
+        return _bool(self.values.get("tournament_settings")) is True
+
     def online(self, asked: bool | None) -> bool:
         """Whether to download a missing beatmap: what a request asked for, else :attr:`download_maps`."""
         return self.download_maps if asked is None else asked

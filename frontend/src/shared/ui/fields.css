@@ -390,6 +390,78 @@
   color: var(--text);
 }
 
+/* the area only takes drops; its button opens the chooser */
+.dropzone--static {
+  cursor: default;
+}
+
+.dropzone--static:hover:not(.over) {
+  border-color: var(--control-base);
+  background: var(--well);
+  color: var(--muted);
+}
+
+/* the page's main drop area */
+.dropzone--large {
+  flex: 1;
+  gap: var(--s-3-5);
+  padding: var(--s-7) var(--s-5);
+  border-width: 2px;
+  border-radius: var(--radius-btn);
+  background: var(--well-deep);
+}
+
+.dropzone--large.dropzone--static:hover:not(.over) {
+  background: var(--well-deep);
+}
+
+.dropzone--large .dropzone__icon {
+  color: var(--accent);
+}
+
+.dropzone--large .dropzone__title {
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+.dropzone--large .small {
+  max-width: 440px;
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+.dropzone--large .dropzone__action {
+  margin-top: var(--s-2);
+}
+
+/* one line under something already added: icon, text, button */
+.dropzone--strip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--s-3-5);
+  min-height: 0;
+  padding: var(--s-3-5) var(--s-4);
+  border-width: 2px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.dropzone--strip .dropzone__icon {
+  color: var(--accent);
+}
+
+.dropzone--strip .dropzone__title {
+  flex: 1 1 240px;
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.dropzone[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .dropzone input {
   display: none;
 }

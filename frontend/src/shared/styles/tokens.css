@@ -19,6 +19,7 @@
   --t-md: 16px;
   --t-lg: 18px;
   --t-xl: 22px;
+  --t-heading: 24px; /* a card that holds other lists, its title (Map Pool Practice's Learning Fundamentals) */
   --t-2xl: 28px;
   --t-3xl: 36px;
 
@@ -49,6 +50,7 @@
   --radius-sm: 4px;
   --radius-btn: 6px;
   --radius: 10px;
+  --radius-art: 14px; /* a map's background image shown as a tile */
   --radius-pill: 999px; /* pills, switches and the rounded ends of bars */
 
   /* shell sizes */
@@ -57,6 +59,9 @@
   --toolbar-h: 56px;
   --status-h: 28px;
   --content-max: 1240px;
+  /* Map Pool Practice's suggestions: the room above Learning Fundamentals and above Similar Maps (the pink route) */
+  --pool-route-top: 260px;
+  --pool-route-bottom: 220px;
   --control-h: 36px;
 
   /* ---- layers (z-index), lowest first */
@@ -74,6 +79,7 @@
   --dur-fast: 0.12s; /* hover and focus feedback */
   --dur: 0.2s; /* something appearing, a small move */
   --dur-slow: 0.3s; /* a bar filling, a panel sliding */
+  --dur-flow: 2.4s; /* one step of a slow, endless flow along a line (Map Pool Practice's route) */
   --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
 
   /* ---- neutral scale, light to dark: no tint */
@@ -112,6 +118,9 @@
   --field: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.08));
   /* wells and tiles inside a card: a lighter veil of the same glass */
   --well: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.04));
+  /* a darker inset in a card, with its own outline (Map Pool Practice's saved pools and drop area) */
+  --well-deep: light-dark(rgb(60 30 90 / 0.05), rgb(0 0 0 / 0.32));
+  --well-edge: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.13));
   /* rows inside a card: on dark a veil of the card's own glass, so they take its tint instead of a flat grey */
   --row: light-dark(var(--n-50), rgb(255 255 255 / 0.05));
   --border: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
@@ -146,6 +155,21 @@
   --warn-soft: light-dark(rgb(154 97 0 / 0.1), rgb(255 204 34 / 0.14));
   --info: light-dark(#1a6fa0, #66ccff);
   --info-soft: light-dark(rgb(29 120 173 / 0.09), rgb(102 204 255 / 0.14));
+
+  /* a tournament pool's slots (Map Pool Practice): each mod's colour and the soft fill of a slot that holds a map */
+  --slot-nm: light-dark(hsl(205 85% 34%), #8fd0ff);
+  --slot-nm-soft: light-dark(hsl(205 85% 45% / 0.12), #26343e);
+  --slot-hr: light-dark(hsl(0 70% 42%), #ff9a9a);
+  --slot-hr-soft: light-dark(hsl(0 80% 50% / 0.1), #422a2c);
+  --slot-hd: light-dark(hsl(42 100% 27%), #ffd76a);
+  --slot-hd-soft: light-dark(hsl(45 100% 45% / 0.16), #3d3622);
+  --slot-dt: light-dark(hsl(262 55% 48%), #cbb0ff);
+  --slot-dt-soft: light-dark(hsl(262 60% 55% / 0.12), #352d45);
+  --slot-fm: light-dark(#3a7400, #9be34f);
+  --slot-fm-soft: light-dark(rgb(63 125 0 / 0.11), #2d3a20);
+  --slot-tb: light-dark(var(--n-700), #f0f0f0);
+  --slot-tb-soft: light-dark(var(--n-200), #424242);
+  --on-slot: light-dark(#fff, #141414); /* a picked slot's name, on its mod's colour */
 
   /* osu! mods' colours, as the game paints them: DT's custom-speed badge */
   --mod-dt-edge: #6e2226;

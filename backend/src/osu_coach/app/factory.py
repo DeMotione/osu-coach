@@ -22,6 +22,7 @@ from osu_coach.features.dashboard import routes as dashboard
 from osu_coach.features.exports import routes as exports
 from osu_coach.features.library import routes as library
 from osu_coach.features.library import session
+from osu_coach.features.map_pool_practice import routes as map_pool_practice
 from osu_coach.features.maps import routes as maps
 from osu_coach.features.play_goals import routes as play_goals
 from osu_coach.features.progress import routes as progress
@@ -64,6 +65,7 @@ TAGS = [
     {"name": "Progress & goals", "description": "Your history by month / week / day and skill goals."},
     {"name": "Maps", "description": "Map suggestions and skill playlists from the bundled map pool."},
     {"name": "Play Goals", "description": "FC a map, find PP opportunities, or improve HD/DT with local evidence."},
+    {"name": "Map Pool Practice", "description": "A tournament map pool read from .osu / .osz files."},
     {"name": "Get maps into osu!", "description": "Maps straight into lazer, collection.db, .osz downloads."},
 ]
 
@@ -112,6 +114,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         maps,
         exports,
         play_goals,
+        map_pool_practice,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     build_openapi = app.openapi

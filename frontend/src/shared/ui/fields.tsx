@@ -1,10 +1,10 @@
 /** Controls: text and number fields, drop-downs, checkboxes, switches, choices, tabs, files. */
-import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 import { cx } from "../../lib/cx";
 import { int } from "../../lib/format";
 import { IconUpload } from "../icons";
-import { Toggle } from "./Button";
+import { Button, Toggle } from "./Button";
 import { Hint } from "./Hint";
 
 // ------------------------------------------------------------------ controls
@@ -181,56 +181,89 @@ export function Tabs<T extends string>({
   );
 }
 
+/**
+ * Where files are dropped. Without ``action`` the whole area is a button that opens the file chooser; with it, the area
+ * only takes drops and the chooser opens from a button labelled ``action``. ``size``: ``large``, the page's main drop
+ * area (a bigger icon and title, a primary button), filling the height its container gives it; ``strip``, one line
+ * (icon, text, button) under something already added. ``onSkipped`` is told first, on every drop or choice, which
+ * files don't match ``accept`` (none: an empty list); without it they are left out. ``busy``: the files are being read; nothing more is taken meanwhile.
+ */
 export function Dropzone({
   accept,
   multiple = true,
   onFiles,
+  onSkipped,
   title,
   help,
+  action,
+  size,
+  busy = false,
+  className,
 }: {
   accept: string;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
+  onSkipped?: (files: File[]) => void;
   title: ReactNode;
   help?: ReactNode;
+  action?: ReactNode;
+  size?: "large" | "strip";
+  busy?: boolean;
+  className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const exts = accept.split(",").map((s) => s.trim().toLowerCase());
-  const keep = (files: FileList | null) =>
-    Array.from(files ?? []).filter((f) => exts.some((x) => f.name.toLowerCase().endsWith(x)));
+  const matches = (f: File) => exts.some((x) => f.name.toLowerCase().endsWith(x));
+  const take = (list: FileList | null) => {
+    if (busy) return;
+    const all = Array.from(list ?? []);
+    const files = all.filter(matches);
+    const skipped = all.filter((f) => !matches(f));
+    onSkipped?.(skipped);
+    if (files.length) onFiles(multiple ? files : files.slice(0, 1));
+  };
+  const choose = () => !busy && input.current?.click();
+  const clickable = action
+    ? {}
+    : { role: "button", tabIndex: 0, onClick: choose, onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && choose() };
+  const icon = size === "large" ? 44 : 22;
   return (
     <div
-      className={over ? "dropzone over" : "dropzone"}
-      role="button"
-      tabIndex={0}
-      onClick={() => input.current?.click()}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+      className={cx("dropzone", over && "over", size && `dropzone--${size}`, action != null && "dropzone--static", className)}
+      aria-busy={busy || undefined}
+      {...clickable}
       onDragOver={(e) => {
         e.preventDefault();
-        setOver(true);
+        setOver(!busy);
       }}
-      onDragLeave={() => setOver(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        const files = keep(e.dataTransfer.files);
-        if (files.length) onFiles(multiple ? files : files.slice(0, 1));
+        take(e.dataTransfer.files);
       }}
     >
-      <IconUpload width={22} height={22} />
-      <span>
+      <IconUpload width={icon} height={icon} className="dropzone__icon" />
+      <span className="dropzone__title">
         <strong>{title}</strong>
+        {size === "strip" && help && <> {help}</>}
       </span>
-      {help && <span className="small">{help}</span>}
+      {help && size !== "strip" && <span className="small">{help}</span>}
+      {action && (
+        <Button variant={size === "large" ? "primary" : undefined} size={size === "strip" ? "sm" : undefined} className="dropzone__action" onClick={choose} disabled={busy}>
+          {action}
+        </Button>
+      )}
       <input
         ref={input}
         type="file"
         accept={accept}
         multiple={multiple}
         onChange={(e) => {
-          const files = keep(e.target.files);
-          if (files.length) onFiles(files);
+          take(e.target.files);
           e.target.value = "";
         }}
       />

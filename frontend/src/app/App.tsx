@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { JobsProvider } from "../api/jobs";
+import { useSettings } from "../api/queries";
 import { ThemeProvider } from "../lib/theme";
 import { Layout } from "./Layout";
 import { makeQueryClient } from "./queryClient";
@@ -16,6 +17,7 @@ const TappingPage = lazy(() => import("../pages/TappingPage"));
 const SlidersReadingPage = lazy(() => import("../pages/SlidersReadingPage"));
 const TipsPage = lazy(() => import("../pages/TipsPage"));
 const SetupTipsPage = lazy(() => import("../pages/SetupTipsPage"));
+const MapPoolPracticePage = lazy(() => import("../pages/MapPoolPracticePage"));
 const MapsPage = lazy(() => import("../pages/MapsPage"));
 const SkillsPage = lazy(() => import("../pages/SkillsPage"));
 const PlayGoalsPage = lazy(() => import("../pages/PlayGoalsPage"));
@@ -23,6 +25,12 @@ const SettingsPage = lazy(() => import("../pages/SettingsPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
 
 const queryClient = makeQueryClient();
+
+function TournamentPage() {
+  const settings = useSettings();
+  if (!settings.data) return null;
+  return settings.data.tournament_settings ? <MapPoolPracticePage /> : <Navigate to="/settings" replace />;
+}
 
 export function App() {
   return (
@@ -42,6 +50,7 @@ export function App() {
                 <Route path="sliders-reading" element={<SlidersReadingPage />} />
                 <Route path="tips" element={<TipsPage />} />
                 <Route path="setup" element={<SetupTipsPage />} />
+                <Route path="map-pool-practice" element={<TournamentPage />} />
                 <Route path="maps" element={<MapsPage />} />
                 <Route path="skills" element={<SkillsPage />} />
                 <Route path="play-goals" element={<PlayGoalsPage />} />
