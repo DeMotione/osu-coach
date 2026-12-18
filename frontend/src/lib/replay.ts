@@ -7,7 +7,7 @@ export type PlaybackNote = Schemas["PlaybackNote"];
 export type Mistake = Schemas["PlaybackMistake"];
 
 /** The play's speeds the player offers, of the play's own (DT's 1.5 already in). */
-export const SPEEDS = [0.25, 0.5, 0.75, 1] as const;
+export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const;
 /** How long a judgement (✕, 100, 50) stays on the playfield, ms of map time. */
 export const JUDGEMENT_MS = 600;
 /** How long a hit note takes to fade out, ms. */

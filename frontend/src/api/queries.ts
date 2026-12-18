@@ -21,6 +21,7 @@ const keys = {
   playlists: ["playlists"] as const,
   exports: ["exports"] as const,
   playGoals: ["play-goals"] as const,
+  skins: ["skins"] as const,
 };
 
 const RESTORE_POLL_MS = 700;
@@ -288,6 +289,47 @@ export const usePlayback = (path: string | null, online: boolean) =>
     enabled: !!path,
     staleTime: Infinity,
   });
+
+// ------------------------------------------------------------------ skins of the replay player (#199)
+export const useSkins = () => useQuery({ queryKey: keys.skins, queryFn: () => unwrap(api.GET("/api/skins")) });
+export const useChosenSkin = () =>
+  useQuery({ queryKey: [...keys.skins, "chosen"], queryFn: () => unwrap(api.GET("/api/skins/chosen")), staleTime: Infinity });
+
+/** Draw the replays with a skin (imported first when it isn't yet), or with osu! coach's own look (null). */
+export function useChooseSkin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ref: string | null) => unwrap(api.PUT("/api/skins/chosen", { body: { ref } })),
+    onSuccess: (listing) => {
+      qc.setQueryData(keys.skins, listing);
+      void qc.invalidateQueries({ queryKey: [...keys.skins, "chosen"] });
+    },
+  });
+}
+
+/** Add an osu! skin file (.osk) and draw the replays with it. */
+export function useUploadSkin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File): Promise<Schemas["SkinList"]> => {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      let response: Response;
+      try {
+        response = await fetch("/api/skins/uploads", { method: "POST", body: form });
+      } catch {
+        throw new ApiError(0, "offline", "osu! coach isn't running.");
+      }
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new ApiError(response.status, body?.code ?? "error", body?.detail ?? "Upload failed.");
+      return body as Schemas["SkinList"];
+    },
+    onSuccess: (listing) => {
+      qc.setQueryData(keys.skins, listing);
+      void qc.invalidateQueries({ queryKey: [...keys.skins, "chosen"] });
+    },
+  });
+}
 
 // ------------------------------------------------------------------ progress and goals
 export const useProgressPlayers = () =>

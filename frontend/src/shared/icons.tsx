@@ -114,6 +114,12 @@ export const IconBook = (p: P) => (
 export const IconExternal = (p: P) => (
   <I {...p}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></I>
 );
+export const IconExpand = (p: P) => (
+  <I {...p}><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></I>
+);
+export const IconShrink = (p: P) => (
+  <I {...p}><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></I>
+);
 export const IconPlus = (p: P) => (
   <I {...p}><path d="M12 5v14M5 12h14" /></I>
 );

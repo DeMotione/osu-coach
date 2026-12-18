@@ -2,13 +2,13 @@
 
 .replay { display: grid; gap: var(--s-3); min-width: 0; }
 
-/* the playfield: a 4:3 well the canvas fills */
-.replay__field { min-width: 0; }
+/* the playfield: the well the canvas fills, the result over it at the end */
+.replay__field { position: relative; min-width: 0; }
 
 .replay__canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 853 / 480; /* a 16:9 screen around osu!'s playfield (replayCanvas FRAME_W × FRAME_H) */
   border-radius: var(--radius-btn);
   background: var(--well);
   box-shadow: var(--lift);
@@ -37,13 +37,16 @@
 /* the timeline: the mistakes' marks over the track */
 .replay__timeline { display: grid; gap: var(--s-1); padding: 0 var(--s-1-5); }
 
-.replay__marks { position: relative; height: var(--s-4); }
+/* the strip: each hit's error and the tint (a canvas), the mistakes' marks over it */
+.replay__strip { position: relative; }
+
+.replay__marks { position: absolute; inset: 0; }
 
 .replay__mark {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: var(--s-1);
+  width: var(--s-0-5);
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -53,7 +56,9 @@
   transition: transform var(--dur-fast);
 }
 
-.replay__mark:hover { transform: translateX(-50%) scaleX(1.75); }
+.replay__mark::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--s-1)); }
+
+.replay__mark:hover { transform: translateX(-50%) scaleX(2); }
 
 .replay__mark--slider_break { background: var(--chart-orange); }
 
@@ -106,29 +111,18 @@
 
 .replay__track:focus-visible .replay__thumb { box-shadow: var(--focus); }
 
-/* play, the previous and next mistake, the clock and the keys held */
-.replay__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+/* play, the previous and next mistake and the clock; the speed; the skin and full screen */
+.replay__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
 
-.replay__clock { color: var(--text-2); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.replay__buttons,
+.replay__tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
 
-.replay__keys { display: flex; gap: var(--s-1); margin-left: auto; }
+.replay__clock { margin-left: var(--s-2); font-family: var(--mono); font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.replay__key {
-  min-width: var(--s-6);
-  padding: var(--s-0-5) var(--s-1);
-  border-radius: var(--radius-sm);
-  background: var(--well);
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-weight: 600;
-  text-align: center;
-  transition: background var(--dur-fast), color var(--dur-fast);
-}
 
-.replay__key.on { background: var(--accent); color: var(--on-accent); }
+/* how many mistakes of each kind the timeline shows, and what its tint means */
+.replay__legends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-1) var(--s-4); }
 
-/* the speed, and how many mistakes of each kind the timeline shows */
-.replay__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
 
 .replay__legend {
   display: flex;
@@ -148,3 +142,143 @@
 .replay__dot--slider_break { background: var(--chart-orange); }
 
 .replay__dot--slider_end { background: var(--chart-yellow); }
+
+.replay__swatch { width: var(--s-3); height: var(--s-2); border-radius: var(--radius-xs); background: var(--chart-good); opacity: 0.65; }
+
+.replay__swatch--50 { background: var(--chart-yellow); opacity: 0.75; }
+
+/* the stretches of the play with many 100s or 50s, and each hit's error */
+.replay__zones { display: block; width: 100%; height: var(--s-6); border-radius: var(--radius-xs); background: var(--well); }
+
+/* over the replay: the map, its stars, mods and client; the play so far: the judgements, accuracy, unstable rate and
+   the average hit error */
+.replay__band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.replay__about { display: grid; gap: var(--s-1-5); min-width: 0; flex: 1 1 14rem; }
+
+.replay__map { overflow: hidden; font-size: var(--t-lg); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+
+.replay__tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+
+.replay__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay__counts { display: flex; gap: var(--s-2-5); font-size: var(--t-sm); }
+
+.replay__stat { display: flex; align-items: baseline; gap: var(--s-1); }
+
+.replay__stat dt { color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
+
+.replay__stat dd { margin: 0; font-weight: 700; }
+
+/* accuracy, UR and the hit error: a label over a big number */
+.replay__stat--big { flex-direction: column; align-items: flex-end; gap: 0; }
+
+.replay__stat--big dt { font-size: var(--t-2xs); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.replay__stat--big dd { font-size: var(--t-xl); font-weight: 800; line-height: 1.1; }
+
+.replay__stat--300 dt,
+span.replay__stat--300 { color: var(--chart-info); }
+
+.replay__stat--100 dt,
+span.replay__stat--100 { color: var(--chart-good); }
+
+.replay__stat--50 dt,
+span.replay__stat--50 { color: var(--chart-yellow); }
+
+.replay__stat--miss dt,
+span.replay__stat--miss { color: var(--chart-miss-red); }
+
+/* the end: the rank, accuracy and combo, the judgements, and watching again */
+.replay__end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s-2);
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100% - var(--s-4));
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--radius);
+  background: var(--pane-dense);
+  box-shadow: var(--glass-edge), var(--elev-3);
+}
+
+.replay__result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--s-2) var(--s-4); }
+
+.replay__rank {
+  padding: 0 var(--s-2-5);
+  border-radius: var(--radius-pill);
+  background: var(--rank-d);
+  color: var(--on-accent);
+  font-size: var(--t-lg);
+  font-weight: 900;
+}
+
+.replay__rank--c { background: var(--rank-c); }
+
+.replay__rank--b { background: var(--rank-b); }
+
+.replay__rank--a { background: var(--rank-a); }
+
+.replay__rank--s { background: var(--rank-s); }
+
+.replay__rank--ss { background: var(--rank-ss); }
+
+.replay__result-value { font-size: var(--t-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.replay__result-unit { color: var(--muted); font-size: var(--t-xs); font-weight: 500; }
+
+.replay__result-counts { display: flex; gap: var(--s-3); font-size: var(--t-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.replay__result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+
+/* the skin: a short list, a button to add one, and where lazer's are */
+.replay__skin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); min-width: 0; }
+
+.replay__skin-select { width: auto; max-width: 14rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.replay__skin-error { flex-basis: 100%; color: var(--bad); font-size: var(--t-xs); }
+
+/* full screen: the replay as big as the screen allows, its controls under it */
+.replay--full { align-content: center; padding: var(--s-4); overflow: auto; background: var(--bg); }
+
+.replay--full .replay__field,
+.replay--full .replay__band,
+.replay--full .replay__timeline,
+.replay--full .replay__controls,
+.replay--full .replay__moment,
+.replay--full .replay__legends { width: min(100%, calc((100vh - 15rem) * 16 / 9)); margin-inline: auto; }
+
+/* one column (the row's breakpoint): the replay first, the tablet under it */
+@media (max-width: 1120px) {
+  .row > .tablet-area { order: 1; }
+
+  /* joined: the replay on top now, so its corners are the rounded ones above, the tablet's below */
+  .row--joined > .replay-card { border-radius: var(--radius) var(--radius) 0 0; border-top: 0; }
+
+  .row--joined > .tablet-area { border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--border); }
+}
+
+/* the window to pick a replay in */
+.dialog.replay-pick { width: min(100% - 32px, 720px); }
+
+.replay-pick .dialog__body { display: grid; gap: var(--s-3); }

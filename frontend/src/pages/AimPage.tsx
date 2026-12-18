@@ -12,8 +12,8 @@ import { type AimKind, aimSpot } from "../lib/practise";
 import { ANGLE_SHORT, averageAlong, jumpAngle, jumpDirection, jumpDistance, overshoot, screenPart } from "../lib/aimWords";
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
 import { dayOf, utcRange, type DayRange } from "../lib/dateRange";
-import { int, pct, signed } from "../lib/format";
-import { mm, playfieldIn, ratio, size, tabletView, type TabletView } from "../lib/tablet";
+import { fmt, int, pct, signed } from "../lib/format";
+import { mm, playfieldIn, ratio, setupNote, size, tabletView, type TabletView } from "../lib/tablet";
 import { judge, type Judged, listed, MIN_NOTES, share, times, weakest } from "../lib/verdict";
 import { ButtonLink, Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
@@ -63,7 +63,21 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
 type HeatKind = Schemas["AimHeat"]["kind"];
 
 const HEAT_HINT =
-  "Your tablet, its area (pink) and osu!'s playfield inside it (dashed), where the notes are: the pinker a spot, the larger the share of what was there you missed. Blank: too few notes there. Misses: every note missed, where it was. Slider ends: the sliders whose head you hit, at their end, where you let go too early or left the ball. The tablet, the area and its position come from Setup.";
+  "Your tablet, its area (pink outline) and osu!'s playfield inside it (dashed), in small hexagons: grey where you miss as usual, pink where you miss clearly more often than your usual rate — the pinker, the more. Each miss is measured at its own spot against the notes around it, so a spot turns pink because more of its notes are missed, not because more notes are there or because you have more plays. Only the aim counts: the notes of a tight stream (circles overlapping) after its first, misses of the tapping (too early, too late, no press on the note) and plays far above your level are left out (the notes of spaced streams count: the cursor travels to each). Slider ends: the sliders whose head you hit, at their end. The tablet, the area and its position come from Setup.";
+
+const CLEAR_HEAT = 0.3; // a spot this hot is clearly pink; fainter ones are what chance alone can colour
+
+/** What the map left out, and why: "Left out: 1,204 notes inside streams …". */
+function leftOut(d: Schemas["AimHeat"]): string {
+  const o = d.left_out;
+  const parts = [
+    o.stream_notes > 0 && `${int(o.stream_notes)} notes of streams after their first, where the circles overlap (missing those is the tapping)`,
+    o.tapping_misses > 0 && `${int(o.tapping_misses)} misses of the tapping (too early, too late or no press on the note)`,
+    o.hard_plays > 0 &&
+      `${int(o.hard_plays)} ${o.hard_plays === 1 ? "play" : "plays"} more than ${d.above_level}★ above your level${d.level ? ` (${fmt(d.level, 2)}★)` : ""}`,
+  ].filter(Boolean);
+  return parts.length ? `Left out: ${parts.join("; ")}.` : "";
+}
 
 /** Where on the tablet (or the screen) you miss: notes or slider ends, on the days chosen (#199). */
 function TabletHeatCard() {
@@ -110,14 +124,21 @@ function TabletHeatCard() {
       </div>
       {view && d ? (
         <>
+          {d.notes === 0 ? (
+            <Verdict tone="muted">{dates ? `No ${what} in the plays of these days.` : `No ${what} yet.`}</Verdict>
+          ) : d.heat.some((h) => h >= CLEAR_HEAT) ? (
+            <Verdict tone="bad">
+              The <strong>pink spots</strong> are where you miss {kind === "misses" ? "your aim" : "slider ends"} clearly more often than your usual {pct(d.average)}: the pinker, the more.
+            </Verdict>
+          ) : (
+            <Verdict tone="good">
+              No spot stands out: you miss {kind === "misses" ? "about as often" : "slider ends about as often"} all over the playfield ({pct(d.average)}).
+            </Verdict>
+          )}
           <TabletHeat view={view} data={d} what={what} />
           <p className="small muted">
-            {d.notes
-              ? `${int(d.misses)} of ${int(d.notes)} ${what} missed (${pct(d.average)}).`
-              : dates
-                ? `No ${what} in the plays of these days.`
-                : `No ${what} yet.`}{" "}
-            {setupNote(view, setup.data)}
+            {d.notes > 0 && `${int(d.misses)} ${kind === "misses" ? "aim misses" : "missed"} of ${int(d.notes)} ${what} counted. `}
+            {leftOut(d)} {setupNote(view, setup.data)}
           </p>
           {setupNote(view, setup.data) && (
             <ButtonLink size="sm" to="/setup" className="tablet-heat-card__setup">
@@ -131,16 +152,6 @@ function TabletHeatCard() {
       {view && setup.data && <AreaTiles view={view} setup={setup.data} />}
     </Card>
   );
-}
-
-/** What the drawing assumes for want of a setting, and where to set it. */
-function setupNote(view: TabletView, s?: Schemas["SetupModel"]): string {
-  if (!s) return "";
-  if (s.device !== "tablet") return "With a mouse, the playfield is drawn on your screen.";
-  if (!view.area) return "Set your tablet area in Setup to see it on your tablet.";
-  if (!view.tablet) return "Pick your tablet in Setup to see the area on it.";
-  if (view.assumed) return "The area's position isn't set in Setup, so it is drawn in the middle of the tablet.";
-  return "";
 }
 
 /** The area in use and where it sits (a tablet), or the screen and the mouse's settings. */

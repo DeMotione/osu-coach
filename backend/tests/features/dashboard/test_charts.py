@@ -32,20 +32,24 @@ def prof(analyses):
     return build_profile(analyses)
 
 
-def test_aim_heat_is_a_share_missed_on_a_fine_grid_and_leaves_thin_spots_empty(prof):
+def test_aim_heat_counts_the_notes_that_test_the_aim_and_their_aim_misses(prof):
     O = frames.objects(prof)
     h = insights.aim_heat(O, "misses")
-    assert len(h["rate"]) == insights.HEAT_ROWS and all(len(row) == insights.HEAT_COLS for row in h["rate"])
-    rate = np.array(h["rate"], float)
-    filled = rate[~np.isnan(rate)]
-    assert len(filled) and ((filled >= 0) & (filled <= 1)).all()
-    assert np.isnan(rate).any()  # the corners of the playfield have no notes
-    played = insights.played(prof)
-    assert h["notes"] == len(played) and h["misses"] == int((~played["head_hit"]).sum())
-    assert h["plays"] == len(NAMES)
+    P = insights.played(prof)
+    in_run = (P["run_len"] >= insights.STREAM_RUN) & (P["run_pos"] > 0) & ~P["spaced_stream"].astype(bool)
+    aimed = P["miss_reason"].isin(insights.AIM_MISSES)
+    assert h["stream_notes"] == int(in_run.sum()) > 0
+    assert h["notes"] == int((~in_run).sum())
+    assert h["misses"] == int((~in_run & ~P["head_hit"] & aimed).sum()) > 0
+    assert h["tapping_misses"] == int((~in_run & ~P["head_hit"] & ~aimed).sum()) > 0
+    assert h["plays"] == len(NAMES) and h["hard_plays"] == 0
+    kept = P[~in_run]
+    w = insights.weights(kept)
     assert h["average"] == pytest.approx(
-        insights.weights(played[~played["head_hit"]]).sum() / insights.weights(played).sum()
+        w[(~kept["head_hit"] & kept["miss_reason"].isin(insights.AIM_MISSES)).to_numpy()].sum() / w.sum()
     )
+    assert len(h["x"]) == len(h["y"]) == len(h["heat"]) == len(h["ratio"]) <= h["misses"]
+    assert all(0 < v <= 1 for v in h["heat"]) and all(r > 1 for r in h["ratio"])
 
 
 def test_aim_heat_of_slider_ends_counts_the_ends_of_the_sliders_whose_head_was_hit(prof):
@@ -54,32 +58,16 @@ def test_aim_heat_of_slider_ends_counts_the_ends_of_the_sliders_whose_head_was_h
     played = insights.played(prof)
     sliders = played[(played["kind"] == "slider") & played["head_hit"]]
     assert h["notes"] == len(sliders) and h["misses"] == int(sliders["end_missed"].sum()) > 0
+    assert h["stream_notes"] == h["tapping_misses"] == 0
 
 
-def test_a_spot_missed_more_than_the_rest_is_hotter():
-    rng = np.random.default_rng(3)
-    n = 6000
-    x, y = rng.uniform(0, 512, n), rng.uniform(0, 384, n)
-    weak = (x > 384) & (y > 288)  # the bottom-right corner
-    missed = rng.uniform(size=n) < np.where(weak, 0.3, 0.03)
-    O = pd.DataFrame({"x": x, "y": y, "kind": "circle", "played": True, "head_hit": ~missed, "replay_key": "a"})
-    rate = np.array(insights.aim_heat(O, "misses")["rate"], float)
-    corner = np.nanmean(rate[-5:, -7:])
-    rest = np.nanmean(rate[:12, :16])
-    assert corner > 4 * rest
-
-
-def test_a_few_notes_missed_alone_are_pulled_towards_the_average():
-    rng = np.random.default_rng(5)
-    n = 6000
-    x, y = rng.uniform(128, 512, n), rng.uniform(0, 384, n)
-    missed = rng.uniform(size=n) < 0.03
-    # 60 notes on one spot near the top-left corner, far from the rest, every one missed: a raw share of 100 %
-    x, y, missed = np.r_[x, np.full(60, 24.0)], np.r_[y, np.full(60, 24.0)], np.r_[missed, np.ones(60, bool)]
-    O = pd.DataFrame({"x": x, "y": y, "kind": "circle", "played": True, "head_hit": ~missed, "replay_key": "a"})
-    h = insights.aim_heat(O, "misses")
-    spot = np.array(h["rate"], float)[1, 1]
-    assert h["average"] < spot < 0.9
+def test_aim_heat_leaves_out_the_plays_far_above_the_level(prof):
+    O = frames.objects(prof)
+    stars = sorted(O.groupby("replay_key")["stars"].first().dropna())
+    level = stars[-1] - insights.ABOVE_LEVEL - 0.01  # only the hardest play is far above it
+    h = insights.aim_heat(O, "misses", level)
+    every = insights.aim_heat(O, "misses")
+    assert h["hard_plays"] == 1 and h["plays"] == every["plays"] - 1 and h["notes"] < every["notes"]
 
 
 def test_timing_histogram_shares_and_bins(prof):

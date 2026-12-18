@@ -4,7 +4,7 @@ import { ballProgress, cursorAt, frameAt, keysHeld, nextMistake, noteOpacity, pl
 
 const note = (over: Partial<PlaybackNote>): PlaybackNote => ({
   kind: "circle", time: 1000, end_time: 1000, x: 0, y: 0, combo: 1, colour: 0, spans: 1, path: [], result: 300,
-  head_hit: true, end_hit: null, ...over,
+  head_hit: true, end_hit: null, error: null, ...over,
 });
 
 describe("the replay player's arithmetic", () => {

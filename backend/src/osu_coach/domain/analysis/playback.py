@@ -21,7 +21,6 @@ FADE_IN_MS = 400.0  # osu!: how long a note takes to appear (shorter at very hig
 PREEMPT_FAST = 450.0
 HIDDEN_FADE_IN = 0.4  # Hidden: a note fades in over this share of its preempt ...
 HIDDEN_FADE_OUT = 0.3  # ... and out again over this share
-COMBO_COLOURS = 4  # the player cycles this many combo colours
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,12 +34,13 @@ class PlaybackNote:
     x: float  # osu!px as played (stacked, flipped)
     y: float
     combo: int  # its number in its combo, 1 first
-    colour: int  # which combo colour, 0 .. COMBO_COLOURS - 1
+    colour: int  # the combo's number in the map, 0 first: the combo colours are used in turn
     spans: int  # a slider's runs along its path (1 + repeats)
     path: tuple[float, ...]  # a slider's body: x0, y0, x1, y1, ... (head first; empty for the rest)
     result: int  # 300 / 100 / 50 / 0; -1: not judged (the play ended before it)
     head_hit: bool
     end_hit: bool | None  # a slider's end; None for the rest
+    error: float | None  # ms (map time) the head was hit after its time (negative: early); None when not hit
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +65,9 @@ class Playback:
     fade_in: float  # ms it takes to appear
     hidden: bool
     rate: float  # the play's speed (DT 1.5): map ms per real ms
+    hit300: float  # the hit windows (map ms either side of a note's time) of a 300, a 100 and a 50
+    hit100: float
+    hit50: float
     start: float  # the first and the last moment worth showing
     end: float
     t: np.ndarray  # the frames: time (ms), cursor (osu!px) and the keys held (M1 1, M2 2, K1 4, K2 8)
@@ -139,12 +142,13 @@ def playback(replay: Replay, bm: Beatmap) -> Playback:
                 x=round(x, 1),
                 y=round(y, 1),
                 combo=combo,
-                colour=colour % COMBO_COLOURS,
+                colour=colour,
                 spans=o.spans if o.is_slider else 1,
                 path=_path(pb, o),
                 result=r.result,
                 head_hit=bool(r.head_hit),
                 end_hit=r.end_hit if o.is_slider else None,
+                error=round(float(r.hit_error), 1) if r.head_hit and r.hit_error is not None else None,
             )
         )
         mistakes += _mistakes(pb, o, r)
@@ -160,6 +164,9 @@ def playback(replay: Replay, bm: Beatmap) -> Playback:
         fade_in=fade_in(pb.preempt, hidden),
         hidden=hidden,
         rate=float(pb.rate),
+        hit300=float(pb.hit300),
+        hit100=float(pb.hit100),
+        hit50=float(pb.hit50),
         start=start,
         end=max(end, start),
         t=t,

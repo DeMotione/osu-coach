@@ -96,8 +96,8 @@ type = "independence"
 modules = [
     "osu_coach.features.check", "osu_coach.features.dashboard", "osu_coach.features.exports",
     "osu_coach.features.library", "osu_coach.features.maps", "osu_coach.features.play_goals",
-    "osu_coach.features.progress", "osu_coach.features.settings", "osu_coach.features.system",
-    "osu_coach.features.tips",
+    "osu_coach.features.progress", "osu_coach.features.settings", "osu_coach.features.skins",
+    "osu_coach.features.system", "osu_coach.features.tips",
 ]
 # the composition root (app) knows every slice: going through it is not a slice importing another
 ignore_imports = ["osu_coach.features.*.routes -> osu_coach.app.deps"]

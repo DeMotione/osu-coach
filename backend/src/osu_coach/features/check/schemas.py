@@ -166,12 +166,15 @@ class PlaybackNote(BaseModel):
     x: float = Field(description="osu!px as played (stacked, flipped by HR / Mirror).")
     y: float
     combo: int = Field(description="Its number in its combo, 1 first.")
-    colour: int = Field(description="Which combo colour (0–3).")
+    colour: int = Field(description="The combo's number in the map, 0 first: the skin's combo colours in turn.")
     spans: int = Field(description="A slider's runs along its path (1 + repeats).")
     path: list[float] = Field(description="A slider's body: x0, y0, x1, y1, … from the head (empty for the rest).")
     result: int = Field(description="300 / 100 / 50 / 0; -1: not judged (the play ended before it).")
     head_hit: bool
     end_hit: bool | None = Field(description="Whether a slider's end was held; null for the rest.")
+    error: float | None = Field(
+        description="Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit."
+    )
 
 
 class PlaybackMistake(BaseModel):
@@ -194,6 +197,9 @@ class Playback(BaseModel):
     fade_in: float = Field(description="ms a note takes to appear.")
     hidden: bool
     rate: float = Field(description="The play's speed (DT 1.5): map ms per real ms.")
+    hit300: float = Field(description="Map ms either side of a note's time that a hit is a 300.")
+    hit100: float = Field(description="… a 100.")
+    hit50: float = Field(description="… a 50 (later or earlier: a miss).")
     start: float = Field(description="Map time (ms) the player starts at.")
     end: float = Field(description="Map time (ms) the player ends at.")
     frames: PlaybackFrames

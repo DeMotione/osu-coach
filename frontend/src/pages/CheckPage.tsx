@@ -10,12 +10,12 @@ import type { echarts } from "../charts/echarts";
 import { ClicksView } from "../components/Clicks";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
-import { ReplayPlayer } from "../components/ReplayPlayer";
+import { ReplayView } from "../components/ReplayPlayer";
 import { clicksCaption } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed, stars } from "../lib/format";
 import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
-import { Alert, Button, ButtonLink, Card, DataTable, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
+import { Alert, Button, ButtonAnchor, ButtonLink, Card, DataTable, Dialog, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
 
 type Report = Schemas["CheckReport"];
 
@@ -24,6 +24,7 @@ export default function CheckPage() {
   const opened = params.get("path");
   const [onlyMap, setOnlyMap] = useState<boolean>(!!opened);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false); // the window to pick a replay in
   const { upload, error: uploadError } = useUpload();
   const found = useReplays(opened, onlyMap);
   const { list, all: replays } = found;
@@ -43,12 +44,88 @@ export default function CheckPage() {
     setChosen(null);
     setOnlyMap(false);
     setParams({});
+    setPicking(true);
   };
+
+  const s = report.data?.summary;
+  const watchable = !!(current?.analysable && path && download !== undefined);
+
+  const listProblem = list.data && !list.data.available ? (
+    <Alert tone="info">No osu! installation was found automatically. Drop a replay file in Pick a replay, or scan a folder on the Replays page.</Alert>
+  ) : list.error && !isBusy(list.error) ? (
+    <Alert tone="bad">{list.error.message}</Alert>
+  ) : null;
+
+  const side = (
+    <>
+      <Button variant="primary" block onClick={() => setPicking(true)}>
+        <IconMagnify /> Pick a replay
+      </Button>
+      <Switch
+        label="Only plays of this map"
+        checked={onlyMap}
+        disabled={!list.data?.focus_md5}
+        hint="List only your replays of the map shown (all of them, not just the newest)."
+        onChange={(v) => {
+          setOnlyMap(v);
+          if (v && path && path !== opened) open(path, true);
+        }}
+      />
+      {listProblem}
+      {list.error && !isBusy(list.error) && opened && (
+        <Button block onClick={back}>
+          <IconArrowLeft /> Back to your replays
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <Page title="Detailed Map Analysis">
-      <Row>
-        <Card title="Pick a replay" hint="Newest first. Pick a row on the Replays page and press Detailed map analysis to open it here.">
+      <ReplayView
+        path={watchable ? path : null}
+        online={download ?? true}
+        side={side}
+        onAnother={() => setPicking(true)}
+        title={s ? `Replay · played ${localTime(s.played_at)}` : current?.map ?? "Watch the replay"}
+        hint={
+          s
+            ? `${s.player || "(no name)"} · played ${localTime(s.played_at)} · osu!${s.client} · ${s.mods_label} · mapped by ${s.creator ?? "?"} · ${clock(s.length_s)}`
+            : "The play on its map, with every miss, slider break and missed slider end on the timeline: press one to jump to that moment."
+        }
+        actions={
+          s?.beatmap_id ? (
+            <>
+              <ButtonAnchor size="sm" variant="ghost" href={`https://osu.ppy.sh/b/${s.beatmap_id}`} target="_blank" rel="noreferrer noopener">
+                Map <IconExternal width={12} height={12} />
+              </ButtonAnchor>
+              <OpenInLazer beatmapId={s.beatmap_id} />
+            </>
+          ) : undefined
+        }
+        about={
+          s
+            ? { map: s.map, stars: s.stars, mods: s.mods_label, client: s.client === "lazer" ? "lazer" : "stable", combo: s.combo, mapCombo: s.map_combo }
+            : current
+              ? { map: current.map }
+              : undefined
+        }
+        empty={
+          !current || !path ? (
+            <EmptyState icon={<IconMagnify />} title="No replay picked">
+              Press Pick a replay to choose one of your replays, or to drop a replay file.
+            </EmptyState>
+          ) : !current.analysable ? (
+            <EmptyState icon={<IconMagnify />} title="This replay can't be watched">
+              {current.reason}
+            </EmptyState>
+          ) : (
+            <EmptyState icon={<Spinner />} title="Loading the replay…" />
+          )
+        }
+      />
+      {picking && (
+        <Dialog title="Pick a replay" className="replay-pick" onClose={() => setPicking(false)}>
           <Dropzone
             accept=".osr"
             multiple={false}
@@ -56,42 +133,27 @@ export default function CheckPage() {
             help="Any .osr — e.g. exported from lazer's results screen, or someone else's replay."
             onFiles={async (files) => {
               const [up] = (await upload(files)) ?? [];
-              if (up) open(up.path);
+              if (up) {
+                open(up.path);
+                setPicking(false);
+              }
             }}
           />
           {uploadError && <Alert tone="bad">{uploadError}</Alert>}
-          {list.data && !list.data.available ? (
-            <Alert tone="info">No osu! installation was found automatically. Drop a replay file above, or scan a folder on the Replays page.</Alert>
-          ) : list.error && !isBusy(list.error) ? (
-            <>
-              <Alert tone="bad">{list.error.message}</Alert>
-              {opened && (
-                <Button block onClick={back}>
-                  <IconArrowLeft /> Back to your replays
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              <ReplayPicker replays={found} label="Find a replay" selected={path} otherwise="drop a replay file above"
-                onPick={(r) => r && setChosen(r.path)} />
-              <div className="controls">
-                <Switch
-                  label="Only plays of this map"
-                  checked={onlyMap}
-                  disabled={!list.data?.focus_md5}
-                  hint="List only your replays of the map shown (all of them, not just the newest)."
-                  onChange={(v) => {
-                    setOnlyMap(v);
-                    if (v && path && path !== opened) open(path, true);
-                  }}
-                />
-              </div>
-            </>
-          )}
-        </Card>
-        <ReplayCard report={report.data} current={current} path={path} online={download} />
-      </Row>
+          {listProblem}
+          <ReplayPicker
+            replays={found}
+            label="Find a replay"
+            selected={path}
+            otherwise="drop a replay file above"
+            onPick={(r) => {
+              if (!r) return;
+              setChosen(r.path);
+              setPicking(false);
+            }}
+          />
+        </Dialog>
+      )}
       {current && !current.analysable ? (
         <Alert tone="warn">This replay can't be checked: {current.reason}.</Alert>
       ) : report.error ? (
@@ -102,50 +164,6 @@ export default function CheckPage() {
         <Skeleton height={420} />
       ) : null}
     </Page>
-  );
-}
-
-/** The right of the picker: the replay picked, played on its map (#199). */
-function ReplayCard({ report, current, path, online }: { report?: Report; current?: Schemas["CheckReplay"]; path: string | null; online?: boolean }) {
-  const s = report?.summary;
-  return (
-    <Card
-      title={s?.map ?? current?.map ?? "Watch the replay"}
-      hint={
-        s ? (
-          <>
-            {s.player || "(no name)"} · played {localTime(s.played_at)} · osu!{s.client} · {s.mods_label} · mapped by {s.creator ?? "?"} ·{" "}
-            {clock(s.length_s)}
-            {s.beatmap_id && (
-              <>
-                {" "}
-                ·{" "}
-                <a href={`https://osu.ppy.sh/b/${s.beatmap_id}`} target="_blank" rel="noreferrer noopener">
-                  beatmap page <IconExternal width={12} height={12} />
-                </a>{" "}
-                <OpenInLazer beatmapId={s.beatmap_id} />
-              </>
-            )}
-          </>
-        ) : (
-          "The play on its map, with every miss, slider break and missed slider end on the timeline: press one to jump to that moment."
-        )
-      }
-    >
-      {!current || !path ? (
-        <EmptyState icon={<IconMagnify />} title="No replay picked">
-          Pick a replay, or drop a replay file, to watch it here.
-        </EmptyState>
-      ) : !current.analysable ? (
-        <EmptyState icon={<IconMagnify />} title="This replay can't be watched">
-          {current.reason}
-        </EmptyState>
-      ) : online === undefined ? (
-        <EmptyState icon={<Spinner />} title="Loading the replay…" />
-      ) : (
-        <ReplayPlayer path={path} online={online} />
-      )}
-    </Card>
   );
 }
 

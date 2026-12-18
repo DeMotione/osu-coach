@@ -899,6 +899,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The skins the replay player can draw with
+         * @description The skins imported, osu!stable's Skins folder and the skins exported in osu!lazer (Settings → Skin → Export;
+         *     lazer keeps its skins in its own database, so a skin is read from its export).
+         */
+        get: operations["listing_api_skins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/chosen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The skin the replays are drawn with (null: osu! coach's own look) */
+        get: operations["chosen_api_skins_chosen_get"];
+        /** Draw the replays with a skin */
+        put: operations["choose_api_skins_chosen_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a skin (.osk) and draw with it */
+        post: operations["upload_api_skins_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/{sid}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An image of an imported skin */
+        get: operations["file_api_skins__sid__files__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -920,8 +993,9 @@ export interface components {
         };
         /**
          * AimHeat
-         * @description Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,
-         *     smoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included).
+         * @description Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own
+         *     position (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:
+         *     only the misses of spots missed clearly and surely more than your average come with it, with their heat.
          */
         AimHeat: {
             /**
@@ -929,18 +1003,9 @@ export interface components {
              * @enum {string}
              */
             kind: "misses" | "slider_ends";
-            /** Cols */
-            cols: number;
-            /** Rows */
-            rows: number;
-            /**
-             * Rate
-             * @description Share missed (0–1) per cell, rows top to bottom; null where too few notes were.
-             */
-            rate: (number | null)[][];
             /**
              * Average
-             * @description The share missed over the whole playfield (0–1).
+             * @description Your miss rate over the notes counted (0–1), weighted by play.
              */
             average: number | null;
             /**
@@ -948,13 +1013,68 @@ export interface components {
              * @description Notes (or slider ends whose slider's head was hit) counted, not weighted.
              */
             notes: number;
-            /** Misses */
+            /**
+             * Misses
+             * @description Misses counted.
+             */
             misses: number;
             /**
              * Plays
-             * @description Plays they come from.
+             * @description Plays counted.
              */
             plays: number;
+            /**
+             * Level
+             * @description Your level (★) the plays are weighed against.
+             */
+            level: number | null;
+            /**
+             * Above Level
+             * @description ★ above your level from which a play doesn't count.
+             */
+            above_level: number;
+            left_out: components["schemas"]["AimHeatLeftOut"];
+            /**
+             * X
+             * @description The misses of the hot spots: x (osu!px).
+             */
+            x: number[];
+            /**
+             * Y
+             * @description Their y (osu!px, down).
+             */
+            y: number[];
+            /**
+             * Heat
+             * @description How hot each one's spot is (0–1): how much worse than usual, and how surely.
+             */
+            heat: number[];
+            /**
+             * Ratio
+             * @description Each one's spot: its miss rate / your average.
+             */
+            ratio: number[];
+        };
+        /**
+         * AimHeatLeftOut
+         * @description What the map of misses doesn't count, and why.
+         */
+        AimHeatLeftOut: {
+            /**
+             * Stream Notes
+             * @description Notes of a tight burst or stream (circles overlapping) after its first: missing them is the tapping. A spaced stream's notes count: the cursor travels to each.
+             */
+            stream_notes: number;
+            /**
+             * Tapping Misses
+             * @description Misses of the tapping (early, late, notelock, no press with the cursor on the note): their notes count as not missed.
+             */
+            tapping_misses: number;
+            /**
+             * Hard Plays
+             * @description Plays more than `above_level` ★ above the player's level: not counted.
+             */
+            hard_plays: number;
         };
         /** AimKpis */
         AimKpis: {
@@ -1297,6 +1417,14 @@ export interface components {
             miss_rate: number | null;
             /** Objects */
             objects: number;
+        };
+        /** Body_upload_api_skins_uploads_post */
+        Body_upload_api_skins_uploads_post: {
+            /**
+             * File
+             * @description An osu! skin (.osk)
+             */
+            file: string;
         };
         /** Body_upload_api_uploads_post */
         Body_upload_api_uploads_post: {
@@ -2912,6 +3040,21 @@ export interface components {
              */
             rate: number;
             /**
+             * Hit300
+             * @description Map ms either side of a note's time that a hit is a 300.
+             */
+            hit300: number;
+            /**
+             * Hit100
+             * @description … a 100.
+             */
+            hit100: number;
+            /**
+             * Hit50
+             * @description … a 50 (later or earlier: a miss).
+             */
+            hit50: number;
+            /**
              * Start
              * @description Map time (ms) the player starts at.
              */
@@ -3019,7 +3162,7 @@ export interface components {
             combo: number;
             /**
              * Colour
-             * @description Which combo colour (0–3).
+             * @description The combo's number in the map, 0 first: the skin's combo colours in turn.
              */
             colour: number;
             /**
@@ -3044,6 +3187,11 @@ export interface components {
              * @description Whether a slider's end was held; null for the rest.
              */
             end_hit: boolean | null;
+            /**
+             * Error
+             * @description Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit.
+             */
+            error: number | null;
         };
         /** PlayerCount */
         PlayerCount: {
@@ -4033,6 +4181,108 @@ export interface components {
              * @enum {string}
              */
             unit: "score" | "stars";
+        };
+        /**
+         * Skin
+         * @description A skin to draw with: its images by element (hitcircle, approachcircle, default-0 … default-9, cursor …) and
+         *     what its skin.ini says.
+         */
+        Skin: {
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            ini: components["schemas"]["SkinIni"];
+            /** Elements */
+            elements: {
+                [key: string]: components["schemas"]["SkinElement"];
+            };
+        };
+        /** SkinChoice */
+        SkinChoice: {
+            /**
+             * Ref
+             * @description A `ref` of `GET /api/skins`; null: osu! coach's own look.
+             */
+            ref: string | null;
+        };
+        /** SkinElement */
+        SkinElement: {
+            /**
+             * Url
+             * @description Where the image is served.
+             */
+            url: string;
+            /**
+             * Scale
+             * @description 2 for an @2x image (drawn at half its size).
+             */
+            scale: number;
+        };
+        /** SkinEntry */
+        SkinEntry: {
+            /**
+             * Ref
+             * @description Names the skin in `PUT /api/skins/chosen`.
+             */
+            ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description stable: osu!stable's Skins folder; lazer: exported in osu!lazer; file: an .osk added here.
+             * @enum {string}
+             */
+            source: "stable" | "lazer" | "file";
+            /**
+             * Imported
+             * @description Whether it was imported already (choosing it is then instant).
+             */
+            imported: boolean;
+            /**
+             * In Use
+             * @description The skin osu!stable is set to.
+             */
+            in_use: boolean;
+        };
+        /** SkinIni */
+        SkinIni: {
+            /**
+             * Combo Colours
+             * @description RGB, 0–255.
+             */
+            combo_colours: number[][];
+            /** Slider Border */
+            slider_border: number[];
+            /**
+             * Slider Track
+             * @description null: the combo colour, darkened.
+             */
+            slider_track: number[] | null;
+            /** Slider Ball */
+            slider_ball: number[] | null;
+            /** Allow Slider Ball Tint */
+            allow_slider_ball_tint: boolean;
+            /** Cursor Expand */
+            cursor_expand: boolean;
+            /** Cursor Rotate */
+            cursor_rotate: boolean;
+            /** Cursor Centre */
+            cursor_centre: boolean;
+            /** Overlay Above Number */
+            overlay_above_number: boolean;
+            /** Hit Circle Overlap */
+            hit_circle_overlap: number;
+        };
+        /** SkinList */
+        SkinList: {
+            /**
+             * Chosen
+             * @description The `ref` of the skin the replay player draws with; null: osu! coach's own look.
+             */
+            chosen: string | null;
+            /** Skins */
+            skins: components["schemas"]["SkinEntry"][];
         };
         /** SkippedReplay */
         SkippedReplay: {
@@ -6350,6 +6600,153 @@ export interface operations {
             };
             /** @description Required local data is unavailable or incompatible; `code` identifies it. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listing_api_skins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+        };
+    };
+    chosen_api_skins_chosen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skin"] | null;
+                };
+            };
+        };
+    };
+    choose_api_skins_chosen_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkinChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    upload_api_skins_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_skins_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    file_api_skins__sid__files__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

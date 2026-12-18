@@ -50,3 +50,17 @@ def test_the_moments_say_what_happened_and_come_in_the_order_of_the_play(play):
     _, pb = play
     assert [m.time for m in pb.mistakes] == sorted(m.time for m in pb.mistakes)
     assert all(pb.start <= m.time <= pb.end for m in pb.mistakes)
+
+
+def test_each_note_I_hit_shows_how_early_or_late_I_hit_it_within_the_window_of_its_judgement(play):
+    """The hit error bar under the replay: every circle hit, at how many ms off its time; a 300 inside the 300s'
+    window, a 100 inside the 100s', a 50 inside the 50s' (#199)."""
+    _, pb = play
+    assert pb.hit300 < pb.hit100 < pb.hit50
+    circles = [n for n in pb.notes if n.kind == "circle" and n.result >= 0]
+    window = {300: pb.hit300, 100: pb.hit100, 50: pb.hit50}
+    hit = [n for n in circles if n.result > 0]
+    assert len(hit) > 100 and any(n.error < 0 for n in hit) and any(n.error > 0 for n in hit)
+    for n in hit:
+        assert abs(n.error) <= window[n.result] + 1, (n.time, n.result, n.error)
+    assert all(n.error is None for n in circles if n.result == 0 and not n.head_hit)

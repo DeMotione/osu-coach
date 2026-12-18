@@ -2860,6 +2860,196 @@
           }
         }
       }
+    },
+    "/api/skins": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "The skins the replay player can draw with",
+        "description": "The skins imported, osu!stable's Skins folder and the skins exported in osu!lazer (Settings → Skin → Export;\nlazer keeps its skins in its own database, so a skin is read from its export).",
+        "operationId": "listing_api_skins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/chosen": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "The skin the replays are drawn with (null: osu! coach's own look)",
+        "operationId": "chosen_api_skins_chosen_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Skin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Chosen Api Skins Chosen Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "Draw the replays with a skin",
+        "operationId": "choose_api_skins_chosen_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkinChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/uploads": {
+      "post": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "Add a skin (.osk) and draw with it",
+        "operationId": "upload_api_skins_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_skins_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/{sid}/files/{name}": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "An image of an imported skin",
+        "operationId": "file_api_skins__sid__files__name__get",
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2918,32 +3108,6 @@
             ],
             "title": "Kind"
           },
-          "cols": {
-            "type": "integer",
-            "title": "Cols"
-          },
-          "rows": {
-            "type": "integer",
-            "title": "Rows"
-          },
-          "rate": {
-            "items": {
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Rate",
-            "description": "Share missed (0–1) per cell, rows top to bottom; null where too few notes were."
-          },
           "average": {
             "anyOf": [
               {
@@ -2954,7 +3118,7 @@
               }
             ],
             "title": "Average",
-            "description": "The share missed over the whole playfield (0–1)."
+            "description": "Your miss rate over the notes counted (0–1), weighted by play."
           },
           "notes": {
             "type": "integer",
@@ -2963,27 +3127,111 @@
           },
           "misses": {
             "type": "integer",
-            "title": "Misses"
+            "title": "Misses",
+            "description": "Misses counted."
           },
           "plays": {
             "type": "integer",
             "title": "Plays",
-            "description": "Plays they come from."
+            "description": "Plays counted."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Your level (★) the plays are weighed against."
+          },
+          "above_level": {
+            "type": "number",
+            "title": "Above Level",
+            "description": "★ above your level from which a play doesn't count."
+          },
+          "left_out": {
+            "$ref": "#/components/schemas/AimHeatLeftOut"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The misses of the hot spots: x (osu!px)."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "Their y (osu!px, down)."
+          },
+          "heat": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Heat",
+            "description": "How hot each one's spot is (0–1): how much worse than usual, and how surely."
+          },
+          "ratio": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ratio",
+            "description": "Each one's spot: its miss rate / your average."
           }
         },
         "type": "object",
         "required": [
           "kind",
-          "cols",
-          "rows",
-          "rate",
           "average",
           "notes",
           "misses",
-          "plays"
+          "plays",
+          "level",
+          "above_level",
+          "left_out",
+          "x",
+          "y",
+          "heat",
+          "ratio"
         ],
         "title": "AimHeat",
-        "description": "Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,\nsmoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included)."
+        "description": "Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own\nposition (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:\nonly the misses of spots missed clearly and surely more than your average come with it, with their heat."
+      },
+      "AimHeatLeftOut": {
+        "properties": {
+          "stream_notes": {
+            "type": "integer",
+            "title": "Stream Notes",
+            "description": "Notes of a tight burst or stream (circles overlapping) after its first: missing them is the tapping. A spaced stream's notes count: the cursor travels to each."
+          },
+          "tapping_misses": {
+            "type": "integer",
+            "title": "Tapping Misses",
+            "description": "Misses of the tapping (early, late, notelock, no press with the cursor on the note): their notes count as not missed."
+          },
+          "hard_plays": {
+            "type": "integer",
+            "title": "Hard Plays",
+            "description": "Plays more than `above_level` ★ above the player's level: not counted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "stream_notes",
+          "tapping_misses",
+          "hard_plays"
+        ],
+        "title": "AimHeatLeftOut",
+        "description": "What the map of misses doesn't count, and why."
       },
       "AimKpis": {
         "properties": {
@@ -3795,6 +4043,21 @@
           "objects"
         ],
         "title": "ArMissRow"
+      },
+      "Body_upload_api_skins_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "An osu! skin (.osk)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_skins_uploads_post"
       },
       "Body_upload_api_uploads_post": {
         "properties": {
@@ -8298,6 +8561,21 @@
             "title": "Rate",
             "description": "The play's speed (DT 1.5): map ms per real ms."
           },
+          "hit300": {
+            "type": "number",
+            "title": "Hit300",
+            "description": "Map ms either side of a note's time that a hit is a 300."
+          },
+          "hit100": {
+            "type": "number",
+            "title": "Hit100",
+            "description": "… a 100."
+          },
+          "hit50": {
+            "type": "number",
+            "title": "Hit50",
+            "description": "… a 50 (later or earlier: a miss)."
+          },
           "start": {
             "type": "number",
             "title": "Start",
@@ -8334,6 +8612,9 @@
           "fade_in",
           "hidden",
           "rate",
+          "hit300",
+          "hit100",
+          "hit50",
           "start",
           "end",
           "frames",
@@ -8478,7 +8759,7 @@
           "colour": {
             "type": "integer",
             "title": "Colour",
-            "description": "Which combo colour (0–3)."
+            "description": "The combo's number in the map, 0 first: the skin's combo colours in turn."
           },
           "spans": {
             "type": "integer",
@@ -8513,6 +8794,18 @@
             ],
             "title": "End Hit",
             "description": "Whether a slider's end was held; null for the rest."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit."
           }
         },
         "type": "object",
@@ -8528,7 +8821,8 @@
           "path",
           "result",
           "head_hit",
-          "end_hit"
+          "end_hit",
+          "error"
         ],
         "title": "PlaybackNote"
       },
@@ -11230,6 +11524,239 @@
           "value"
         ],
         "title": "SkillValue"
+      },
+      "Skin": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ini": {
+            "$ref": "#/components/schemas/SkinIni"
+          },
+          "elements": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SkinElement"
+            },
+            "type": "object",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "ini",
+          "elements"
+        ],
+        "title": "Skin",
+        "description": "A skin to draw with: its images by element (hitcircle, approachcircle, default-0 … default-9, cursor …) and\nwhat its skin.ini says."
+      },
+      "SkinChoice": {
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "A `ref` of `GET /api/skins`; null: osu! coach's own look."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "SkinChoice"
+      },
+      "SkinElement": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Where the image is served."
+          },
+          "scale": {
+            "type": "integer",
+            "title": "Scale",
+            "description": "2 for an @2x image (drawn at half its size)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "scale"
+        ],
+        "title": "SkinElement"
+      },
+      "SkinEntry": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "Names the skin in `PUT /api/skins/chosen`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "lazer",
+              "file"
+            ],
+            "title": "Source",
+            "description": "stable: osu!stable's Skins folder; lazer: exported in osu!lazer; file: an .osk added here."
+          },
+          "imported": {
+            "type": "boolean",
+            "title": "Imported",
+            "description": "Whether it was imported already (choosing it is then instant)."
+          },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use",
+            "description": "The skin osu!stable is set to."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "source",
+          "imported",
+          "in_use"
+        ],
+        "title": "SkinEntry"
+      },
+      "SkinIni": {
+        "properties": {
+          "combo_colours": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Combo Colours",
+            "description": "RGB, 0–255."
+          },
+          "slider_border": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Slider Border"
+          },
+          "slider_track": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slider Track",
+            "description": "null: the combo colour, darkened."
+          },
+          "slider_ball": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slider Ball"
+          },
+          "allow_slider_ball_tint": {
+            "type": "boolean",
+            "title": "Allow Slider Ball Tint"
+          },
+          "cursor_expand": {
+            "type": "boolean",
+            "title": "Cursor Expand"
+          },
+          "cursor_rotate": {
+            "type": "boolean",
+            "title": "Cursor Rotate"
+          },
+          "cursor_centre": {
+            "type": "boolean",
+            "title": "Cursor Centre"
+          },
+          "overlay_above_number": {
+            "type": "boolean",
+            "title": "Overlay Above Number"
+          },
+          "hit_circle_overlap": {
+            "type": "integer",
+            "title": "Hit Circle Overlap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "combo_colours",
+          "slider_border",
+          "slider_track",
+          "slider_ball",
+          "allow_slider_ball_tint",
+          "cursor_expand",
+          "cursor_rotate",
+          "cursor_centre",
+          "overlay_above_number",
+          "hit_circle_overlap"
+        ],
+        "title": "SkinIni"
+      },
+      "SkinList": {
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen",
+            "description": "The `ref` of the skin the replay player draws with; null: osu! coach's own look."
+          },
+          "skins": {
+            "items": {
+              "$ref": "#/components/schemas/SkinEntry"
+            },
+            "type": "array",
+            "title": "Skins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chosen",
+          "skins"
+        ],
+        "title": "SkinList"
       },
       "SkippedReplay": {
         "properties": {

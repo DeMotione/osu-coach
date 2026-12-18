@@ -341,6 +341,9 @@ def playback(ws: Workspace, path: str, online: bool | None) -> Playback:
         fade_in=pb.fade_in,
         hidden=pb.hidden,
         rate=pb.rate,
+        hit300=pb.hit300,
+        hit100=pb.hit100,
+        hit50=pb.hit50,
         start=pb.start,
         end=pb.end,
         frames=PlaybackFrames(
@@ -363,6 +366,7 @@ def playback(ws: Workspace, path: str, online: bool | None) -> Playback:
                 result=n.result,
                 head_hit=n.head_hit,
                 end_hit=n.end_hit,
+                error=n.error,
             )
             for n in pb.notes
         ],

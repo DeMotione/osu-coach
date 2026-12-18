@@ -187,20 +187,39 @@ class QuadrantCell(BaseModel):
     objects: float
 
 
+class AimHeatLeftOut(BaseModel):
+    """What the map of misses doesn't count, and why."""
+
+    stream_notes: int = Field(
+        description="Notes of a tight burst or stream (circles overlapping) after its first: missing them is the "
+        "tapping. A spaced stream's notes count: the cursor travels to each."
+    )
+    tapping_misses: int = Field(
+        description="Misses of the tapping (early, late, notelock, no press with the cursor on the note): "
+        "their notes count as not missed."
+    )
+    hard_plays: int = Field(description="Plays more than `above_level` ★ above the player's level: not counted.")
+
+
 class AimHeat(BaseModel):
-    """Where on the playfield you miss (#199): the share of the notes (or slider ends) at each spot that you missed,
-    smoothed over its neighbours, on a grid over the 512 × 384 osu!px playfield as you saw it (HR / Mirror included)."""
+    """Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own
+    position (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:
+    only the misses of spots missed clearly and surely more than your average come with it, with their heat."""
 
     kind: Literal["misses", "slider_ends"]
-    cols: int
-    rows: int
-    rate: list[list[float | None]] = Field(
-        description="Share missed (0–1) per cell, rows top to bottom; null where too few notes were."
-    )
-    average: float | None = Field(description="The share missed over the whole playfield (0–1).")
+    average: float | None = Field(description="Your miss rate over the notes counted (0–1), weighted by play.")
     notes: int = Field(description="Notes (or slider ends whose slider's head was hit) counted, not weighted.")
-    misses: int
-    plays: int = Field(description="Plays they come from.")
+    misses: int = Field(description="Misses counted.")
+    plays: int = Field(description="Plays counted.")
+    level: float | None = Field(description="Your level (★) the plays are weighed against.")
+    above_level: float = Field(description="★ above your level from which a play doesn't count.")
+    left_out: AimHeatLeftOut
+    x: list[float] = Field(description="The misses of the hot spots: x (osu!px).")
+    y: list[float] = Field(description="Their y (osu!px, down).")
+    heat: list[float] = Field(
+        description="How hot each one's spot is (0–1): how much worse than usual, and how surely."
+    )
+    ratio: list[float] = Field(description="Each one's spot: its miss rate / your average.")
 
 
 class DirectionRow(BaseModel):

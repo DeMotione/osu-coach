@@ -44,6 +44,8 @@ export interface TabletView {
   area: Rect | null;
   assumed: boolean;
   playfield: Rect;
+  /** the screen, px: the area maps onto it */
+  screen: { w: number; h: number };
 }
 
 /** The playfield inside a screen ``w`` × ``h`` (any unit: the area maps onto the whole screen). */
@@ -64,7 +66,7 @@ export function tabletView(s: Setup): TabletView {
   const ah = s.area_h_mm;
   if (s.device !== "tablet" || !aw || !ah) {
     const frame = { x: 0, y: 0, w: screenW, h: screenH };
-    return { unit: "px", surface: frame, frame, tablet: false, area: null, assumed: false, playfield: playfieldIn(screenW, screenH, frame) };
+    return { unit: "px", surface: frame, frame, tablet: false, area: null, assumed: false, playfield: playfieldIn(screenW, screenH, frame), screen: { w: screenW, h: screenH } };
   }
   const tw = s.tablet_w_mm;
   const th = s.tablet_h_mm;
@@ -72,7 +74,7 @@ export function tabletView(s: Setup): TabletView {
     // no tablet: the area on a plain surface a little larger than it
     const area = { x: aw * 0.125, y: ah * 0.125, w: aw, h: ah };
     const surface = { x: 0, y: 0, w: aw * 1.25, h: ah * 1.25 };
-    return { unit: "mm", surface, frame: surface, tablet: false, area, assumed: false, playfield: playfieldIn(screenW, screenH, area) };
+    return { unit: "mm", surface, frame: surface, tablet: false, area, assumed: false, playfield: playfieldIn(screenW, screenH, area), screen: { w: screenW, h: screenH } };
   }
   const known = s.area_x_mm != null && s.area_y_mm != null;
   const cx = known ? (s.area_x_mm as number) : tw / 2;
@@ -82,7 +84,10 @@ export function tabletView(s: Setup): TabletView {
   const x0 = Math.min(0, area.x);
   const y0 = Math.min(0, area.y);
   const frame = { x: x0, y: y0, w: Math.max(tw, area.x + aw) - x0, h: Math.max(th, area.y + ah) - y0 };
-  return { unit: "mm", surface: { x: 0, y: 0, w: tw, h: th }, frame, tablet: true, area, assumed: !known, playfield: playfieldIn(screenW, screenH, area) };
+  return {
+    unit: "mm", surface: { x: 0, y: 0, w: tw, h: th }, frame, tablet: true, area, assumed: !known,
+    playfield: playfieldIn(screenW, screenH, area), screen: { w: screenW, h: screenH },
+  };
 }
 
 /** Ticks every ``step`` from 0 to ``max``: 50 mm on a tablet (as the reference draws them), 500 px on a screen. */
@@ -99,3 +104,43 @@ export const ratio = (w: number, h: number) => `${(w / h).toFixed(2)} : 1`;
 export const size = (w: number, h: number) => `${mm(w)} × ${mm(h)}`;
 
 export const mm = (v: number) => String(Math.round(v * 10) / 10);
+
+/** Room around a drawing for its rulers and labels, px. */
+export interface Margins {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** ``box`` (mm or px) drawn ``width`` px wide and at most ``maxH`` px high with ``m`` around it, centred: ``k`` px per
+ * unit, the origin of the units at (``ox``, ``oy``), and the drawing's ``height``. */
+export interface Layout {
+  k: number;
+  ox: number;
+  oy: number;
+  height: number;
+}
+
+export function layout(box: Rect, width: number, maxH: number, m: Margins): Layout {
+  const k = width > 0 ? Math.max(0, Math.min((width - m.left - m.right) / box.w, (maxH - m.top - m.bottom) / box.h)) : 0;
+  return {
+    k,
+    ox: (width - m.left - box.w * k - m.right) / 2 + m.left - box.x * k,
+    oy: m.top - box.y * k,
+    height: Math.round(box.h * k + m.top + m.bottom),
+  };
+}
+
+/** ``r`` in px on a drawing of ``l``, as svg's rect attributes. */
+export const onDrawing = (l: Layout, r: Rect) => ({ x: l.ox + r.x * l.k, y: l.oy + r.y * l.k, width: Math.max(0, r.w * l.k), height: Math.max(0, r.h * l.k) });
+
+/** What a drawing of ``view`` assumes for want of a setting, and where to set it ("" when nothing is missing). */
+export function setupNote(view: TabletView, s?: Setup): string {
+  if (!s) return "";
+  if (s.device !== "tablet") return "With a mouse, the playfield is drawn on your screen.";
+  if (!view.area) return "Set your tablet area in Setup to see it on your tablet.";
+  if (!view.tablet) return "Pick your tablet in Setup to see the area on it.";
+  if (view.assumed) return "The area's position isn't set in Setup, so it is drawn in the middle of the tablet.";
+  return "";
+}

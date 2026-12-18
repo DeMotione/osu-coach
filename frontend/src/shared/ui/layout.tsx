@@ -47,9 +47,10 @@ export function Card({ title, hint, actions, foot, children, className, style }:
   );
 }
 
-/** Two equal cards side by side (one column on narrow screens). Exactly two children, so no half row. */
-export function Row({ children }: { children: [ReactNode, ReactNode] }) {
-  return <div className="row">{children}</div>;
+/** Two equal cards side by side (one column on narrow screens). Exactly two children, so no half row. ``joined``: the
+ * two are one panel (no gap, a line between them), for cards that belong together (the tablet beside the replay). */
+export function Row({ children, joined = false }: { children: [ReactNode, ReactNode]; joined?: boolean }) {
+  return <div className={joined ? "row row--joined" : "row"}>{children}</div>;
 }
 
 export type TileCount = 1 | 2 | 3 | 4 | 6 | 8;

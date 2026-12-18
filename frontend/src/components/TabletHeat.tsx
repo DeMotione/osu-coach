@@ -1,11 +1,12 @@
-/** The heat map of the Aim page (#199): the tablet, its area and the playfield in it, the playfield tinted where the
- * player misses. Without the area it is drawn on the screen. */
+/** The map of the Aim page (#199): the tablet, its area and the playfield in it, the playfield a grid of small
+ * hexagons, grey, and pink where the player misses clearly more than usual (the pinker, the more). Without the area it
+ * is drawn on the screen. The hexagons only draw it: each miss was measured at its own position. */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { chartTheme, heat } from "../charts/palette";
-import { pct } from "../lib/format";
-import { size, ticks, type Rect, type TabletView } from "../lib/tablet";
+import { chartTheme, hexTone } from "../charts/palette";
+import { hexCells, hexGrid, hexPath, hexSize } from "../lib/hex";
+import { layout, onDrawing, size, ticks, type Rect, type TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 
 const MAX_H = 420; // the drawing's height at most (px): a wide card draws the tablet smaller, centred
@@ -14,15 +15,11 @@ const TICK_H = 20; // and above it
 const TICK_END = 12; // half the last tick's number, right of the frame
 const PAD = 4;
 const LABEL_W = 96; // the area's size is written in it when it is this wide (px); the Area tile says it anyway
+const GAP = 0.86; // a hexagon drawn this much of its cell, so the grid shows
+const LEGEND = [0, 0.25, 0.5, 0.75, 1]; // the heats of the legend's hexagons
 
-/** The cells' colour is scaled to the hottest cells (the 95th percentile), so one stray cell doesn't wash the rest out. */
-function hottest(rate: (number | null)[][]): number {
-  const v = rate
-    .flat()
-    .filter((r): r is number => r !== null)
-    .sort((a, b) => a - b);
-  return v.length ? Math.max(v[Math.floor((v.length - 1) * 0.95)], 1e-6) : 1;
-}
+/** "1 miss here, 2.4× your usual rate" */
+const said = (misses: number, ratio: number) => `${misses} ${misses === 1 ? "miss" : "misses"} here, ${ratio.toFixed(1)}× your usual rate`;
 
 /** ``what``: what the heat counts ("notes", "slider ends"). */
 export function TabletHeat({ view, data, what }: { view: TabletView; data?: Schemas["AimHeat"]; what: string }) {
@@ -48,20 +45,18 @@ export function TabletHeat({ view, data, what }: { view: TabletView; data?: Sche
   const tickW = ruled ? TICK_W[view.unit] : PAD;
   const top = ruled ? TICK_H : PAD;
   const right = ruled ? TICK_END : PAD;
-  const k = width > 0 ? Math.max(0, Math.min((width - tickW - right) / frame.w, (MAX_H - top - PAD) / frame.h)) : 0;
-  const drawnW = frame.w * k;
-  const height = Math.round(frame.h * k + top + PAD);
-  // the frame and its ticks, centred
-  const ox = (width - tickW - drawnW - right) / 2 + tickW - frame.x * k;
-  const oy = top - frame.y * k;
-  const px = (r: Rect) => ({ x: ox + r.x * k, y: oy + r.y * k, width: Math.max(0, r.w * k), height: Math.max(0, r.h * k) });
+  const l = layout(frame, width, MAX_H, { left: tickW, top, right, bottom: PAD });
+  const { k, ox, oy, height } = l;
+  const px = (r: Rect) => onDrawing(l, r);
   const edgeX = ox + Math.min(surface.x, frame.x) * k; // the ticks' line: left of the frame, above it
   const edgeY = oy + Math.min(surface.y, frame.y) * k;
   const step = view.unit === "mm" ? 50 : 500;
-  const top95 = data ? hottest(data.rate) : 1;
-  const cellW = data ? (playfield.w * k) / data.cols : 0;
-  const cellH = data ? (playfield.h * k) / data.rows : 0;
   const pf = px(playfield);
+  const hex = hexSize(Math.min(pf.width / 512, pf.height / 384)); // small cells, but big enough to see
+  const grid = useMemo(() => hexGrid(512, 384, hex).map((h) => hexPath(h.x, h.y, hex * GAP)).join(""), [hex]);
+  const cells = useMemo(() => (data ? hexCells(data.x, data.y, data.heat, data.ratio, hex) : []), [data, hex]);
+  // the playfield's osu!px on the drawing (an area of another shape than the screen stretches it, as on the tablet)
+  const toPlayfield = `translate(${pf.x} ${pf.y}) scale(${pf.width / 512} ${pf.height / 384})`;
 
   return (
     <div className="tablet-heat">
@@ -72,45 +67,48 @@ export function TabletHeat({ view, data, what }: { view: TabletView; data?: Sche
               <clipPath id={`${ids}-pf`}>
                 <rect {...pf} />
               </clipPath>
-              <filter id={`${ids}-blur`} x="-10%" y="-10%" width="120%" height="120%">
-                <feGaussianBlur stdDeviation={Math.min(cellW, cellH) * 0.45} />
-              </filter>
             </defs>
             {ruled &&
               ticks(surface.w, step).map((v) => (
                 <g key={`x${v}`} className="tablet-heat__tick">
                   <line x1={ox + v * k} x2={ox + v * k} y1={edgeY - 5} y2={edgeY} />
-                  <text x={ox + v * k} y={edgeY - 8} textAnchor="middle">
-                    {v}
-                  </text>
+                  {v > 0 && (
+                    <text x={ox + v * k} y={edgeY - 8} textAnchor="middle">
+                      {v}
+                    </text>
+                  )}
                 </g>
               ))}
             {ruled &&
               ticks(surface.h, step).map((v) => (
                 <g key={`y${v}`} className="tablet-heat__tick">
                   <line x1={edgeX - 5} x2={edgeX} y1={oy + v * k} y2={oy + v * k} />
-                  <text x={edgeX - 8} y={oy + v * k} textAnchor="end" dominantBaseline="middle">
-                    {v}
-                  </text>
-                </g>
-              ))}
-            <rect className={view.tablet ? "tablet-heat__tablet" : "tablet-heat__surface"} {...px(surface)} />
-            {area && <rect className="tablet-heat__area" {...px(area)} />}
-            {data && (
-              <g clipPath={`url(#${ids}-pf)`}>
-                <g filter={`url(#${ids}-blur)`}>
-                  {data.rate.map((row, r) =>
-                    row.map((v, c) =>
-                      v === null ? null : (
-                        <rect key={`${r}-${c}`} x={pf.x + c * cellW} y={pf.y + r * cellH} width={cellW + 0.5} height={cellH + 0.5} fill={heat(v / top95, theme)}>
-                          <title>{`${pct(v, 0)} missed here`}</title>
-                        </rect>
-                      ),
-                    ),
+                  {v > 0 && (
+                    <text x={edgeX - 8} y={oy + v * k} textAnchor="end" dominantBaseline="middle">
+                      {v}
+                    </text>
                   )}
                 </g>
-              </g>
+              ))}
+            {ruled && (
+              // one 0 for both rulers, at the corner: on the row of the top numbers, in the column of the left ones
+              <text className="tablet-heat__origin" x={edgeX - 8} y={edgeY - 8} textAnchor="end">
+                0
+              </text>
             )}
+            <rect className={view.tablet ? "tablet-heat__tablet" : "tablet-heat__surface"} {...px(surface)} />
+            {area && <rect className="tablet-heat__area" {...px(area)} />}
+            <rect className="tablet-heat__ground" {...pf} />
+            <g clipPath={`url(#${ids}-pf)`}>
+              <g transform={toPlayfield}>
+                <path d={grid} fill={hexTone(0, theme)} />
+                {cells.map((c) => (
+                  <path key={`${c.q},${c.r}`} className="tablet-heat__hot" d={hexPath(c.x, c.y, hex * GAP)} fill={hexTone(c.heat, theme)}>
+                    <title>{said(c.misses, c.ratio)}</title>
+                  </path>
+                ))}
+              </g>
+            </g>
             <rect className="tablet-heat__playfield" {...pf} />
             {area && area.w * k >= LABEL_W && (
               <text className="tablet-heat__label" x={ox + area.x * k + 6} y={oy + area.y * k + 6} dominantBaseline="hanging">
@@ -121,17 +119,13 @@ export function TabletHeat({ view, data, what }: { view: TabletView; data?: Sche
         )}
       </div>
       <div className="tablet-heat__legend" aria-hidden="true">
-        <span>{pct(0, 0)}</span>
-        <svg width="96" height="8">
-          <defs>
-            <linearGradient id={`${ids}-scale`}>
-              <stop offset="0" stopColor={heat(0, theme)} />
-              <stop offset="1" stopColor={heat(1, theme)} />
-            </linearGradient>
-          </defs>
-          <rect width="96" height="8" rx="4" fill={`url(#${ids}-scale)`} />
+        <span>as usual</span>
+        <svg width={LEGEND.length * 14} height="14">
+          {LEGEND.map((h, i) => (
+            <path key={h} d={hexPath(7 + i * 14, 7, 6.5)} fill={hexTone(h, theme)} />
+          ))}
         </svg>
-        <span>{pct(top95, 0)}+ missed</span>
+        <span>2.5× as often or more</span>
         {area && <span className="tablet-heat__key tablet-heat__key--area">area</span>}
         <span className="tablet-heat__key tablet-heat__key--playfield">playfield</span>
       </div>

@@ -86,7 +86,7 @@ def note_summary(notes: HitObjects) -> NoteSummary:
 CHART_FIELDS = (
     "time", "x", "y", "kind", "head_hit", "head_result", "err_real", "err_dx", "err_dy", "radius", "along",
     "cross", "dist_norm", "miss_reason", "start_x", "start_y", "slider_len", "slider_vel_real", "broke",
-    "pattern", "stream_bpm", "run_len", "spaced_stream", "end_x", "end_y",
+    "pattern", "stream_bpm", "run_len", "run_pos", "spaced_stream", "end_x", "end_y",
 )  # fmt: skip
 
 
@@ -116,6 +116,7 @@ class ChartNotes(ArrayRecord):
     pattern: Texts
     stream_bpm: Floats
     run_len: Ints
+    run_pos: Ints  # where in its run (stream or burst) a note is: 0 the first
     spaced_stream: Bools
     end_x: Floats  # where a slider ends (osu!px as played; a circle's own position)
     end_y: Floats

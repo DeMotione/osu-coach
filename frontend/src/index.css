@@ -35,6 +35,7 @@
 @import "./charts/Chart.css";
 @import "./pages/AimPage.css";
 @import "./components/TabletHeat.css";
+@import "./components/TabletArea.css";
 @import "./components/onboarding/DoneStep.css";
 @import "./pages/SetupTipsPage.css";
 @import "./components/AddGoalDialog.css";

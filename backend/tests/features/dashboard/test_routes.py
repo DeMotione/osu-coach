@@ -114,11 +114,13 @@ def test_aim_page_shapes(analysed):
 
 
 def test_aim_heat(analysed):
-    """Where on the playfield you miss: the notes, or the slider ends, of the plays of some days (#199)."""
+    """Where on the playfield you miss clearly more than usual: the notes, or the slider ends, of the plays of some
+    days (#199)."""
     every = analysed.get("/api/profile/aim-heat").json()
-    assert every["kind"] == "misses" and len(every["rate"]) == every["rows"] and len(every["rate"][0]) == every["cols"]
-    assert every["plays"] == 3 and every["notes"] > every["misses"] > 0
-    assert all(v is None or 0 <= v <= 1 for row in every["rate"] for v in row)
+    assert every["kind"] == "misses" and every["plays"] == 3 and every["notes"] > every["misses"] > 0
+    assert len(every["x"]) == len(every["y"]) == len(every["heat"]) == len(every["ratio"]) <= every["misses"]
+    assert all(0 < v <= 1 for v in every["heat"]) and every["above_level"] == 1.5
+    assert set(every["left_out"]) == {"stream_notes", "tapping_misses", "hard_plays"}
     ends = analysed.get("/api/profile/aim-heat", params={"kind": "slider_ends"}).json()
     assert ends["kind"] == "slider_ends" and 0 < ends["notes"] < every["notes"]
     plays = analysed.get("/api/profile/replays").json()

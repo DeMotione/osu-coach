@@ -1,0 +1,46 @@
+/* components/TabletArea.css: the styles of TabletArea.tsx (#199) */
+
+/* the drawing; the pen's canvas over it */
+.tablet-area__drawing { position: relative; min-width: 0; }
+
+.tablet-area__svg { display: block; max-width: 100%; }
+
+.tablet-area__pen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.tablet-area__ruler line { stroke: var(--border-strong); }
+
+.tablet-area__ruler text { fill: var(--muted); font-family: var(--mono); font-size: var(--t-2xs); font-variant-numeric: tabular-nums; }
+
+.tablet-area__ruler .tablet-area__unit { font-size: var(--t-3xs); }
+
+/* the tablet's body; its active area, a dot each centimetre and its corners; a plain surface when it isn't known */
+.tablet-area__body { fill: var(--surface-2); stroke: var(--border-strong); rx: var(--s-4); }
+
+.tablet-area__active { fill: none; stroke: var(--border-strong); stroke-dasharray: 3 3; }
+
+.tablet-area__dots { stroke: var(--border-strong); stroke-width: 1.6; stroke-linecap: round; }
+
+.tablet-area__corners { fill: none; stroke: var(--text-2); stroke-width: 1.5; }
+
+.tablet-area__surface,
+.tablet-area__screen { fill: var(--well); stroke: var(--border-strong); rx: var(--radius-btn); }
+
+.tablet-area__surface { stroke-dasharray: 4 4; }
+
+.tablet-area__playfield { fill: none; stroke: var(--text-2); stroke-dasharray: 3 3; }
+
+.tablet-area__model { fill: var(--muted); font-size: var(--t-2xs); font-weight: 600; }
+
+/* the area in use, its size, and its width and height measured */
+.tablet-area__area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+
+.tablet-area__size { fill: var(--accent-text); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 600; }
+
+.tablet-area__measure path { fill: none; stroke: var(--text-2); stroke-dasharray: 2 2; opacity: 0.6; }
+
+.tablet-area__dimension path { fill: none; stroke: var(--text-2); }
+
+.tablet-area__dimension text { fill: var(--text); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 700; }
+
+/* picking a replay, under the numbers */
+.tablet-area__pick { display: grid; gap: var(--s-2); }

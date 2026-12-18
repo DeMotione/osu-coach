@@ -27,6 +27,7 @@ from osu_coach.features.play_goals import routes as play_goals
 from osu_coach.features.progress import routes as progress
 from osu_coach.features.settings import routes as settings
 from osu_coach.features.settings.service import settle_onboarding
+from osu_coach.features.skins import routes as skins
 from osu_coach.features.system import routes as system
 from osu_coach.features.tips import routes as tips
 
@@ -112,6 +113,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         maps,
         exports,
         play_goals,
+        skins,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     build_openapi = app.openapi

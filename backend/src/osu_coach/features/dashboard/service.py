@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from osu_coach.common import clicks as shared_clicks
 from osu_coach.common import frames
 from osu_coach.common.clicks import Clicks
-from osu_coach.common.convert import integer, iso, num, nums
+from osu_coach.common.convert import integer, iso, num
 from osu_coach.common.maps import map_rows
 from osu_coach.common.texts import SKILL_LABELS, message
 from osu_coach.domain.maps.skillset import rated_skills, recommend
@@ -645,19 +645,26 @@ def aim_heat(
 ) -> S.AimHeat:
     """Of the plays played from ``since`` up to ``until`` (all of them, kept until the profile changes, when nothing
     is limited)."""
+    level = p.levels.level_stars
     if since is None and until is None:
-        h = ws.memo(f"aim-heat:{kind}", lambda: charts.aim_heat(frames.objects(p), kind))
+        h = ws.memo(f"aim-heat:{kind}", lambda: charts.aim_heat(frames.objects(p), kind, level))
     else:
-        h = charts.aim_heat(charts.notes_of_plays(p, (None, None), since, until), kind)
+        h = charts.aim_heat(charts.notes_of_plays(p, (None, None), since, until), kind, level)
     return S.AimHeat(
         kind=kind,
-        cols=charts.HEAT_COLS,
-        rows=charts.HEAT_ROWS,
-        rate=[nums(row) for row in h["rate"]],
         average=num(h["average"]),
         notes=h["notes"],
         misses=h["misses"],
         plays=h["plays"],
+        level=num(level),
+        above_level=charts.ABOVE_LEVEL,
+        left_out=S.AimHeatLeftOut(
+            stream_notes=h["stream_notes"], tapping_misses=h["tapping_misses"], hard_plays=h["hard_plays"]
+        ),
+        x=[round(float(v), 1) for v in h["x"]],
+        y=[round(float(v), 1) for v in h["y"]],
+        heat=[round(float(v), 3) for v in h["heat"]],
+        ratio=[round(float(v), 2) for v in h["ratio"]],
     )
 
 

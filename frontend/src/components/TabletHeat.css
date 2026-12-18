@@ -8,7 +8,8 @@
 
 .tablet-heat__tick line { stroke: var(--border-strong); }
 
-.tablet-heat__tick text { fill: var(--muted); font-size: var(--t-2xs); font-variant-numeric: tabular-nums; }
+.tablet-heat__tick text,
+.tablet-heat__origin { fill: var(--muted); font-size: var(--t-2xs); font-variant-numeric: tabular-nums; }
 
 /* the tablet; a plain surface when it isn't known; the screen of a mouse player */
 .tablet-heat__tablet { fill: var(--surface-3); stroke: var(--border-strong); rx: var(--radius-btn); }
@@ -39,3 +40,8 @@
 .tablet-heat__key--area::before { border: 1.5px solid var(--accent); background: var(--accent-soft); }
 
 .tablet-heat__key--playfield::before { border: 1px dashed var(--text-2); }
+
+/* the playfield under its hexagons: the gaps between them show the card */
+.tablet-heat__ground { fill: var(--surface); }
+
+.tablet-heat__hot:hover { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
