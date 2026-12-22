@@ -2,7 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
-import { ApiError, api, unwrap, type Schemas } from "./client";
+import { ApiError, api, unwrap, type Job, type Schemas } from "./client";
 
 const keys = {
   meta: ["meta"] as const,
@@ -288,6 +288,26 @@ export const usePlayback = (path: string | null, online: boolean) =>
     queryFn: () => unwrap(api.POST("/api/check/playback", { body: { path: path as string, online } })),
     enabled: !!path,
     staleTime: Infinity,
+  });
+
+const MUSIC_POLL_MS = 700;
+
+/** The music of a replay's map, downloaded for the replay player when it isn't on this computer (osu!lazer's, #199):
+ * the download is started and followed here; true once the music is here. */
+export const useMapMusic = (path: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.check, "music", path],
+    queryFn: async () => {
+      let job: Job = await unwrap(api.POST("/api/check/music", { body: { path: path as string, online: true } }));
+      while (job.status === "running") {
+        await new Promise((r) => window.setTimeout(r, MUSIC_POLL_MS));
+        job = await unwrap(api.GET("/api/jobs/{job_id}", { params: { path: { job_id: job.id } } }));
+      }
+      return job.kind === "map_music" && job.status === "succeeded" && !!job.result?.found;
+    },
+    enabled: enabled && !!path,
+    staleTime: Infinity,
+    retry: false,
   });
 
 // ------------------------------------------------------------------ skins of the replay player (#199)

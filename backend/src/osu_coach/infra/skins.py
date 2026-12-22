@@ -28,6 +28,8 @@ ELEMENTS = (
 )  # fmt: skip
 ANIMATED = {"hitcircleoverlay", "sliderb", "sliderfollowcircle", "followpoint", "hit0", "hit50", "hit100", "hit300"}
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
+SAMPLES = ("normal-hitnormal",)  # the sound of a hit (a skin's own; none: the player's)
+SOUND_SUFFIXES = (".wav", ".ogg", ".mp3")
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_SKIN_BYTES = 512 * 1024 * 1024  # an .osk (sounds and all)
 DEFAULT_COMBO = [[255, 192, 0], [0, 202, 0], [18, 124, 255], [242, 24, 57]]  # osu!'s, for a skin without its own
@@ -161,6 +163,8 @@ def _wanted(rel: str, prefix: str) -> tuple[str, int] | None:
     """The element a file of the skin is (its fixed name, and 2 for an ``@2x`` image), or None to leave it out."""
     rel = rel.replace("\\", "/").lower()
     stem, dot, suffix = rel.rpartition(".")
+    if dot and f".{suffix}" in SOUND_SUFFIXES and stem in SAMPLES:
+        return stem, 1
     if not dot or f".{suffix}" not in IMAGE_SUFFIXES:
         return None
     scale = 2 if stem.endswith("@2x") else 1
@@ -208,13 +212,19 @@ def _store(cache_dir: Path, name: str, source: str, key: str, files: dict[str, b
     return sid
 
 
+def _kept(rel: str) -> bool:
+    """A file of a skin worth reading: an image, or a sound the player plays."""
+    p = Path(rel.replace("\\", "/"))
+    return p.suffix.lower() in IMAGE_SUFFIXES or (p.suffix.lower() in SOUND_SUFFIXES and p.stem.lower() in SAMPLES)
+
+
 def _folder_files(folder: Path) -> dict[str, bytes]:
     out = {}
     for p in folder.rglob("*"):
         if not p.is_file():
             continue
         rel = p.relative_to(folder).as_posix()
-        if rel.lower() == "skin.ini" or (p.suffix.lower() in IMAGE_SUFFIXES and p.stat().st_size <= MAX_IMAGE_BYTES):
+        if rel.lower() == "skin.ini" or (_kept(rel) and p.stat().st_size <= MAX_IMAGE_BYTES):
             out[rel] = p.read_bytes()
     return out
 
@@ -231,10 +241,7 @@ def _osk_files(data: bytes) -> dict[str, bytes]:
         rel = info.filename
         if info.is_dir() or info.file_size > MAX_IMAGE_BYTES:
             continue
-        if (
-            rel.replace("\\", "/").lower().rsplit("/", 1)[-1] == "skin.ini"
-            or Path(rel).suffix.lower() in IMAGE_SUFFIXES
-        ):
+        if rel.replace("\\", "/").lower().rsplit("/", 1)[-1] == "skin.ini" or _kept(rel):
             out[rel] = z.read(info)
     # an .osk made from a folder has its files under that folder: read them from there
     tops = {r.replace("\\", "/").split("/", 1)[0] for r in out}

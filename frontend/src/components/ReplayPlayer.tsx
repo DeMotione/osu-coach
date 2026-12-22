@@ -8,11 +8,12 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isBusy, type Schemas } from "../api/client";
-import { useChooseSkin, useChosenSkin, usePlayback, useSetup, useSkins, useUploadSkin } from "../api/queries";
+import { useChooseSkin, useChosenSkin, useMapMusic, usePlayback, useSetup, useSkins, useUploadSkin } from "../api/queries";
 import { C, RESULT_COLORS, chartTheme } from "../charts/palette";
 import { MISTAKE_KINDS, SPEEDS, nextMistake, playerClock, previousMistake, type Mistake, type Playback } from "../lib/replay";
 import { TINT_100, TINT_50, accuracyZones, grade, judgements, statsAt, zoneTint } from "../lib/replayStats";
 import { loadSkin, type LoadedSkin } from "../lib/skin";
+import { ReplaySound, hitSoundTimes, type MusicState } from "../lib/replaySound";
 import { setupNote, tabletView, type TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 import {
@@ -20,17 +21,21 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
   EmptyState,
+  Field,
   FileButton,
-  Hint,
   IconChevronLeft,
   IconChevronRight,
   IconExpand,
+  IconMute,
+  IconPalette,
   IconPause,
   IconPlay,
   IconPlus,
   IconRefresh,
   IconShrink,
+  IconVolume,
   Row,
   Segmented,
   Select,
@@ -69,7 +74,41 @@ export function ReplayView({ path, online = true, empty, ...around }: Around & {
   const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
   const note = view ? setupNote(view, setup.data) : "";
   const skin = useLoadedSkin();
-  if (path && q.data) return <Player pb={q.data} view={view} note={note} skin={skin} skinPicker={<SkinPicker />} {...around} />;
+  const data = path ? q.data : undefined;
+  // the map's background: its own image from its folder (osu!stable), else the set's cover from osu!'s servers when
+  // going online is allowed (the browser keeps it in its cache: nothing is saved here)
+  const background = !data
+    ? null
+    : data.background
+      ? `/api/check/background?path=${encodeURIComponent(path as string)}`
+      : online && data.set_id
+        ? `https://assets.ppy.sh/beatmaps/${data.set_id}/covers/cover.jpg`
+        : null;
+  // its music: from its folder (osu!stable), else downloaded once (osu!lazer keeps it where it can't be read)
+  // tried whenever the map's beatmap set is known (the server says no when downloads are off)
+  const music = useMapMusic(path, online && !!data && !data.audio && (!!data.audio_download || data.set_id > 0));
+  const audio = data?.audio || music.data ? `/api/check/audio?path=${encodeURIComponent(path as string)}` : null;
+  const audioNote = audio
+    ? null
+    : music.isFetching
+      ? "Downloading the map's music…"
+      : music.isError || music.data === false
+        ? "The map's music couldn't be downloaded: only the hits are heard."
+        : "The map's music isn't on this computer: only the hits are heard.";
+  if (data)
+    return (
+      <Player
+        pb={data}
+        view={view}
+        note={note}
+        skin={skin}
+        skinPicker={<SkinPicker />}
+        background={background}
+        audio={audio}
+        audioNote={audioNote}
+        {...around}
+      />
+    );
   return (
     <Row joined>
       <TabletAreaCard view={view} note={note}>
@@ -108,42 +147,57 @@ function useLoadedSkin(): LoadedSkin | null {
 const OWN_LOOK = "";
 const SOURCE: Record<Schemas["SkinEntry"]["source"], string> = { stable: "osu!stable", lazer: "osu!lazer", file: "added" };
 const SKIN_HELP =
-  "The skins of osu!stable are listed by themselves. osu!lazer keeps its skins in its own database: export one there (Settings → Skin → Export) and it is listed here, or add any .osk file with +.";
+  "The skins of osu!stable are listed by themselves. osu!lazer keeps its skins in its own database: export one there (Settings → Skin → Export) and it is listed here, or add any .osk file.";
 
-/** Which skin the replays are drawn with: osu! coach's own look, a skin of osu!stable or one exported in osu!lazer
- * (imported when picked), or a skin file added here. */
+/** Which skin the replays are drawn with, behind an icon: osu! coach's own look, a skin of osu!stable or one exported
+ * in osu!lazer (imported when picked), or a skin file added here. */
 function SkinPicker() {
+  const [open, setOpen] = useState(false);
   const list = useSkins();
   const choose = useChooseSkin();
   const upload = useUploadSkin();
   const busy = choose.isPending || upload.isPending;
   const error = choose.error ?? upload.error;
   const skins = list.data?.skins ?? [];
+  const current = skins.find((s) => s.ref === list.data?.chosen)?.name ?? "osu! coach";
   return (
-    <div className="replay__skin">
-      <Select
-        aria-label="Skin"
-        title="Skin"
-        className="replay__skin-select"
-        value={list.data?.chosen ?? OWN_LOOK}
-        disabled={busy || !list.data}
-        onChange={(e) => choose.mutate(e.target.value || null)}
-      >
-        <option value={OWN_LOOK}>osu! coach skin</option>
-        {skins.map((s) => (
-          <option key={s.ref} value={s.ref}>
-            {s.name} ({SOURCE[s.source]}
-            {s.in_use ? ", in use" : ""})
-          </option>
-        ))}
-      </Select>
-      <FileButton icon variant="ghost" size="sm" accept=".osk" disabled={busy} onFile={(f) => upload.mutate(f)} aria-label="Add a skin file (.osk)" title="Add a skin file (.osk)">
-        <IconPlus />
-      </FileButton>
-      <Hint text={SKIN_HELP} />
-      {busy && <Spinner />}
-      {error && <span className="replay__skin-error">{error.message}</span>}
-    </div>
+    <>
+      <Button icon size="sm" variant="ghost" aria-label={`Skin: ${current}`} title={`Skin: ${current}`} onClick={() => setOpen(true)}>
+        <IconPalette />
+      </Button>
+      {open && (
+        <Dialog
+          title="Skin"
+          className="replay-skin"
+          onClose={() => setOpen(false)}
+          foot={
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          }
+        >
+          <Field label="Draw the replays with">
+            <Select value={list.data?.chosen ?? OWN_LOOK} disabled={busy || !list.data} onChange={(e) => choose.mutate(e.target.value || null)}>
+              <option value={OWN_LOOK}>osu! coach</option>
+              {skins.map((s) => (
+                <option key={s.ref} value={s.ref}>
+                  {s.name} ({SOURCE[s.source]}
+                  {s.in_use ? ", in use" : ""})
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="replay-skin__add">
+            <FileButton size="sm" accept=".osk" disabled={busy} onFile={(f) => upload.mutate(f)}>
+              <IconPlus /> Add a skin file (.osk)
+            </FileButton>
+            {busy && <Spinner />}
+          </div>
+          {error && <Alert tone="bad">{error.message}</Alert>}
+          <p className="small muted">{SKIN_HELP}</p>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -165,17 +219,60 @@ function fit(c: HTMLCanvasElement | null, w: number, h: number): CanvasRendering
   return ctx;
 }
 
+const MUTED_KEY = "osu-coach.replay-muted";
+
+/** Whether the player muted the replays (kept in the browser). */
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeMuted(muted: boolean): void {
+  try {
+    if (muted) localStorage.setItem(MUTED_KEY, "1");
+    else localStorage.removeItem(MUTED_KEY);
+  } catch {
+    // no storage: muted for this page only
+  }
+}
+
+const CLEAN = "No misses, combo breaks or missed slider ends: a clean play.";
+
 const pct = (v: number | null) => (v === null ? "–" : `${(v * 100).toFixed(2)}%`);
 
 /** The player of one replay. ``view``: the player's tablet and area, or screen (null: not set up); ``note``: what the
  * tablet's drawing assumes; ``skin``: the skin to draw with (null: osu! coach's own look); ``skinPicker``: where the
  * skin is chosen. */
-export function Player({ pb, view = null, note, skin = null, skinPicker, title, hint, actions, about, side, onAnother }: Around & {
+export function Player({
+  pb,
+  view = null,
+  note,
+  skin = null,
+  skinPicker,
+  background = null,
+  audio = null,
+  audioNote = null,
+  title,
+  hint,
+  actions,
+  about,
+  side,
+  onAnother,
+}: Around & {
   pb: Playback;
   view?: TabletView | null;
   note?: string;
   skin?: LoadedSkin | null;
   skinPicker?: ReactNode;
+  /** the map's background image (blurred and dimmed behind the replay), or null */
+  background?: string | null;
+  /** the map's music, or null (then only the hit sounds are heard) */
+  audio?: string | null;
+  /** why there is no music (it is downloading, can't be had), or null */
+  audioNote?: string | null;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -187,16 +284,22 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
   const thumb = useRef<HTMLDivElement>(null);
   const now = useRef(pb.start);
   const fieldW = useRef(0);
+  const fieldH = useRef(0);
   const [time, setTime] = useState(pb.start);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ w: 0, h: 0 }); // the playfield's, css px
   const [penSize, setPenSize] = useState("");
   const [full, setFull] = useState(false);
+  const [muted, setMuted] = useState(() => readMuted());
+  const [musicState, setMusicState] = useState<MusicState>("none");
   const { dark } = useTheme();
   const theme = useMemo(() => chartTheme(dark), [dark]);
   const font = useMemo(() => (typeof document !== "undefined" && getComputedStyle(document.body).fontFamily) || "sans-serif", []);
-  const scene = useMemo(() => makeScene(pb, theme, font, skin), [pb, theme, font, skin]);
+  // the replay is always dark, as in the game (and on the map's dimmed background)
+  const fieldTheme = useMemo(() => chartTheme(true), []);
+  const scene = useMemo(() => makeScene(pb, fieldTheme, font, skin), [pb, fieldTheme, font, skin]);
+  const [failed, setFailed] = useState<string | null>(null);
   const judged = useMemo(() => judgements(pb.notes), [pb]);
   const length = Math.max(1, pb.end - pb.start);
   const at = useCallback((t: number) => ((Math.min(pb.end, Math.max(pb.start, t)) - pb.start) / length) * 100, [pb, length]);
@@ -205,8 +308,10 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
   const paint = useCallback(
     (t: number) => {
       const w = fieldW.current;
-      const ctx = fit(canvas.current, w, (w * FRAME_H) / FRAME_W);
-      if (ctx) drawReplay(ctx, scene, t, w);
+      const h = fieldH.current;
+      const ctx = fit(canvas.current, w, h);
+      // full screen: the whole screen, the keys at its right edge as in the game
+      if (ctx) drawReplay(ctx, scene, t, w, full ? h : undefined);
       const c = pen.current;
       if (view && c) {
         const pw = c.clientWidth;
@@ -218,7 +323,7 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
       if (played.current) played.current.style.width = p;
       if (thumb.current) thumb.current.style.left = p;
     },
-    [scene, view, pb, theme, at],
+    [scene, view, pb, theme, at, full],
   );
 
   const seek = useCallback(
@@ -261,8 +366,12 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
     const el = box.current;
     if (!el) return;
     const measure = () => {
-      fieldW.current = el.clientWidth;
-      setWidth(el.clientWidth);
+      // full screen: all the room the screen leaves; else 16:9
+      const w = el.clientWidth;
+      const h = full ? el.clientHeight : (w * FRAME_H) / FRAME_W;
+      fieldW.current = w;
+      fieldH.current = h;
+      setSize((o) => (o.w === w && o.h === h ? o : { w, h }));
       setPenSize(pen.current ? `${pen.current.clientWidth}x${pen.current.clientHeight}` : "");
     };
     measure();
@@ -271,7 +380,7 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
     ro.observe(el);
     if (pen.current) ro.observe(pen.current);
     return () => ro.disconnect();
-  }, [view]);
+  }, [view, full]);
 
   useEffect(() => {
     const changed = () => setFull(!!root.current && document.fullscreenElement === root.current);
@@ -282,7 +391,7 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
   // a still moment (a seek, a resize, another skin or theme): draw it once
   useEffect(() => {
     if (!playing) paint(now.current);
-  }, [paint, playing, time, width, penSize]);
+  }, [paint, playing, time, size, penSize]);
 
   // the timeline: green where many notes were 100s, yellow where they were 50s, and a tick for each hit, as long as
   // its error and in its judgement's colour
@@ -319,7 +428,23 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
       ctx.fillRect(x - 0.5, (h - tall) / 2, 1, tall);
     }
     ctx.globalAlpha = 1;
-  }, [pb, length, width]);
+  }, [pb, length, size.w]);
+
+  // the sound: the map's music and a hit sound for each hit (the skin's, or a click)
+  const sound = useRef<ReplaySound | null>(null);
+  const hitUrl = skin?.hitsound ?? null;
+  useEffect(() => {
+    const s = new ReplaySound(audio, hitUrl, hitSoundTimes(pb.notes), setMusicState);
+    sound.current = s;
+    return () => {
+      s.dispose();
+      if (sound.current === s) sound.current = null;
+    };
+  }, [audio, hitUrl, pb]);
+  useEffect(() => {
+    sound.current?.setMuted(muted);
+    writeMuted(muted);
+  }, [muted, audio, hitUrl, pb]);
 
   // playing: the map's time moves with the clock, at the play's speed (DT's 1.5 in) times the one chosen; every frame
   // is drawn here, the page follows a few times a second
@@ -328,10 +453,14 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
     let frame = 0;
     let last = performance.now();
     let shown = last;
+    const rate = pb.rate * speed;
+    const heard = sound.current;
+    heard?.start(now.current, rate);
     const step = (wall: number) => {
-      const next = Math.min(pb.end, now.current + (wall - last) * pb.rate * speed);
+      const next = Math.min(pb.end, now.current + (wall - last) * rate);
       last = wall;
       now.current = next;
+      heard?.frame(next, rate, wall);
       paint(next);
       if (wall - shown >= UI_EVERY_MS || next >= pb.end) {
         shown = wall;
@@ -341,16 +470,22 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
       else frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, speed, pb, paint]);
+    return () => {
+      cancelAnimationFrame(frame);
+      heard?.stop();
+    };
+  }, [playing, speed, pb, paint, audio, hitUrl]);
 
+  // the sound starts in the press itself: browsers allow sound that a press starts
   const toggle = () => {
     if (!playing && now.current >= pb.end) seek(pb.start);
     if (playing) setTime(now.current);
+    else sound.current?.start(now.current, pb.rate * speed);
     setPlaying(!playing);
   };
   const again = () => {
     seek(pb.start);
+    sound.current?.start(pb.start, pb.rate * speed);
     setPlaying(true);
   };
   const fullScreen = () => {
@@ -381,6 +516,19 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
   const early = stats.meanError === null ? null : stats.meanError < 0 ? "early" : "late";
   const ended = !playing && time >= pb.end;
   const rank = grade(stats, about?.client ?? "stable");
+  // what the music is doing, over the replay: while it downloads or the browser holds it back, always; why there is
+  // none, while the replay stands still
+  const musicNote = muted
+    ? null
+    : musicState === "blocked"
+      ? "The browser held the music back: press play again."
+      : musicState === "failed"
+        ? playing
+          ? null
+          : "The map's music couldn't be played."
+        : audioNote && (playing ? audioNote.startsWith("Downloading") : true)
+          ? audioNote
+          : null;
 
   return (
     <Row joined>
@@ -402,41 +550,69 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
                 </span>
               </div>
             )}
+            {/* seven columns, each a label over its number: the judgements, then accuracy, UR and the hit error */}
             <dl className="replay__stats" aria-label="The play so far">
-              <div className="replay__counts">
-                <div className="replay__stat replay__stat--300">
-                  <dt>300</dt>
-                  <dd>{stats.n300}</dd>
-                </div>
-                <div className="replay__stat replay__stat--100">
-                  <dt>100</dt>
-                  <dd>{stats.n100}</dd>
-                </div>
-                <div className="replay__stat replay__stat--50">
-                  <dt>50</dt>
-                  <dd>{stats.n50}</dd>
-                </div>
-                <div className="replay__stat replay__stat--miss">
-                  <dt>Miss</dt>
-                  <dd>{stats.miss}</dd>
-                </div>
+              <div className="replay__stat replay__stat--300">
+                <dt>300</dt>
+                <dd>{stats.n300}</dd>
               </div>
-              <div className="replay__stat replay__stat--big">
+              <div className="replay__stat replay__stat--100">
+                <dt>100</dt>
+                <dd>{stats.n100}</dd>
+              </div>
+              <div className="replay__stat replay__stat--50">
+                <dt>50</dt>
+                <dd>{stats.n50}</dd>
+              </div>
+              <div className="replay__stat replay__stat--miss">
+                <dt>Miss</dt>
+                <dd>{stats.miss}</dd>
+              </div>
+              <div className="replay__stat replay__stat--figure">
                 <dt>Accuracy</dt>
                 <dd>{pct(stats.accuracy)}</dd>
               </div>
-              <div className="replay__stat replay__stat--big">
+              <div className="replay__stat replay__stat--figure">
                 <dt>UR</dt>
                 <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
               </div>
-              <div className="replay__stat replay__stat--big">
+              <div className="replay__stat replay__stat--figure">
                 <dt>Hit error</dt>
-                <dd>{stats.meanError === null ? "–" : `${Math.abs(stats.meanError).toFixed(1)} ms ${early}`}</dd>
+                <dd>
+                  {stats.meanError === null ? (
+                    "–"
+                  ) : (
+                    <>
+                      {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
+                    </>
+                  )}
+                </dd>
               </div>
             </dl>
           </div>
           <div className="replay__field" ref={box}>
-            <canvas ref={canvas} className="replay__canvas" role="img" aria-label="The replay on its map, the keys pressed and the hit errors" />
+            {background && failed !== background && (
+              <img className="replay__bg" src={background} alt="" aria-hidden="true" onError={() => setFailed(background)} />
+            )}
+            {musicNote && (
+              <span className="replay__sound-note" role="status">
+                {musicNote}
+              </span>
+            )}
+            <div className="replay__said-over" aria-live="polite">
+              {here.map((m) => (
+                <span key={`${m.kind}-${m.time}`} className={`replay__said replay__said--${m.kind}`}>
+                  <code>{m.timestamp}</code> {m.label}
+                </span>
+              ))}
+            </div>
+            <canvas
+              ref={canvas}
+              className="replay__canvas"
+              style={full && size.w ? { width: `${size.w}px`, height: `${size.h}px` } : undefined}
+              role="img"
+              aria-label="The replay on its map, the keys pressed and the hit errors"
+            />
             {ended && (
               <div className="replay__end" role="group" aria-label="The play's result">
                 <div className="replay__result">
@@ -467,17 +643,34 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
               </div>
             )}
           </div>
-          <p className="replay__moment" aria-live="polite">
-            {here.length ? (
-              here.map((m) => (
-                <span key={`${m.kind}-${m.time}`} className={`replay__said replay__said--${m.kind}`}>
-                  <code>{m.timestamp}</code> {m.label}
-                </span>
-              ))
-            ) : (
-              <span className="muted">{counts.length ? "Press a mark on the timeline to jump to that moment." : "No misses, combo breaks or missed slider ends: a clean play."}</span>
-            )}
-          </p>
+          {full ? (
+            // full screen: how to use the timeline, and what its marks and tint mean
+            <div className="replay__moment">
+              <span className="muted">{counts.length ? "Press a mark on the timeline to jump to that moment." : CLEAN}</span>
+              <div className="replay__legends" title="Each tick on the timeline is one hit: as tall as it was early or late, in its judgement's colour.">
+                <ul className="replay__legend" aria-label="Mistakes on the timeline">
+                  {counts.map((k) => (
+                    <li key={k.kind}>
+                      <span className={`replay__dot replay__dot--${k.kind}`} aria-hidden="true" />
+                      {k.label} <b>{k.n}</b>
+                    </li>
+                  ))}
+                </ul>
+                <ul className="replay__legend" aria-label="The timeline's tint">
+                  <li>
+                    <span className="replay__swatch" aria-hidden="true" />
+                    many 100s
+                  </li>
+                  <li>
+                    <span className="replay__swatch replay__swatch--50" aria-hidden="true" />
+                    many 50s
+                  </li>
+                </ul>
+              </div>
+            </div>
+          ) : counts.length ? null : (
+            <p className="replay__clean muted">{CLEAN}</p>
+          )}
           <div className="replay__timeline">
             <div className="replay__strip">
               <canvas ref={strip} className="replay__zones" aria-hidden="true" />
@@ -505,47 +698,36 @@ export function Player({ pb, view = null, note, skin = null, skinPicker, title, 
             </div>
           </div>
           <div className="replay__controls">
-            <div className="replay__buttons">
-              <Button icon variant="primary" aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"} onClick={toggle}>
-                {playing ? <IconPause /> : <IconPlay />}
-              </Button>
-              <Button icon variant="ghost" aria-label="Previous mistake" title="Previous mistake" disabled={!previous} onClick={() => jump(previous)}>
-                <IconChevronLeft />
-              </Button>
-              <Button icon variant="ghost" aria-label="Next mistake" title="Next mistake" disabled={!next} onClick={() => jump(next)}>
-                <IconChevronRight />
-              </Button>
-              <span className="replay__clock">
-                {playerClock(time)} / {playerClock(pb.end)}
-              </span>
-            </div>
-            <Segmented block label="Speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))} />
+            <Button icon size="sm" variant="primary" aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"} onClick={toggle}>
+              {playing ? <IconPause /> : <IconPlay />}
+            </Button>
+            <Button icon size="sm" variant="ghost" aria-label="Previous mistake" title="Previous mistake" disabled={!previous} onClick={() => jump(previous)}>
+              <IconChevronLeft />
+            </Button>
+            <Button icon size="sm" variant="ghost" aria-label="Next mistake" title="Next mistake" disabled={!next} onClick={() => jump(next)}>
+              <IconChevronRight />
+            </Button>
+            <span className="replay__clock">
+              {playerClock(time)} / {playerClock(pb.end)}
+            </span>
+            <Segmented size="sm" label="Speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))} />
             <div className="replay__tools">
+              <Button
+                icon
+                size="sm"
+                variant="ghost"
+                aria-label={muted ? "Sound off" : "Sound on"}
+                aria-pressed={!muted}
+                title={[muted ? "Sound off: press to hear the map's music and the hits" : "Sound on", audioNote].filter(Boolean).join(". ")}
+                onClick={() => setMuted(!muted)}
+              >
+                {muted ? <IconMute /> : <IconVolume />}
+              </Button>
               {skinPicker}
-              <Button icon variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} onClick={fullScreen}>
+              <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} onClick={fullScreen}>
                 {full ? <IconShrink /> : <IconExpand />}
               </Button>
             </div>
-          </div>
-          <div className="replay__legends">
-            <ul className="replay__legend" aria-label="Mistakes on the timeline">
-              {counts.map((k) => (
-                <li key={k.kind}>
-                  <span className={`replay__dot replay__dot--${k.kind}`} aria-hidden="true" />
-                  {k.label} <b>{k.n}</b>
-                </li>
-              ))}
-            </ul>
-            <ul className="replay__legend" aria-label="The timeline's tint">
-              <li>
-                <span className="replay__swatch" aria-hidden="true" />
-                many 100s
-              </li>
-              <li>
-                <span className="replay__swatch replay__swatch--50" aria-hidden="true" />
-                many 50s
-              </li>
-            </ul>
           </div>
         </div>
       </Card>

@@ -93,10 +93,10 @@ export const NAV: NavGroup[] = [
       },
       {
         path: "/setup",
-        label: "Setup Tips",
+        label: "Setup Settings",
         icon: IconSliders,
         needsAnalysis: true,
-        about: "What to change in your tablet area, sensitivity, offset or keys, with the exact values, and what to keep.",
+        about: "Your tablet or mouse and your keys, and what to change in them, with the exact values, and what to keep.",
       },
       {
         path: "/maps",

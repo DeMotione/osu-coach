@@ -14,7 +14,7 @@ const BRACKET_MM = 5; // the active area's corners
 const LABEL_W = 64; // the area's size is written in it when it is this wide (px)
 
 const HINT =
-  "Your tablet as it is set in Setup Tips: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
+  "Your tablet as it is set in Setup Settings: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
 
 /** ``view``: the player's tablet and area (null: not set up yet); ``pen``: the canvas the player draws the pen on;
  * ``note``: what the drawing assumes for want of a setting; ``children``: under the numbers (picking a replay). */
@@ -47,7 +47,7 @@ export function TabletAreaCard({ view, pen, note, children }: { view: TabletView
         </>
       ) : (
         <EmptyState icon={<IconPen />} title="No tablet set up yet">
-          Set your tablet and its area in Setup Tips to see your pen on it while the replay plays.
+          Set your tablet and its area in Setup Settings to see your pen on it while the replay plays.
         </EmptyState>
       )}
       {children && <div className="tablet-area__pick">{children}</div>}

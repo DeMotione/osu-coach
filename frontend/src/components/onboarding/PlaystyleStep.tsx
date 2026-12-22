@@ -4,12 +4,12 @@ import { SetupDetails, type Setup, type SetupPatch } from "../SetupForm";
 import { ChoiceCards, Step } from "./parts";
 import { IconBolt, IconKeypad, IconKeys, IconMouse, IconPen, Section } from "../../shared";
 
-/** Step 2: aim device and keys, then their settings — the same form as on Setup Tips, where they show afterwards. */
+/** Step 2: aim device and keys, then their settings — the same form as on Setup Settings, where they show afterwards. */
 export function PlaystyleStep({ setup, onChange, foot }: { setup: Setup; onChange: (patch: SetupPatch) => void; foot: ReactNode }) {
   return (
     <Step
       title="How do you play?"
-      sub="Your aim device and keys make the tips concrete: a tablet area or sensitivity to try, key settings to change. Fill in what you know and leave the rest empty — you can change all of it later on Setup Tips."
+      sub="Your aim device and keys make the tips concrete: a tablet area or sensitivity to try, key settings to change. Fill in what you know and leave the rest empty — you can change all of it later on Setup Settings."
       foot={foot}
     >
       <Section title="Aim with">
@@ -36,7 +36,7 @@ export function PlaystyleStep({ setup, onChange, foot }: { setup: Setup; onChang
         />
       </Section>
       <Section title="Your settings">
-        <SetupDetails value={setup} onChange={onChange} client={false} />
+        <SetupDetails value={setup} onChange={onChange} />
       </Section>
     </Step>
   );

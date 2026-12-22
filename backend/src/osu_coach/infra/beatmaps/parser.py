@@ -24,6 +24,54 @@ def _num(v: str, default: float) -> float:
         return default
 
 
+def background_name(text: str) -> str | None:
+    """The file name of the map's background image (its [Events] line ``0,0,"bg.jpg",0,0``), or None."""
+    section = ""
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if section == "Events":
+                return None
+            section = s[1:-1]
+        elif section == "Events" and s.startswith("0,"):
+            parts = s.split(",")
+            if len(parts) >= 3:
+                name = parts[2].strip().strip('"').strip()
+                return name or None
+    return None
+
+
+def audio_name(text: str) -> str | None:
+    """The file name of the map's music (``AudioFilename:`` in [General]), or None."""
+    section = ""
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if section == "General":
+                return None
+            section = s[1:-1]
+        elif section == "General" and s.lower().startswith("audiofilename:"):
+            return s.split(":", 1)[1].strip() or None
+    return None
+
+
+def beatmapset_id(text: str) -> int:
+    """The map's beatmap set on osu.ppy.sh (``BeatmapSetID:`` in [Metadata]); 0 when unknown."""
+    section = ""
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if section == "Metadata":
+                return 0
+            section = s[1:-1]
+        elif section == "Metadata" and s.lower().startswith("beatmapsetid:"):
+            try:
+                return max(0, int(s.split(":", 1)[1].strip()))
+            except ValueError:
+                return 0
+    return 0
+
+
 def read_metadata(path) -> dict:
     """The [Metadata] section of an .osu file (Artist, Title, Version, Creator, BeatmapID, ...), read
     without parsing the rest of the map. {} if the file can't be read."""

@@ -28,6 +28,7 @@ from osu_coach.features.check.schemas import (
     CheckSummary,
     MapPlay,
     MapPlays,
+    MusicResult,
     Playback,
     PlaybackFrames,
     PlaybackMistake,
@@ -38,7 +39,14 @@ from osu_coach.features.check.schemas import (
     TimingMark,
 )
 from osu_coach.infra import progress
-from osu_coach.infra.beatmaps.parser import parse_beatmap_bytes, read_metadata
+from osu_coach.infra.beatmaps import music
+from osu_coach.infra.beatmaps.parser import (
+    audio_name,
+    background_name,
+    beatmapset_id,
+    parse_beatmap_bytes,
+    read_metadata,
+)
 from osu_coach.infra.library import Library
 from osu_coach.infra.replays import locate
 from osu_coach.infra.replays.osr import parse_replay
@@ -310,6 +318,91 @@ def _mistake_label(kind: str, reason: str) -> str:
     return "Slider end missed"
 
 
+_IMAGES = (".jpg", ".jpeg", ".png")
+_SOUNDS = (".mp3", ".ogg", ".wav")
+
+
+def _beside(osu: Path, name: str | None, suffixes: tuple[str, ...]) -> Path | None:
+    """The file ``name`` of the map's folder (an osu!stable Songs folder), or None: lazer's store and the maps
+    downloaded here have nothing beside them. Only a file of that folder, and only of the kind asked."""
+    if not name or Path(name).suffix.lower() not in suffixes:
+        return None
+    folder = osu.parent.resolve()
+    found = (folder / name).resolve()
+    return found if found.parent == folder and found.is_file() else None
+
+
+def background_file(osu: Path, osu_bytes: bytes) -> Path | None:
+    """The map's background image beside its .osu file, or None."""
+    return _beside(osu, background_name(osu_bytes.decode("utf-8", "replace")), _IMAGES)
+
+
+def audio_file(osu: Path, osu_bytes: bytes) -> Path | None:
+    """The map's music beside its .osu file, or None."""
+    return _beside(osu, audio_name(osu_bytes.decode("utf-8", "replace")), _SOUNDS)
+
+
+def music_file(cache_dir: Path, osu: Path, osu_bytes: bytes) -> Path | None:
+    """The map's music: beside its .osu file (osu!stable), else downloaded here before (:mod:`music`), or None."""
+    text = osu_bytes.decode("utf-8", "replace")
+    return _beside(osu, audio_name(text), _SOUNDS) or music.kept(cache_dir, beatmapset_id(text), audio_name(text))
+
+
+def _map_osu(ws: Workspace, path: str) -> tuple[Path, bytes] | None:
+    """The .osu file of the map of the replay ``path`` and its bytes, or None (never downloads)."""
+    p = known_replay(path, ws.cache_dir, ws.libraries())
+    with _hold(ws):
+        lib, ref = ws.open_replay(p)
+        osu = lib.maps.get(ref.get("beatmap_md5")) if ref else None
+    try:
+        return (Path(osu), Path(osu).read_bytes()) if osu else None
+    except OSError:
+        return None
+
+
+def _map_file(ws: Workspace, path: str, find, missing: ApiError) -> Path:
+    """What ``find(osu, osu_bytes)`` finds for the map of the replay ``path`` (never downloads)."""
+    m = _map_osu(ws, path)
+    found = find(*m) if m else None
+    if found is None:
+        raise missing
+    return found
+
+
+def background(ws: Workspace, path: str) -> Path:
+    """The background image of the map of the replay ``path``."""
+    return _map_file(
+        ws, path, background_file, ApiError(404, "no_background", "The map's background isn't on this computer.")
+    )
+
+
+_NO_AUDIO = "The map's music isn't on this computer."
+
+
+def audio(ws: Workspace, path: str) -> Path:
+    """The music of the map of the replay ``path``: from its folder, or downloaded before."""
+    return _map_file(ws, path, lambda osu, b: music_file(ws.cache_dir, osu, b), ApiError(404, "no_audio", _NO_AUDIO))
+
+
+def music_to_download(ws: Workspace, path: str, online: bool | None) -> tuple[int, str]:
+    """The beatmap set and song file to download for the replay ``path`` (refused before a job starts): 409
+    ``offline`` when downloads are off, 404 ``no_audio`` when the map names no song or its set isn't known."""
+    if not ws.settings().online(online):
+        raise ApiError(409, "offline", "Downloading maps is turned off in Settings.")
+    m = _map_osu(ws, path)
+    text = m[1].decode("utf-8", "replace") if m else ""
+    set_id, name = beatmapset_id(text), audio_name(text)
+    if not set_id or not name:
+        raise ApiError(404, "no_audio", "The map's music can't be found online: its beatmap set isn't known.")
+    return set_id, name
+
+
+def download_music(ws: Workspace, set_id: int, name: str, report) -> MusicResult:
+    """The job: the beatmap set downloaded from a mirror, its song kept (see :mod:`music`)."""
+    report.note("Downloading the map's music")
+    return MusicResult(found=music.fetch(ws.cache_dir, set_id, name) is not None)
+
+
 def playback(ws: Workspace, path: str, online: bool | None) -> Playback:
     """The replay to watch: the map as it was played, the cursor, and its misses, slider breaks and missed slider
     ends with their times. ``online``: download the map if it's missing (None: the ``download_maps`` setting)."""
@@ -332,10 +425,16 @@ def playback(ws: Workspace, path: str, online: bool | None) -> Playback:
         except OSError as exc:
             raise ApiError(404, "replay_not_found", "The replay file is no longer on this computer.") from exc
     try:
-        pb = replay_playback(parse_replay(raw, source_path=str(ref["path"])), parse_beatmap_bytes(osu_bytes))
+        bm = parse_beatmap_bytes(osu_bytes)
+        pb = replay_playback(parse_replay(raw, source_path=str(ref["path"])), bm)
     except UnsupportedReplay as exc:
         raise ApiError(422, "not_checkable", f"This replay can't be watched: {exc}.") from exc
+    heard = music_file(ws.cache_dir, Path(osu), osu_bytes) is not None
     return Playback(
+        set_id=bm.beatmapset_id,
+        background=background_file(Path(osu), osu_bytes) is not None,
+        audio=heard,
+        audio_download=not heard and bm.beatmapset_id > 0 and ws.settings().online(online),
         radius=pb.radius,
         preempt=pb.preempt,
         fade_in=pb.fade_in,

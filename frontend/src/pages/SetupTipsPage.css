@@ -33,26 +33,10 @@ details.disclosure > .disclosure__body {
   padding: 0 var(--s-3-5) var(--s-3-5);
 }
 
-/* a card that folds (Your setup) */
-details.disclosure-card > summary {
-  list-style: none;
-  cursor: pointer;
-}
+/* Setup Settings: the aim device and the keys, each in its card, the fields from the top */
+.setup-card .card__body { justify-content: flex-start; gap: var(--s-3-5); }
 
-details.disclosure-card > summary::-webkit-details-marker {
-  display: none;
-}
-
-details.disclosure-card > summary .card__title::after {
-  content: " ▾";
-  color: var(--muted);
-}
-
-details.disclosure-card[open] > summary .card__title::after {
-  content: " ▴";
-}
-
-/* Setup Tips: the changes, each with its exact values; then one line per setting to keep */
+/* the setup tips: the changes, each with its exact values; then one line per setting to keep */
 .setup-verdict {
   font-family: var(--font-display);
   font-size: var(--t-md);

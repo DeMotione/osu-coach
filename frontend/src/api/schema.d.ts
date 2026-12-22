@@ -555,6 +555,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/check/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The background image of a replay's map
+         * @description Read from the map's folder (osu!stable's Songs): nothing is copied or downloaded. 404 ``no_background``: none
+         *     on this computer (osu!lazer keeps it under a hashed name, a downloaded map has none).
+         */
+        get: operations["background_api_check_background_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The music of a replay's map
+         * @description Read from the map's folder (osu!stable's Songs), or the copy POST /api/check/music downloaded, in parts as the
+         *     player asks (Range). 404 ``no_audio``: none on this computer (osu!lazer keeps it under a hashed name).
+         */
+        get: operations["audio_api_check_audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download the music of a replay's map (background job)
+         * @description For a map whose music isn't on this computer (osu!lazer's): its beatmap set is downloaded from a mirror and
+         *     only the song is kept, with the last heard few (250 MB at most). 409 ``offline`` when downloads are off.
+         */
+        post: operations["download_music_api_check_music_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/progress/players": {
         parameters: {
             query?: never;
@@ -2658,6 +2721,59 @@ export interface components {
             /** Description */
             description: string;
         };
+        /**
+         * MusicJob
+         * @description The music of a replay's map, downloaded for the replay player (#199).
+         */
+        MusicJob: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed" | "cancelled";
+            /**
+             * Progress
+             * @description 0–1 when known.
+             */
+            progress: number | null;
+            /** Message */
+            message: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Code
+             * @description A failed job's error code (stable, like an error response's).
+             */
+            code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Cancellable
+             * @description Whether POST /api/jobs/{id}/cancel can stop it.
+             */
+            cancellable: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "map_music";
+            result: components["schemas"]["MusicResult"] | null;
+        };
+        /** MusicResult */
+        MusicResult: {
+            /**
+             * Found
+             * @description The map's music is here now (GET /api/check/audio serves it).
+             */
+            found: boolean;
+        };
         /** NewPlay */
         NewPlay: {
             /**
@@ -3072,6 +3188,30 @@ export interface components {
              * @description Misses, slider breaks and missed slider ends, in time order.
              */
             mistakes: components["schemas"]["PlaybackMistake"][];
+            /**
+             * Set Id
+             * @description The map's beatmap set on osu.ppy.sh (0: unknown).
+             * @default 0
+             */
+            set_id: number;
+            /**
+             * Background
+             * @description The map's background image is on this computer (GET /api/check/background serves it).
+             * @default false
+             */
+            background: boolean;
+            /**
+             * Audio
+             * @description The map's music is on this computer (GET /api/check/audio serves it).
+             * @default false
+             */
+            audio: boolean;
+            /**
+             * Audio Download
+             * @description The map's music isn't on this computer but may be downloaded (POST /api/check/music); then GET /api/check/audio serves it.
+             * @default false
+             */
+            audio_download: boolean;
         };
         /**
          * PlaybackFrames
@@ -5243,7 +5383,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"])[];
+                    "application/json": (components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"])[];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
@@ -5274,7 +5414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"];
+                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */
@@ -5314,7 +5454,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"];
+                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */
@@ -5786,6 +5926,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Playback"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    background_api_check_background_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    audio_api_check_audio_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                    "audio/ogg": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    download_music_api_check_music_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */

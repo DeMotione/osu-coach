@@ -754,6 +754,9 @@
                       },
                       {
                         "$ref": "#/components/schemas/RatingsJob"
+                      },
+                      {
+                        "$ref": "#/components/schemas/MusicJob"
                       }
                     ],
                     "discriminator": {
@@ -765,7 +768,8 @@
                         "osz_download": "#/components/schemas/OszJob",
                         "play_goal": "#/components/schemas/PlayGoalJob",
                         "playlist": "#/components/schemas/PlaylistJob",
-                        "ratings": "#/components/schemas/RatingsJob"
+                        "ratings": "#/components/schemas/RatingsJob",
+                        "map_music": "#/components/schemas/MusicJob"
                       }
                     }
                   },
@@ -832,6 +836,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/RatingsJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MusicJob"
                     }
                   ],
                   "discriminator": {
@@ -843,7 +850,8 @@
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
                       "playlist": "#/components/schemas/PlaylistJob",
-                      "ratings": "#/components/schemas/RatingsJob"
+                      "ratings": "#/components/schemas/RatingsJob",
+                      "map_music": "#/components/schemas/MusicJob"
                     }
                   },
                   "title": "Response Get Job Api Jobs  Job Id  Get"
@@ -920,6 +928,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/RatingsJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MusicJob"
                     }
                   ],
                   "discriminator": {
@@ -931,7 +942,8 @@
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
                       "playlist": "#/components/schemas/PlaylistJob",
-                      "ratings": "#/components/schemas/RatingsJob"
+                      "ratings": "#/components/schemas/RatingsJob",
+                      "map_music": "#/components/schemas/MusicJob"
                     }
                   },
                   "title": "Response Cancel Job Api Jobs  Job Id  Cancel Post"
@@ -1626,6 +1638,188 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Playback"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/background": {
+      "get": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "The background image of a replay's map",
+        "description": "Read from the map's folder (osu!stable's Songs): nothing is copied or downloaded. 404 ``no_background``: none\non this computer (osu!lazer keeps it under a hashed name, a downloaded map has none).",
+        "operationId": "background_api_check_background_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/audio": {
+      "get": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "The music of a replay's map",
+        "description": "Read from the map's folder (osu!stable's Songs), or the copy POST /api/check/music downloaded, in parts as the\nplayer asks (Range). 404 ``no_audio``: none on this computer (osu!lazer keeps it under a hashed name).",
+        "operationId": "audio_api_check_audio_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/mpeg": {},
+              "audio/ogg": {}
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/music": {
+      "post": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "Download the music of a replay's map (background job)",
+        "description": "For a map whose music isn't on this computer (osu!lazer's): its beatmap set is downloaded from a mirror and\nonly the song is kept, with the last heard few (250 MB at most). 409 ``offline`` when downloads are off.",
+        "operationId": "download_music_api_check_music_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicJob"
                 }
               }
             }
@@ -7469,6 +7663,129 @@
         ],
         "title": "MissCauseMeta"
       },
+      "MusicJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress",
+            "description": "0–1 when known."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "A failed job's error code (stable, like an error response's)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "cancellable": {
+            "type": "boolean",
+            "title": "Cancellable",
+            "description": "Whether POST /api/jobs/{id}/cancel can stop it."
+          },
+          "kind": {
+            "type": "string",
+            "const": "map_music",
+            "title": "Kind"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MusicResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "message",
+          "error",
+          "created_at",
+          "finished_at",
+          "cancellable",
+          "kind",
+          "result"
+        ],
+        "title": "MusicJob",
+        "description": "The music of a replay's map, downloaded for the replay player (#199)."
+      },
+      "MusicResult": {
+        "properties": {
+          "found": {
+            "type": "boolean",
+            "title": "Found",
+            "description": "The map's music is here now (GET /api/check/audio serves it)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "title": "MusicResult"
+      },
       "NewPlay": {
         "properties": {
           "path": {
@@ -8603,6 +8920,30 @@
             "type": "array",
             "title": "Mistakes",
             "description": "Misses, slider breaks and missed slider ends, in time order."
+          },
+          "set_id": {
+            "type": "integer",
+            "title": "Set Id",
+            "description": "The map's beatmap set on osu.ppy.sh (0: unknown).",
+            "default": 0
+          },
+          "background": {
+            "type": "boolean",
+            "title": "Background",
+            "description": "The map's background image is on this computer (GET /api/check/background serves it).",
+            "default": false
+          },
+          "audio": {
+            "type": "boolean",
+            "title": "Audio",
+            "description": "The map's music is on this computer (GET /api/check/audio serves it).",
+            "default": false
+          },
+          "audio_download": {
+            "type": "boolean",
+            "title": "Audio Download",
+            "description": "The map's music isn't on this computer but may be downloaded (POST /api/check/music); then GET /api/check/audio serves it.",
+            "default": false
           }
         },
         "type": "object",

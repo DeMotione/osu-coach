@@ -2,27 +2,82 @@
 
 .replay { display: grid; gap: var(--s-3); min-width: 0; }
 
-/* the playfield: the well the canvas fills, the result over it at the end */
-.replay__field { position: relative; min-width: 0; }
-
-.replay__canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 853 / 480; /* a 16:9 screen around osu!'s playfield (replayCanvas FRAME_W × FRAME_H) */
+/* the playfield: dark as in the game, the map's background blurred and dimmed under the canvas, the result over it
+   at the end */
+.replay__field {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
   border-radius: var(--radius-btn);
-  background: var(--well);
+  background: var(--n-900);
   box-shadow: var(--lift);
 }
 
-/* what happened at the moment shown */
-.replay__moment {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
-  min-height: 1.5em;
-  margin: 0;
+.replay__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(var(--s-5)) brightness(0.2); /* very blurred, dimmed 80 % */
+  transform: scale(1.15); /* the blur's faded edges outside the field */
+  pointer-events: none;
+}
+
+.replay__canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+  aspect-ratio: 853 / 480; /* a 16:9 screen around osu!'s playfield (replayCanvas FRAME_W × FRAME_H) */
+}
+
+/* what the music is doing (downloading, held back, none), small in the replay's top right corner */
+.replay__sound-note {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  z-index: var(--z-raised);
+  max-width: calc(50% - var(--s-2));
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--radius-xs);
+  background: var(--pane-dense);
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+/* what happened, over the replay while it is at that moment */
+.replay__said-over {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: var(--z-raised);
+  display: grid;
+  gap: var(--s-1);
+  max-width: calc(100% - var(--s-4));
+  pointer-events: none;
+}
+
+.replay__said-over .replay__said {
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--radius-sm);
+  background: var(--pane-dense);
   font-size: var(--t-sm);
 }
+
+.replay__clean { margin: 0; font-size: var(--t-sm); }
+
+/* full screen: how to use the timeline, and what it shows */
+.replay__moment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+  min-height: 1.5em;
+  font-size: var(--t-sm);
+}
+
+.replay__moment > span { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
 
 .replay__said { font-weight: 600; }
 
@@ -111,17 +166,18 @@
 
 .replay__track:focus-visible .replay__thumb { box-shadow: var(--focus); }
 
-/* play, the previous and next mistake and the clock; the speed; the skin and full screen */
-.replay__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+/* one row: play, the previous and next mistake, the clock and the speed; the skin and full screen at the end */
+.replay__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-0-5); }
 
-.replay__buttons,
-.replay__tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
+.replay__tools { display: flex; align-items: center; gap: var(--s-0-5); margin-left: auto; }
 
-.replay__clock { margin-left: var(--s-2); font-family: var(--mono); font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.replay__controls .segmented--sm > .segmented__option { padding: 0 var(--s-1); }
+
+.replay__clock { margin: 0 var(--s-1-5); font-family: var(--mono); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 
-/* how many mistakes of each kind the timeline shows, and what its tint means */
-.replay__legends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-1) var(--s-4); }
+/* what the timeline shows, small beside the moment: the mistakes of each kind, what its tint means */
+.replay__legends { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-1) var(--s-3); }
 
 
 .replay__legend {
@@ -150,47 +206,52 @@
 /* the stretches of the play with many 100s or 50s, and each hit's error */
 .replay__zones { display: block; width: 100%; height: var(--s-6); border-radius: var(--radius-xs); background: var(--well); }
 
-/* over the replay: the map, its stars, mods and client; the play so far: the judgements, accuracy, unstable rate and
-   the average hit error */
+/* over the replay, from the left: the map, its stars, mods and client; under them the play so far on one line, each
+   a label over its number (the judgements, then accuracy, unstable rate and the average hit error) */
 .replay__band {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2) var(--s-4);
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2-5);
   padding-bottom: var(--s-3);
   border-bottom: 1px solid var(--border);
 }
 
-.replay__about { display: grid; gap: var(--s-1-5); min-width: 0; flex: 1 1 14rem; }
+.replay__about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1-5) var(--s-2); max-width: 100%; min-width: 0; }
 
-.replay__map { overflow: hidden; font-size: var(--t-lg); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.replay__map { overflow: hidden; max-width: 100%; font-size: var(--t-lg); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 
 .replay__tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 
+/* one strip: the judgements, a line, the figures */
 .replay__stats {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--s-1) var(--s-4);
+  align-items: stretch;
+  max-width: 100%;
   margin: 0;
+  padding: var(--s-1-5) 0;
+  border-radius: var(--radius-btn);
+  background: var(--well);
   font-variant-numeric: tabular-nums;
 }
 
-.replay__counts { display: flex; gap: var(--s-2-5); font-size: var(--t-sm); }
+.replay__stat { display: grid; align-content: start; gap: var(--s-0-5); min-width: 0; padding: 0 var(--s-3); }
 
-.replay__stat { display: flex; align-items: baseline; gap: var(--s-1); }
+.replay__stat + .replay__stat { border-left: 1px solid var(--border); }
 
-.replay__stat dt { color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
+.replay__stat dt { color: var(--muted); font-size: var(--t-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 
-.replay__stat dd { margin: 0; font-weight: 700; }
+.replay__stat dd { margin: 0; font-size: var(--t-md); font-weight: 800; line-height: 1.2; white-space: nowrap; }
 
-/* accuracy, UR and the hit error: a label over a big number */
-.replay__stat--big { flex-direction: column; align-items: flex-end; gap: 0; }
+.replay__stat dd small { color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
 
-.replay__stat--big dt { font-size: var(--t-2xs); letter-spacing: 0.06em; text-transform: uppercase; }
+/* the judgements close together, the figures after a stronger line */
+.replay__stat--300,
+.replay__stat--100,
+.replay__stat--50,
+.replay__stat--miss { padding: 0 var(--s-2-5); }
 
-.replay__stat--big dd { font-size: var(--t-xl); font-weight: 800; line-height: 1.1; }
+.replay__stat + .replay__stat--figure:nth-child(5) { border-left-color: var(--border-strong); }
 
 .replay__stat--300 dt,
 span.replay__stat--300 { color: var(--chart-info); }
@@ -251,22 +312,23 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
 
 .replay__result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 
-/* the skin: a short list, a button to add one, and where lazer's are */
-.replay__skin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); min-width: 0; }
+/* the skin's window */
+.dialog.replay-skin { width: min(100% - 32px, 440px); }
 
-.replay__skin-select { width: auto; max-width: 14rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay-skin .dialog__body { display: grid; gap: var(--s-3); }
 
-.replay__skin-error { flex-basis: 100%; color: var(--bad); font-size: var(--t-xs); }
+.replay-skin__add { display: flex; align-items: center; gap: var(--s-2); }
 
-/* full screen: the replay as big as the screen allows, its controls under it */
-.replay--full { align-content: center; padding: var(--s-4); overflow: auto; background: var(--bg); }
+/* full screen: the screen's height shared out, the replay as big as what is left (the player sizes the canvas) */
+.replay--full {
+  height: 100vh;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  padding: var(--s-4) var(--s-5);
+  overflow: hidden;
+  background: var(--bg);
+}
 
-.replay--full .replay__field,
-.replay--full .replay__band,
-.replay--full .replay__timeline,
-.replay--full .replay__controls,
-.replay--full .replay__moment,
-.replay--full .replay__legends { width: min(100%, calc((100vh - 15rem) * 16 / 9)); margin-inline: auto; }
+.replay--full .replay__field { display: flex; align-items: center; min-height: 0; }
 
 /* one column (the row's breakpoint): the replay first, the tablet under it */
 @media (max-width: 1120px) {

@@ -112,7 +112,7 @@ describe("The Aim page's heat map", () => {
     q.setup = { ...SETUP, area_x_mm: null, area_y_mm: null };
     show();
     expect(screen.getByText(/drawn in the middle of the tablet/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Setup Tips" })).toHaveAttribute("href", "/setup");
+    expect(screen.getByRole("link", { name: "Open Setup Settings" })).toHaveAttribute("href", "/setup");
   });
 
   it("colours only the spots I miss clearly more often than usual, and says so when none stands out (#199)", () => {

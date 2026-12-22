@@ -20,14 +20,13 @@ import {
   type SliderPath,
 } from "../lib/replay";
 import { countUpTo, judgedAt, keyAt, keyPresses, onScreen, type KeyPresses } from "../lib/replayStats";
-import { comboColour, rgb, shade, trackColour, type LoadedSkin, type Rgb, type Sprite } from "../lib/skin";
+import { comboColour, rgb, trackColour, type LoadedSkin, type Rgb, type Sprite } from "../lib/skin";
 
 /** osu!'s frame around the 512 × 384 playfield (640 × 480, so notes at the edge still fit), with a column at its
  * right for the keys. */
 // a 16:9 screen around osu!'s playfield (512 × 384 in a 640 × 480 frame), the keys at its right edge
 export const FRAME_H = 480;
 export const FRAME_W = Math.round((FRAME_H * 16) / 9);
-const PAD_X = (FRAME_W - 512) / 2;
 const PAD_Y = (FRAME_H - 384) / 2;
 
 /** The combo colours of osu! coach's own look: the osu! accents of the charts. */
@@ -53,6 +52,7 @@ export interface Scene {
   skin: LoadedSkin | null;
   paths: (SliderPath | null)[];
   bodies: (Path2D | null)[]; // the sliders' bodies in osu!px, made once
+  boxes: (Box | null)[]; // and the boxes round them
   starts: number[]; // the notes' times, ascending (map order)
   reach: number; // the longest a note stays after its time (its length and its fading out)
   keys: KeyPresses[];
@@ -72,6 +72,11 @@ export function makeScene(pb: Playback, theme: ChartTheme, font: string, skin: L
     for (let i = 1; i < p.xs.length; i++) body.lineTo(p.xs[i], p.ys[i]);
     return body;
   });
+  const boxes = paths.map((p) => {
+    if (!p || !p.xs.length) return null;
+    const r = pb.radius + 2;
+    return { x0: Math.min(...p.xs) - r, y0: Math.min(...p.ys) - r, x1: Math.max(...p.xs) + r, y1: Math.max(...p.ys) + r };
+  });
   const hits = pb.notes
     .filter((n) => n.error !== null && n.error !== undefined)
     .map((n) => ({ at: n.time + (n.error as number), error: n.error as number, result: n.kind === "circle" ? n.result : 300 }))
@@ -84,6 +89,7 @@ export function makeScene(pb: Playback, theme: ChartTheme, font: string, skin: L
     skin,
     paths,
     bodies,
+    boxes,
     starts: pb.notes.map((n) => n.time),
     reach: longest + Math.max(FADE_OUT_MS, JUDGEMENT_MS),
     keys: keyPresses(pb.frames),
@@ -100,20 +106,33 @@ interface View {
   Y: (y: number) => number;
   r: number; // a circle's radius, css px
   t: number;
+  fw: number; // the frame's width, osu!px (FRAME_W, or wider on a wider screen)
+  padX: number; // the playfield's left edge in it
 }
 
-/** Draw the moment ``t`` (map time, ms) on ``ctx``, ``width`` css px wide (FRAME_W : FRAME_H). */
-export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: number, width: number): void {
+/** Draw the moment ``t`` (map time, ms) on ``ctx``, ``width`` css px wide and ``height`` high (FRAME_W : FRAME_H when
+ * not given; a full screen of another shape: the frame as high, as wide as the screen, the playfield in its middle and
+ * the keys at its right edge, as in the game). */
+export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: number, width: number, height?: number): void {
   const { pb, theme } = scene;
-  const s = width / FRAME_W;
-  const v: View = { ctx, s, X: (x) => (x + PAD_X) * s, Y: (y) => (y + PAD_Y) * s, r: pb.radius * s, t };
-  ctx.clearRect(0, 0, width, FRAME_H * s);
+  // as high as the screen when it is wider than 16:9, else as wide (and in the middle of a taller one)
+  const s = height ? Math.min(height / FRAME_H, width / FRAME_W) : width / FRAME_W;
+  const fw = Math.max(FRAME_W, width / s);
+  const padX = (fw - 512) / 2;
+  const v: View = { ctx, s, X: (x) => (x + padX) * s, Y: (y) => (y + PAD_Y) * s, r: pb.radius * s, t, fw, padX };
+  ctx.clearRect(0, 0, width, height ?? FRAME_H * s);
+  ctx.save();
+  if (height && height > FRAME_H * s) ctx.translate(0, (height - FRAME_H * s) / 2);
 
-  // the playfield's edge
+  // where the notes can be: osu!'s playfield (512 × 384) is where their centres are, so a circle at its edge reaches
+  // a radius past it; the border goes round the circles, as far as the screen
+  const reach = pb.radius;
+  const left = Math.max(-padX, -reach);
+  const top = Math.max(-PAD_Y, -reach);
   ctx.save();
   ctx.strokeStyle = theme.line;
   ctx.lineWidth = 1;
-  ctx.strokeRect(v.X(0) - 0.5, v.Y(0) - 0.5, 512 * s + 1, 384 * s + 1);
+  ctx.strokeRect(v.X(left) + 0.5, v.Y(top) + 0.5, (512 - 2 * left) * s - 1, (384 - 2 * top) * s - 1);
   ctx.restore();
 
   const [lo, hi] = onScreen(scene.starts, scene.reach, pb.preempt, t);
@@ -157,6 +176,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: numbe
   drawErrorBar(v, scene);
   if (scene.skin?.sprites.cursor) drawSkinnedCursor(v, scene, scene.skin);
   else drawCursor(v, pb, theme);
+  ctx.restore();
 }
 
 const fadeAfter = (t: number, at: number) => Math.max(0, 1 - (t - at) / FADE_OUT_MS);
@@ -221,20 +241,88 @@ function drawPlainApproach(v: View, note: PlaybackNote, a: number, colour: strin
 }
 
 /** A slider's body: ``layers`` strokes over each other (osu!px widths), drawn in osu!px. */
-function strokeBody(v: View, body: Path2D, a: number, layers: [string, number][]) {
+function strokeBody(v: View, body: Path2D, a: number, layers: [string, number][], bounds?: Box, opacity = 1) {
   const { ctx, s } = v;
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.translate(PAD_X * s, PAD_Y * s);
-  ctx.scale(s, s);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
+  // a see-through body (a skin's) is drawn whole on a layer, then laid on at once: its rings mustn't add up
+  const layer = opacity < 1 && bounds ? layerFor(ctx, v, bounds) : null;
+  const target = layer?.ctx ?? ctx;
+  target.save();
+  target.globalAlpha = layer ? 1 : a;
+  target.translate(v.padX * s, PAD_Y * s);
+  target.scale(s, s);
+  target.lineJoin = "round";
+  target.lineCap = "round";
   for (const [colour, width] of layers) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = width;
-    ctx.stroke(body);
+    target.strokeStyle = colour;
+    target.lineWidth = width;
+    target.stroke(body);
   }
-  ctx.restore();
+  target.restore();
+  if (layer) {
+    const { x, y, w, h } = layer.px;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = a * opacity;
+    ctx.drawImage(layer.ctx.canvas, x, y, w, h, x, y, w, h);
+    ctx.restore();
+  }
+}
+
+/** A slider's box, osu!px (its path and a radius round it). */
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+let layerCtx: CanvasRenderingContext2D | null = null;
+
+/** The layer a see-through body is drawn on: as big as ``ctx``'s canvas, with its transform, clear over ``b``. */
+function layerFor(ctx: CanvasRenderingContext2D, v: View, b: Box): { ctx: CanvasRenderingContext2D; px: { x: number; y: number; w: number; h: number } } | null {
+  if (typeof document === "undefined") return null;
+  if (!layerCtx) layerCtx = document.createElement("canvas").getContext("2d");
+  const l = layerCtx;
+  if (!l) return null;
+  if (l.canvas.width !== ctx.canvas.width || l.canvas.height !== ctx.canvas.height) {
+    l.canvas.width = ctx.canvas.width;
+    l.canvas.height = ctx.canvas.height;
+  }
+  const m = ctx.getTransform();
+  l.setTransform(m);
+  const x = Math.max(0, Math.floor(m.a * v.X(b.x0) + m.e) - 2);
+  const y = Math.max(0, Math.floor(m.d * v.Y(b.y0) + m.f) - 2);
+  const w = Math.min(l.canvas.width, Math.ceil(m.a * v.X(b.x1) + m.e) + 2) - x;
+  const h = Math.min(l.canvas.height, Math.ceil(m.d * v.Y(b.y1) + m.f) + 2) - y;
+  if (w <= 0 || h <= 0) return null;
+  l.save();
+  l.setTransform(1, 0, 0, 1, 0, 0);
+  l.clearRect(x, y, w, h);
+  l.restore();
+  return { ctx: l, px: { x, y, w, h } };
+}
+
+// osu!'s slider body (stable's renderer, as lazer's legacy skins draw it): from its edge inwards a faint shadow, the
+// border, then the track colour from a little darker at the edge to lighter in the middle, the body 70 % opaque
+const BODY_SHADOW = 1 - 59 / 64; // of the radius, from the edge
+const BODY_BORDER = 0.128;
+const BODY_STEPS = 10;
+export const BODY_OPACITY = 0.7;
+
+/** The rings of a skin's slider body, widest first: [colour, width of the body's 2 radii]. */
+export function legacyBody(track: Rgb, border: Rgb): [string, number][] {
+  const outer = track.map((c) => c / 1.1);
+  const inner = track.map((c) => Math.min(255, c * 1.125 + 255 * 0.25));
+  const rings: [string, number][] = [
+    ["rgba(0,0,0,0.25)", 2],
+    [rgb(border), 2 * (1 - BODY_SHADOW)],
+  ];
+  for (let i = 0; i < BODY_STEPS; i++) {
+    const k = i / BODY_STEPS; // 0 at the border, towards 1 in the middle
+    const p = BODY_BORDER + (1 - BODY_BORDER) * k;
+    rings.push([rgb(outer.map((o, c) => Math.round(o + (inner[c] - o) * k))), 2 * (1 - p)]);
+  }
+  return rings;
 }
 
 function drawPlainSlider(v: View, scene: Scene, i: number, a: number, colour: string) {
@@ -461,12 +549,8 @@ function drawSkinnedSlider(v: View, scene: Scene, skin: LoadedSkin, i: number, a
   if (path && body) {
     const radius = scene.pb.radius;
     const track = trackColour(skin, colour);
-    strokeBody(v, body, a * 0.9, [
-      [rgb(skin.ini.slider_border), radius * 2],
-      [rgb(shade(track, 0.55)), radius * 2 * 0.84],
-      [rgb(shade(track, 0.75)), radius * 2 * 0.6],
-      [rgb(shade(track, 0.9)), radius * 2 * 0.3],
-    ]);
+    const rings = legacyBody(track, skin.ini.slider_border as Rgb).map(([c, w]): [string, number] => [c, w * radius]);
+    strokeBody(v, body, a, rings, scene.boxes[i] ?? undefined, BODY_OPACITY);
     const reverse = skin.sprites.reversearrow;
     drawRepeats(v, note, path, a, (x, y, angle) =>
       reverse ? drawSprite(ctx, reverse, v.X(x), v.Y(y), v.r / 64, a, angle) : arrow(v, x, y, angle, a, "#fff"),
@@ -549,20 +633,40 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 const KEY = 42; // a key's box, frame px
 const KEY_GAP = 8;
+const KEY_TOP = 300; // the keys' boxes, lower right
+const LANE_TOP = 70; // each key's presses rise from its box up to here
+const LANE_GAP = 6;
+const KEY_HISTORY_MS = 1000; // how far back the presses go: a second of real time
 
-/** The keys at the right edge, side by side and in the middle of its height: each lit while held, and how many times
- * it was pressed so far under it. */
+/** The keys at the lower right, side by side: each lit while held, how many times it was pressed so far under it,
+ * and over it its presses of the last second rising from it, each as long as the key was held, fading as it gets
+ * older. */
 function drawKeys(v: View, scene: Scene) {
   const { ctx, s, t } = v;
   const { theme } = scene;
   const keys = scene.keys;
-  const left = FRAME_W - 24 - keys.length * KEY - (keys.length - 1) * KEY_GAP;
-  const top = FRAME_H / 2 - KEY / 2;
+  const left = v.fw - 24 - keys.length * KEY - (keys.length - 1) * KEY_GAP;
+  const top = KEY_TOP;
+  const laneBottom = top - LANE_GAP;
+  const lane = laneBottom - LANE_TOP;
+  const window = KEY_HISTORY_MS * scene.pb.rate;
+  const inset = KEY * 0.16;
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   keys.forEach((p, k) => {
     const x = (left + k * (KEY + KEY_GAP)) * s;
+    // the presses: newest at the bottom, a block from when the key went down to when it came up (now while held)
+    ctx.fillStyle = theme.text;
+    for (let i = countUpTo(p.down, t) - 1; i >= 0 && p.up[i] >= t - window; i--) {
+      const from = laneBottom - Math.min(lane, ((t - p.down[i]) / window) * lane);
+      const to = laneBottom - Math.max(0, ((t - Math.min(t, p.up[i])) / window) * lane);
+      const age = (laneBottom - to) / lane; // 0 just let go (or held), 1 at the top
+      ctx.globalAlpha = 0.85 - 0.65 * age;
+      roundRect(ctx, x + inset * s, from * s, (KEY - 2 * inset) * s, Math.max(3, to - from) * s, 3 * s);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     const { count, held } = keyAt(p, t);
     roundRect(ctx, x, top * s, KEY * s, KEY * s, 4 * s);
     ctx.fillStyle = held ? C.accent : theme.surface;
@@ -586,8 +690,8 @@ function drawErrorBar(v: View, scene: Scene) {
   const { ctx, s, t } = v;
   const { pb } = scene;
   const half = 120;
-  const cx = FRAME_W / 2;
-  const y = 384 + PAD_Y + 26;
+  const cx = v.fw / 2;
+  const y = FRAME_H - 12; // at the bottom of the screen, as in the game
   const X = (e: number) => (cx + (Math.max(-pb.hit50, Math.min(pb.hit50, e)) / pb.hit50) * half) * s;
   ctx.save();
   for (const [w, colour] of [

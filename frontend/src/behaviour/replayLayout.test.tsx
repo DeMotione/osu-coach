@@ -1,11 +1,11 @@
 /**
- * Behaviour: Detailed Map Analysis shows my tablet area beside the replay, the replay's result at its end, and picks a
- * replay in a window opened from under the tablet (#199). A failing test here means the app broke a rule: fix the
+ * Behaviour: Detailed Map Analysis shows my tablet area beside the replay, the replay's result at its end, plays the
+ * map's music with it, and picks a replay in a window opened from under the tablet (#199). A failing test here means the app broke a rule: fix the
  * code, not the test (see "Behaviour tests" in AGENTS.md).
  */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Player } from "../components/ReplayPlayer";
 import type { Playback, PlaybackNote } from "../lib/replay";
@@ -32,6 +32,7 @@ vi.mock("../api/queries", () => {
     useSettings: () => ({ data: { download_maps: false } }),
     useUpload: () => ({ upload: async () => [], error: null }),
     usePlayback: () => ({ data: undefined, error: null }),
+    useMapMusic: () => ({ data: undefined, isFetching: false, isError: false }),
     useSetup: () => ({ data: SETUP }),
     useSkins: () => ({ data: { skins: [], chosen: null } }),
     useChosenSkin: () => ({ data: null }),
@@ -88,6 +89,36 @@ describe("Watching a replay beside my tablet", () => {
     fireEvent.click(within(result).getByRole("button", { name: /Watch again/ }));
     expect(slider.getAttribute("aria-valuenow")).toBe("0");
     expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+});
+
+describe("Hearing a replay", () => {
+  afterEach(() => localStorage.clear());
+
+  it("plays the map's music where the replay is when I press play, and keeps the sound off once I turn it off (#199)", async () => {
+    const played: HTMLMediaElement[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this);
+      return Promise.resolve();
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    const first = render(<Player pb={play()} audio="/music.mp3" />);
+    const slider = screen.getByRole("slider", { name: "Position in the replay" });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    await act(async () => undefined);
+    expect(played).toHaveLength(1);
+    expect(played[0].src).toContain("/music.mp3");
+    expect(played[0].currentTime).toBeCloseTo(2); // 2 s in, where the replay was
+    expect(played[0].muted).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sound on" }));
+    expect(played[0].muted).toBe(true);
+    first.unmount();
+
+    render(<Player pb={play()} audio="/music.mp3" />);
+    expect(screen.getByRole("button", { name: "Sound off" })).toBeInTheDocument();
   });
 });
 

@@ -69,15 +69,18 @@ export function Segmented<T extends string | number>({
   onChange,
   label,
   block = false,
+  size,
 }: {
   options: Option<T>[];
   value: T | null; // null: none chosen yet
   onChange: (v: T) => void;
   label: string;
   block?: boolean;
+  /** "sm": a compact one, for a toolbar */
+  size?: "sm";
 }) {
   const name = useId();
-  const cls = ["segmented", block ? "segmented--block" : ""].filter(Boolean).join(" ");
+  const cls = ["segmented", block ? "segmented--block" : "", size ? `segmented--${size}` : ""].filter(Boolean).join(" ");
   return (
     <div className={cls} role="radiogroup" aria-label={label}>
       {options.map((o) => (

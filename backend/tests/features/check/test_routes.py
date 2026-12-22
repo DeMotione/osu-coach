@@ -5,8 +5,9 @@ import hashlib
 import pytest
 
 from osu_coach.features.check import service as svc
+from osu_coach.features.check.service import background_file
 from osu_coach.infra import progress
-from osu_coach.infra.beatmaps.parser import read_metadata
+from osu_coach.infra.beatmaps.parser import audio_name, background_name, read_metadata
 from osu_coach.infra.library import Library
 from tests.conftest import MOT1ONE, make_client, plays_folder, sample_paths, scan, wait
 
@@ -224,3 +225,101 @@ def test_a_replay_without_its_map_offline(tmp_path, client):
     up = client.post("/api/uploads", files=[("files", (rp.name, rp.read_bytes()))]).json()[0]
     r = client.post("/api/check/report", json={"path": up["path"], "online": False})
     assert r.status_code == 422 and r.json()["code"] == "check_failed" and "beatmap" in r.json()["detail"]
+
+
+def test_the_background_of_the_replays_map_is_read_from_its_folder(tmp_path, client):
+    """The replay player's background: the map's own image beside its .osu file, never a copy (#199)."""
+    folder = plays_folder(tmp_path)
+    scan(client, folder)
+    nm = next(
+        r for r in client.get("/api/check/replays").json()["replays"] if _title("mot1one__lazer_nm.osr") in r["map"]
+    )
+    pb = client.post("/api/check/playback", json={"path": nm["path"], "online": False}).json()
+    assert pb["background"] is False and pb["set_id"] > 0
+    r = client.get("/api/check/background", params={"path": nm["path"]})
+    assert r.status_code == 404 and r.json()["code"] == "no_background"
+
+    osu = folder / "mot1one__lazer_nm.osr.osu"
+    name = background_name(osu.read_text(encoding="utf-8"))
+    assert name
+    (folder / name).write_bytes(b"\x89PNG an image")
+    pb = client.post("/api/check/playback", json={"path": nm["path"], "online": False}).json()
+    assert pb["background"] is True
+    r = client.get("/api/check/background", params={"path": nm["path"]})
+    assert r.status_code == 200 and r.content == b"\x89PNG an image"
+
+
+def test_a_background_outside_the_maps_folder_is_never_served(tmp_path):
+    folder = tmp_path / "map"
+    folder.mkdir()
+    (tmp_path / "secret.jpg").write_bytes(b"no")
+    osu = folder / "map.osu"
+    for line in ('0,0,"../secret.jpg",0,0', '0,0,"notes.txt",0,0'):
+        text = f"osu file format v14\n\n[Events]\n{line}\n\n[HitObjects]\n"
+        assert background_file(osu, text.encode()) is None
+
+
+def test_the_music_of_the_replays_map_is_read_from_its_folder(tmp_path, client):
+    """The replay player plays the map's own music from beside its .osu file, never a copy (#199)."""
+    folder = plays_folder(tmp_path)
+    scan(client, folder)
+    nm = next(
+        r for r in client.get("/api/check/replays").json()["replays"] if _title("mot1one__lazer_nm.osr") in r["map"]
+    )
+    assert client.post("/api/check/playback", json={"path": nm["path"], "online": False}).json()["audio"] is False
+    r = client.get("/api/check/audio", params={"path": nm["path"]})
+    assert r.status_code == 404 and r.json()["code"] == "no_audio"
+
+    name = audio_name((folder / "mot1one__lazer_nm.osr.osu").read_text(encoding="utf-8"))
+    assert name
+    (folder / name).write_bytes(b"ID3 some music" * 100)
+    assert client.post("/api/check/playback", json={"path": nm["path"], "online": False}).json()["audio"] is True
+    r = client.get("/api/check/audio", params={"path": nm["path"]}, headers={"Range": "bytes=0-9"})
+    assert r.status_code == 206 and r.content == b"ID3 some m"
+
+
+def test_music_not_on_this_computer_is_downloaded_once_and_then_played(tmp_path, client, monkeypatch):
+    """A map whose music isn't here (osu!lazer's) gets it downloaded for the replay player: its beatmap set from a
+    mirror, of which only the song is kept (#199). With downloads off, nothing is asked of the internet."""
+    import zipfile
+
+    from osu_coach.infra.beatmaps import sources
+
+    folder = plays_folder(tmp_path)
+    scan(client, folder)
+    nm = next(
+        r for r in client.get("/api/check/replays").json()["replays"] if _title("mot1one__lazer_nm.osr") in r["map"]
+    )
+    name = audio_name((folder / "mot1one__lazer_nm.osr.osu").read_text(encoding="utf-8"))
+    asked = []
+
+    def fake_download(set_id, dest_dir, progress=None, stop=None):
+        asked.append(set_id)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        osz = dest_dir / f"{set_id} Some - Song.osz"
+        with zipfile.ZipFile(osz, "w") as z:
+            z.writestr(name, b"ID3 the song" * 100)
+            z.writestr("bg.jpg", b"an image")
+        return osz
+
+    monkeypatch.setattr(sources, "download_osz", fake_download)
+    off = client.post("/api/check/playback", json={"path": nm["path"], "online": False}).json()
+    assert off["audio"] is False and off["audio_download"] is False
+    r = client.post("/api/check/music", json={"path": nm["path"], "online": False})
+    assert r.status_code == 409 and r.json()["code"] == "offline"
+    assert asked == []
+
+    on = client.post("/api/check/playback", json={"path": nm["path"], "online": True}).json()
+    assert on["audio"] is False and on["audio_download"] is True
+    r = client.post("/api/check/music", json={"path": nm["path"], "online": True})
+    assert r.status_code == 202, r.text
+    job = wait(client, r.json())
+    assert job["status"] == "succeeded" and job["kind"] == "map_music" and job["result"] == {"found": True}
+    assert asked == [282345]
+
+    again = client.post("/api/check/playback", json={"path": nm["path"], "online": True}).json()
+    assert again["audio"] is True and again["audio_download"] is False
+    r = client.get("/api/check/audio", params={"path": nm["path"]}, headers={"Range": "bytes=0-9"})
+    assert r.status_code == 206 and r.content == b"ID3 the so"
+    wait(client, client.post("/api/check/music", json={"path": nm["path"], "online": True}).json())
+    assert asked == [282345]  # kept: not downloaded twice

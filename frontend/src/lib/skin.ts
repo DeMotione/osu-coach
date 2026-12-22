@@ -15,6 +15,8 @@ export interface LoadedSkin {
   ref: string;
   ini: SkinInfo["ini"];
   sprites: Partial<Record<string, Sprite>>;
+  /** the skin's hit sound (null: none, the player's click) */
+  hitsound: string | null;
   /** ``name`` tinted ``rgb`` (osu!: multiplied, its alpha kept); the plain image when there is no canvas. */
   tinted: (name: string, rgb: Rgb) => Sprite | undefined;
 }
@@ -29,10 +31,12 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
 }
 
 /** Load the skin's images (a missing or broken one is left out: osu! coach's own drawing stands in for it). */
+const SOUNDS = new Set(["normal-hitnormal"]); // the skin's sounds (not images)
+
 export async function loadSkin(info: SkinInfo): Promise<LoadedSkin> {
   const sprites: LoadedSkin["sprites"] = {};
   await Promise.all(
-    Object.entries(info.elements).map(async ([name, el]) => {
+    Object.entries(info.elements).filter(([name]) => !SOUNDS.has(name)).map(async ([name, el]) => {
       const img = await loadImage(el.url);
       if (img) sprites[name] = { img, w: img.naturalWidth / el.scale, h: img.naturalHeight / el.scale };
     }),
@@ -60,7 +64,7 @@ export async function loadSkin(info: SkinInfo): Promise<LoadedSkin> {
     cache.set(key, out);
     return out;
   };
-  return { ref: info.ref, ini: info.ini, sprites, tinted };
+  return { ref: info.ref, ini: info.ini, sprites, tinted, hitsound: info.elements["normal-hitnormal"]?.url ?? null };
 }
 
 /** A combo's colour in the skin: its colours in turn. */

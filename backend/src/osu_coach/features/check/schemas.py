@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from osu_coach.common.clicks import Clicks
+from osu_coach.common.jobs import JobBase
 from osu_coach.common.schemas import Request
 
 
@@ -205,3 +206,24 @@ class Playback(BaseModel):
     frames: PlaybackFrames
     notes: list[PlaybackNote]
     mistakes: list[PlaybackMistake] = Field(description="Misses, slider breaks and missed slider ends, in time order.")
+    set_id: int = Field(0, description="The map's beatmap set on osu.ppy.sh (0: unknown).")
+    background: bool = Field(
+        False, description="The map's background image is on this computer (GET /api/check/background serves it)."
+    )
+    audio: bool = Field(False, description="The map's music is on this computer (GET /api/check/audio serves it).")
+    audio_download: bool = Field(
+        False,
+        description="The map's music isn't on this computer but may be downloaded (POST /api/check/music); then "
+        "GET /api/check/audio serves it.",
+    )
+
+
+class MusicResult(BaseModel):
+    found: bool = Field(description="The map's music is here now (GET /api/check/audio serves it).")
+
+
+class MusicJob(JobBase):
+    """The music of a replay's map, downloaded for the replay player (#199)."""
+
+    kind: Literal["map_music"]
+    result: MusicResult | None

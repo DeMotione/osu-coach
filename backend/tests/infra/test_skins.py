@@ -117,3 +117,13 @@ def test_a_file_is_served_only_from_the_skins_own_listing(tmp_path):
     assert skins.skin_file(tmp_path, "..", "secret.png") is None
     assert skins.skin_file(tmp_path, sid, "meta.json") is None
     assert json.loads((tmp_path / "skins" / sid / "meta.json").read_text())["id"] == sid
+
+
+def test_keeps_the_skins_hit_sound_and_no_other_sound(tmp_path):
+    data = _osk(
+        {"hitcircle.png": PNG, "normal-hitnormal.wav": b"RIFF", "soft-hitclap.wav": b"RIFF", "combobreak.mp3": b"ID3"}
+    )
+    sid = skins.import_osk(tmp_path, "Sounds.osk", data)
+    elements = skins.skin(tmp_path, sid)["elements"]
+    assert elements["normal-hitnormal"]["file"] == "normal-hitnormal.wav"
+    assert not {"soft-hitclap", "combobreak"} & set(elements)

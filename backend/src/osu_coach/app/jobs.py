@@ -9,6 +9,7 @@ from pydantic import Field
 from osu_coach.app.deps import WorkspaceDep
 from osu_coach.common.errors import responses
 from osu_coach.common.jobs import job_view
+from osu_coach.features.check.schemas import MusicJob
 from osu_coach.features.exports.schemas import LazerSendJob, OszJob
 from osu_coach.features.library.schemas import AnalysisJob, ScanJob
 from osu_coach.features.maps.schemas import PlaylistJob
@@ -19,7 +20,8 @@ router = APIRouter(tags=["Jobs"])
 
 # The one place that knows every kind of job: ``kind`` picks the model (and so the type of ``result``).
 Job = Annotated[
-    ScanJob | AnalysisJob | LazerSendJob | OszJob | PlayGoalJob | PlaylistJob | RatingsJob, Field(discriminator="kind")
+    ScanJob | AnalysisJob | LazerSendJob | OszJob | PlayGoalJob | PlaylistJob | RatingsJob | MusicJob,
+    Field(discriminator="kind"),
 ]
 JOB_MODELS = {
     "scan": ScanJob,
@@ -29,6 +31,7 @@ JOB_MODELS = {
     "play_goal": PlayGoalJob,
     "playlist": PlaylistJob,
     "ratings": RatingsJob,
+    "map_music": MusicJob,
 }
 
 

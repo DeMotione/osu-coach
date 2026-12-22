@@ -4,7 +4,7 @@
  * here means the app broke a rule: fix the code, not the test (see "Behaviour tests" in AGENTS.md).
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Player } from "../components/ReplayPlayer";
 import type { Playback, PlaybackNote } from "../lib/replay";
@@ -42,6 +42,20 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
+afterEach(() => {
+  Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+});
+
+/** Full screen as the browser does it: the element asked becomes the document's full-screen element. */
+function enterFullScreen() {
+  HTMLElement.prototype.requestFullscreen = function (this: HTMLElement) {
+    Object.defineProperty(document, "fullscreenElement", { value: this, configurable: true });
+    document.dispatchEvent(new Event("fullscreenchange"));
+    return Promise.resolve();
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+}
+
 describe("Watching a replay", () => {
   it("lets me play it slower or faster: from a quarter of its speed to twice it (#199)", () => {
     render(<Player pb={play()} />);
@@ -69,13 +83,15 @@ describe("Watching a replay", () => {
     expect(keyAt(k2, 4020)).toEqual({ count: 1, held: true });
   });
 
-  it("marks on the timeline where my accuracy dropped: where many notes were 100s, not where they were 300s (#199)", () => {
+  it("marks on the timeline where my accuracy dropped: where many notes were 100s, not where they were 300s; its key in full screen (#199)", () => {
     const zones = accuracyZones(NOTES, 0, 10_000, 10);
     const at = (ms: number) => zones.find((z) => z.from <= ms && ms < z.to) ?? zones[0];
     expect(at(5000).share100).toBeGreaterThan(0.5);
     expect(at(1500).share100).toBe(0);
     expect(screen.queryByRole("list", { name: "The timeline's tint" })).toBeNull();
     render(<Player pb={play()} />);
+    expect(screen.queryByRole("list", { name: "The timeline's tint" })).toBeNull();
+    enterFullScreen();
     expect(within(screen.getByRole("list", { name: "The timeline's tint" })).getByText("many 100s")).toBeInTheDocument();
   });
 

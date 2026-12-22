@@ -2,7 +2,8 @@
  * is, and the mistakes before / after a moment. Times are the map's (ms), positions osu!px. */
 import type { Schemas } from "../api/client";
 
-export type Playback = Schemas["Playback"];
+/** What the player draws (where the map's background comes from is the loader's business). */
+export type Playback = Omit<Schemas["Playback"], "set_id" | "background" | "audio" | "audio_download">;
 export type PlaybackNote = Schemas["PlaybackNote"];
 export type Mistake = Schemas["PlaybackMistake"];
 

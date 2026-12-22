@@ -3,7 +3,7 @@
  * not the test (see "Behaviour tests" in AGENTS.md).
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Player } from "../components/ReplayPlayer";
 import type { Mistake, Playback } from "../lib/replay";
@@ -22,7 +22,7 @@ const MISTAKES = [
 ];
 
 const play = (mistakes: Mistake[] = MISTAKES): Playback => ({
-  radius: 36, preempt: 600, fade_in: 400, hidden: false, rate: 1, start: 0, end: 60_000,
+  radius: 36, preempt: 600, fade_in: 400, hidden: false, rate: 1, hit300: 30, hit100: 70, hit50: 110, start: 0, end: 60_000,
   frames: { t: [0, 30_000, 60_000], x: [256, 300, 256], y: [192, 200, 192], keys: [0, 5, 0] },
   notes: [],
   mistakes,
@@ -34,10 +34,27 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
+afterEach(() => {
+  Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+});
+
+/** Full screen as the browser does it: the element asked becomes the document's full-screen element. */
+function enterFullScreen() {
+  HTMLElement.prototype.requestFullscreen = function (this: HTMLElement) {
+    Object.defineProperty(document, "fullscreenElement", { value: this, configurable: true });
+    document.dispatchEvent(new Event("fullscreenchange"));
+    return Promise.resolve();
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+}
+
 describe("The replay player", () => {
-  it("puts every miss, slider break and missed slider end of the play on its timeline (#199)", () => {
+  it("puts every miss, slider break and missed slider end of the play on its timeline, and says what they are in full screen (#199)", () => {
     render(<Player pb={play()} />);
     for (const m of MISTAKES) expect(screen.getByRole("button", { name: `${m.timestamp} ${m.label}` })).toBeInTheDocument();
+    // beside the replay the timeline speaks for itself: its key only takes room in full screen
+    expect(screen.queryByRole("list", { name: "Mistakes on the timeline" })).toBeNull();
+    enterFullScreen();
     const legend = screen.getByRole("list", { name: "Mistakes on the timeline" });
     expect(within(legend).getAllByRole("listitem")).toHaveLength(3);
   });

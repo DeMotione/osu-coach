@@ -142,7 +142,7 @@ function TabletHeatCard() {
           </p>
           {setupNote(view, setup.data) && (
             <ButtonLink size="sm" to="/setup" className="tablet-heat-card__setup">
-              Open Setup Tips
+              Open Setup Settings
             </ButtonLink>
           )}
         </>
