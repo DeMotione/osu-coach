@@ -1025,7 +1025,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An image of an imported skin */
+        /** An image or sound of an imported skin */
         get: operations["file_api_skins__sid__files__name__get"];
         put?: never;
         post?: never;

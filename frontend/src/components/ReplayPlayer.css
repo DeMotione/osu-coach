@@ -1,6 +1,11 @@
 /* components/ReplayPlayer.css: the styles of ReplayPlayer.tsx (#199) */
 
-.replay { display: grid; gap: var(--s-3); min-width: 0; }
+/* no blur behind the two cards: the replay changes on every frame, and the browser would blur what is behind them again
+   each time (9 instead of 60 frames a second where it draws without the graphics chip) */
+.replay-card,
+.tablet-area { backdrop-filter: none; }
+
+.replay { display: grid; gap: var(--s-3); min-width: 0; container: replay / inline-size; }
 
 /* the playfield: dark as in the game, the map's background blurred and dimmed under the canvas, the result over it
    at the end */
@@ -127,31 +132,30 @@
   touch-action: none;
 }
 
-.replay__track::before {
-  content: "";
+.replay__rail {
   position: absolute;
   top: 50%;
   left: 0;
   right: 0;
   height: var(--s-1);
+  overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--surface-3);
   transform: translateY(-50%);
 }
 
+/* as long as the rail, pushed out of it to the left by what is still to play (the player moves it) */
 .replay__played {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: var(--s-1);
+  height: 100%;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  transform: translateY(-50%);
+  transform: translateX(-100%);
 }
 
 .replay__thumb {
   position: absolute;
   top: 50%;
+  left: 0;
   z-index: var(--z-raised);
   width: var(--s-4);
   height: var(--s-4);
@@ -222,26 +226,34 @@
 
 .replay__tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 
-/* one strip: the judgements, a line, the figures */
-.replay__stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  max-width: 100%;
-  margin: 0;
-  padding: var(--s-1-5) 0;
+/* the play so far over the map's settings: one well, as wide as the replay, the columns sharing it evenly */
+.replay__panel {
+  display: grid;
+  justify-self: stretch;
   border-radius: var(--radius-btn);
   background: var(--well);
   font-variant-numeric: tabular-nums;
 }
 
-.replay__stat { display: grid; align-content: start; gap: var(--s-0-5); min-width: 0; padding: 0 var(--s-3); }
+.replay__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0;
+  padding: var(--s-2) 0;
+}
+
+.replay__stats--map { padding: var(--s-1-5) 0; border-top: 1px solid var(--border); }
+
+.replay__stat { display: grid; flex: 1 1 0; align-content: start; gap: var(--s-0-5); min-width: max-content; padding: 0 var(--s-3); }
 
 .replay__stat + .replay__stat { border-left: 1px solid var(--border); }
 
 .replay__stat dt { color: var(--muted); font-size: var(--t-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 
 .replay__stat dd { margin: 0; font-size: var(--t-md); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+
+.replay__stats--map .replay__stat dd { font-size: var(--t-sm); font-weight: 700; }
 
 .replay__stat dd small { color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
 
@@ -344,3 +356,40 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
 .dialog.replay-pick { width: min(100% - 32px, 720px); }
 
 .replay-pick .dialog__body { display: grid; gap: var(--s-3); }
+
+/* the sound: on/off, and how loud on a slider that pops up over the button on hover or focus (beside it on a touch
+   screen), so the controls never move */
+.replay__sound { position: relative; display: inline-flex; align-items: center; }
+
+.replay__volume {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: var(--z-popover);
+  display: none;
+  width: 112px;
+  padding: var(--s-1) var(--s-2-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--pane-dense);
+  transform: translateX(-50%);
+}
+
+.replay__sound:hover .replay__volume,
+.replay__sound:focus-within .replay__volume { display: block; }
+
+@media (hover: none) {
+  .replay__volume,
+  .replay__sound:focus-within .replay__volume { position: static; display: block; width: 72px; padding: 0 var(--s-1); border: 0; background: none; transform: none; }
+}
+
+/* a narrow replay: the judgements on one line, accuracy, UR and the hit error under them */
+@container replay (max-width: 440px) {
+  .replay__stats:not(.replay__stats--map) .replay__stat { flex-basis: 22%; }
+
+  .replay__stats:not(.replay__stats--map) .replay__stat--figure { flex-basis: 30%; margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--border); }
+
+  .replay__stat + .replay__stat--figure:nth-child(5) { border-left: 0; }
+
+  .replay__stats--map .replay__stat { padding: 0 var(--s-2); }
+}

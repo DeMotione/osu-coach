@@ -40,9 +40,12 @@ class HeldBackAudio extends FakeAudio {
   }
 }
 
-/** A stand-in for the web audio context: how many hit sounds were started. */
+/** A stand-in for the web audio context: how many hit sounds were started, when, and how many taken back. */
 class FakeContext {
   static started = 0;
+  static when: number[] = [];
+  static stopped = 0;
+  currentTime = 0;
   sampleRate = 8000;
   destination = {};
   createGain() {
@@ -52,7 +55,7 @@ class FakeContext {
     return { getChannelData: () => new Float32Array(n) };
   }
   createBufferSource() {
-    return { buffer: null, connect() {}, start: () => void FakeContext.started++ };
+    return { buffer: null, connect() {}, start: (at = 0) => void (FakeContext.started++, FakeContext.when.push(at)), stop: () => void FakeContext.stopped++ };
   }
   resume() {
     return Promise.resolve();
@@ -68,6 +71,8 @@ const lastAudio = (): FakeAudio | null => FakeAudio.last;
 afterEach(() => {
   vi.unstubAllGlobals();
   FakeContext.started = 0;
+  FakeContext.when = [];
+  FakeContext.stopped = 0;
 });
 
 describe("the replay player's sound (#199)", () => {
@@ -121,6 +126,67 @@ describe("the replay player's sound (#199)", () => {
     const early = new ReplaySound("/music", null, []);
     early.start(-500, 1); // the lead-in before the song
     expect(lastAudio()?.paused).toBe(true);
+  });
+
+  it("sets the loudness of the music and the hits together", () => {
+    vi.stubGlobal("Audio", FakeAudio);
+    vi.stubGlobal("AudioContext", FakeContext);
+    const sound = new ReplaySound("/music", null, []);
+    const music = lastAudio() as FakeAudio;
+    sound.setVolume(0.5);
+    expect(music.volume).toBeCloseTo(0.3);
+    sound.setVolume(2);
+    expect(music.volume).toBeCloseTo(0.6);
+    sound.setVolume(0);
+    expect(music.volume).toBe(0);
+  });
+
+  it("moves the music only when it is far off the replay, and tells the replay where the music is", () => {
+    vi.stubGlobal("Audio", FakeAudio);
+    vi.stubGlobal("AudioContext", FakeContext);
+    const sound = new ReplaySound("/music", null, []);
+    const music = lastAudio() as FakeAudio & { readyState: number; seeking: boolean };
+    music.readyState = 4;
+    music.seeking = false;
+    expect(sound.musicAt()).toBeNull(); // not playing
+    sound.start(10_000, 1);
+    music.currentTime = 10.1; // 100 ms ahead of the replay: left alone (moving it would be heard)
+    sound.frame(10_016, 1, 1000);
+    expect(music.currentTime).toBeCloseTo(10.1);
+    expect(sound.musicAt()).toBeCloseTo(10_100);
+    music.currentTime = 11; // a second off: moved
+    sound.frame(10_032, 1, 2000);
+    expect(music.currentTime).toBeCloseTo(10.032);
+  });
+
+  it("hands the hits to the audio clock ahead of time, each at its moment, and takes them back when it stops", () => {
+    vi.stubGlobal("AudioContext", FakeContext);
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    const sound = new ReplaySound(null, null, [1050, 1150, 1900]);
+    sound.start(1000, 1);
+    sound.frame(1000, 1, 0);
+    expect(FakeContext.when).toEqual([0.05, 0.15]); // the third is too far ahead yet
+    sound.frame(1016, 1, 16);
+    expect(FakeContext.started).toBe(2); // each only once
+    sound.stop();
+    expect(FakeContext.stopped).toBe(2);
+    sound.start(1016, 2); // twice as fast: they come in half the time
+    sound.frame(1016, 2, 16);
+    expect(FakeContext.when.slice(2)).toEqual([0.017, 0.067]);
+  });
+
+  it("leaves the music where it is after a late frame, but follows a jump of the replay", () => {
+    vi.stubGlobal("Audio", FakeAudio);
+    vi.stubGlobal("AudioContext", FakeContext);
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    const sound = new ReplaySound("/music", null, []);
+    const music = lastAudio() as FakeAudio;
+    sound.start(10_000, 1);
+    music.currentTime = 10.45; // it played on through the 400 ms without a frame
+    sound.frame(10_400, 1, 400);
+    expect(music.currentTime).toBeCloseTo(10.45);
+    sound.frame(15_400, 1, 416);
+    expect(music.currentTime).toBeCloseTo(15.4);
   });
 
   it("says when the browser holds the music back, so the player can ask for a press", async () => {

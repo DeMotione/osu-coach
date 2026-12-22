@@ -1,7 +1,7 @@
 /** The left card of the replay player (#199): the player's tablet with its rulers, the active area and the area in
  * use, measured, the pen moving in it while the replay plays (a canvas over the drawing, drawn by the player), and
  * the area's numbers under it. A mouse player sees the screen and the cursor on it. */
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { pct } from "../lib/format";
 import { mm, onDrawing, ratio, tabletOf, ticks, type Rect, type TabletView } from "../lib/tablet";
@@ -17,8 +17,9 @@ const HINT =
   "Your tablet as it is set in Setup Settings: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
 
 /** ``view``: the player's tablet and area (null: not set up yet); ``pen``: the canvas the player draws the pen on;
- * ``note``: what the drawing assumes for want of a setting; ``children``: under the numbers (picking a replay). */
-export function TabletAreaCard({ view, pen, note, children }: { view: TabletView | null; pen?: Ref<HTMLCanvasElement>; note?: string; children?: ReactNode }) {
+ * ``note``: what the drawing assumes for want of a setting; ``children``: under the numbers (picking a replay).
+ * Memoised: the player updates several times a second while it plays, and nothing here changes then. */
+export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note, children }: { view: TabletView | null; pen?: Ref<HTMLCanvasElement>; note?: string; children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -53,7 +54,7 @@ export function TabletAreaCard({ view, pen, note, children }: { view: TabletView
       {children && <div className="tablet-area__pick">{children}</div>}
     </Card>
   );
-}
+});
 
 /** The tablet (or the screen) drawn: rulers in mm from the active area's top-left corner, the tablet's body, the
  * active area with a dot every centimetre, the area in use with its size, and its width and height measured. */

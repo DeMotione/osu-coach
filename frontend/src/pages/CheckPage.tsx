@@ -12,7 +12,7 @@ import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
 import { ReplayView } from "../components/ReplayPlayer";
 import { clicksCaption } from "../lib/clicks";
-import { clock, fmt, int, localTime, pct, signed, stars } from "../lib/format";
+import { clock, fmt, int, localTime, pct, signed } from "../lib/format";
 import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
 import { Alert, Button, ButtonAnchor, ButtonLink, Card, DataTable, Dialog, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
@@ -105,7 +105,20 @@ export default function CheckPage() {
         }
         about={
           s
-            ? { map: s.map, stars: s.stars, mods: s.mods_label, client: s.client === "lazer" ? "lazer" : "stable", combo: s.combo, mapCombo: s.map_combo }
+            ? {
+                map: s.map,
+                stars: s.stars,
+                mods: s.mods_label,
+                client: s.client === "lazer" ? "lazer" : "stable",
+                combo: s.combo,
+                mapCombo: s.map_combo,
+                bpm: s.bpm,
+                rate: s.rate,
+                ar: s.ar,
+                od: s.od,
+                cs: s.cs,
+                hp: s.hp,
+              }
             : current
               ? { map: current.map }
               : undefined
@@ -174,22 +187,6 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
       <ButtonLink variant="primary" to={`/play-goals?tab=fc&path=${encodeURIComponent(r.path)}&client=${s.client ?? "stable"}&mods=${encodeURIComponent(s.mods_label)}`}>
         I want to FC this map
       </ButtonLink>
-      <Tiles n={6}>
-        <Stat label="Accuracy" value={pct(s.accuracy, 2)} />
-        <Stat label="Combo" value={s.map_combo ? `${int(s.combo)}/${int(s.map_combo)}` : int(s.combo)} />
-        <Stat label="Misses" value={int(s.misses)} hint="Judged misses, as on the results screen." />
-        <Stat label="Slider breaks" value={int(s.slider_breaks)} />
-        <Stat label="UR" value={fmt(s.ur, 0)} hint="Unstable rate of this play: 10 × the spread of your hit timing (ms)." />
-        <Stat label="Difficulty" value={stars(s.stars)} hint={`Star rating with ${s.mods_label}.`} />
-      </Tiles>
-      <Tiles n={6}>
-        <Stat label="BPM" value={fmt(s.bpm, 0)} hint="Main BPM of the map at the speed of this play." />
-        <Stat label="Speed" value={`×${+s.rate.toFixed(3)}`} hint="1.5 = DT/NC, 0.75 = HT; lazer can set any rate." />
-        <Stat label="AR" value={fmt(s.ar, 1)} hint="With the mods of this play (HR, EZ, DT, Difficulty Adjust, …)." />
-        <Stat label="OD" value={fmt(s.od, 1)} />
-        <Stat label="CS" value={fmt(s.cs, 1)} />
-        <Stat label="HP" value={fmt(s.hp, 1)} />
-      </Tiles>
       <Card
         title="Misses and combo breaks"
         hint="One row per miss or combo break, in map order. Time = where it is in the map (type it into the osu! editor to jump there); Reason = why it was missed."

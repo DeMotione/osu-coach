@@ -348,12 +348,22 @@ def music_file(cache_dir: Path, osu: Path, osu_bytes: bytes) -> Path | None:
     return _beside(osu, audio_name(text), _SOUNDS) or music.kept(cache_dir, beatmapset_id(text), audio_name(text))
 
 
+def _known_map(lib: Library, replay: Path) -> str | None:
+    """The .osu file of the map of ``replay`` as ``lib`` knows it (None: it doesn't know the replay or its map)."""
+    ref = next((r for r in list(lib.replays) if same_file(r["path"], replay)), None)
+    return lib.maps.get(ref.get("beatmap_md5")) if ref else None
+
+
 def _map_osu(ws: Workspace, path: str) -> tuple[Path, bytes] | None:
     """The .osu file of the map of the replay ``path`` and its bytes, or None (never downloads)."""
     p = known_replay(path, ws.cache_dir, ws.libraries())
-    with _hold(ws):
-        lib, ref = ws.open_replay(p)
-        osu = lib.maps.get(ref.get("beatmap_md5")) if ref else None
+    # a replay already read only needs looking up: it must not wait for a scan, an analysis or the map's report, nor be
+    # refused by them (the browser asks for the music whenever it loads or moves, and doesn't ask again)
+    osu = next((o for lib in ws.libraries() for o in [_known_map(lib, p)] if o), None)
+    if osu is None:
+        with _hold(ws):
+            lib, ref = ws.open_replay(p)
+            osu = lib.maps.get(ref.get("beatmap_md5")) if ref else None
     try:
         return (Path(osu), Path(osu).read_bytes()) if osu else None
     except OSError:

@@ -13,7 +13,7 @@ import { C, RESULT_COLORS, chartTheme } from "../charts/palette";
 import { MISTAKE_KINDS, SPEEDS, nextMistake, playerClock, previousMistake, type Mistake, type Playback } from "../lib/replay";
 import { TINT_100, TINT_50, accuracyZones, grade, judgements, statsAt, zoneTint } from "../lib/replayStats";
 import { loadSkin, type LoadedSkin } from "../lib/skin";
-import { ReplaySound, hitSoundTimes, type MusicState } from "../lib/replaySound";
+import { DRIFT_MS, ReplaySound, hitSoundTimes, type MusicState } from "../lib/replaySound";
 import { setupNote, tabletView, type TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 import {
@@ -39,6 +39,7 @@ import {
   Row,
   Segmented,
   Select,
+  Slider,
   Spinner,
 } from "../shared";
 import { FRAME_H, FRAME_W, drawReplay, makeScene } from "./replayCanvas";
@@ -53,6 +54,14 @@ export interface About {
   client?: "stable" | "lazer" | null;
   combo?: number | null;
   mapCombo?: number | null;
+  /** the map's main BPM and settings with the play's mods and speed (``rate``: 1.5 = DT), for the strip under the
+   * stats */
+  bpm?: number | null;
+  rate?: number | null;
+  ar?: number | null;
+  od?: number | null;
+  cs?: number | null;
+  hp?: number | null;
 }
 
 /** What the two cards say around the replay: the right card's ``title``, ``hint`` and ``actions``, the play
@@ -239,6 +248,44 @@ function writeMuted(muted: boolean): void {
   }
 }
 
+const VOLUME_KEY = "osu-coach.replay-volume";
+
+/** How loud the player wants the replays, 0–1 (kept in the browser). */
+function readVolume(): number {
+  try {
+    const v = Number(localStorage.getItem(VOLUME_KEY) ?? "");
+    return localStorage.getItem(VOLUME_KEY) !== null && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.7;
+  } catch {
+    return 0.7;
+  }
+}
+
+function writeVolume(volume: number): void {
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // no storage: this volume for this page only
+  }
+}
+
+const one = (v: number | null | undefined, digits: number) => (v == null ? null : v.toFixed(digits));
+
+/** The strip of the map's settings: label, value, what it means (only those known). */
+function aboutTheMap(about: About | undefined): [string, string, string | undefined][] {
+  if (!about) return [];
+  const rows: [string, string | null, string | undefined][] = [
+    ["BPM", one(about.bpm, 0), "Main BPM of the map at the speed of this play."],
+    ["Speed", about.rate == null ? null : `×${+about.rate.toFixed(3)}`, "1.5 = DT/NC, 0.75 = HT; lazer can set any rate."],
+    ["AR", one(about.ar, 1), "With the mods of this play (HR, EZ, DT, Difficulty Adjust, …)."],
+    ["OD", one(about.od, 1), undefined],
+    ["CS", one(about.cs, 1), undefined],
+    ["HP", one(about.hp, 1), undefined],
+  ];
+  return rows.filter((r): r is [string, string, string | undefined] => r[1] !== null);
+}
+
+const STEER_MS = 200; // the replay closes most of a gap to the music in this time (real ms; smooth, on any screen)
+
 const CLEAN = "No misses, combo breaks or missed slider ends: a clean play.";
 
 const pct = (v: number | null) => (v === null ? "–" : `${(v * 100).toFixed(2)}%`);
@@ -285,6 +332,7 @@ export function Player({
   const now = useRef(pb.start);
   const fieldW = useRef(0);
   const fieldH = useRef(0);
+  const trackW = useRef(0);
   const [time, setTime] = useState(pb.start);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -292,6 +340,7 @@ export function Player({
   const [penSize, setPenSize] = useState("");
   const [full, setFull] = useState(false);
   const [muted, setMuted] = useState(() => readMuted());
+  const [volume, setVolume] = useState(() => readVolume());
   const [musicState, setMusicState] = useState<MusicState>("none");
   const { dark } = useTheme();
   const theme = useMemo(() => chartTheme(dark), [dark]);
@@ -319,12 +368,18 @@ export function Player({
         const pctx = fit(c, pw, ph);
         if (pctx) drawPen(pctx, view, tabletDrawing(view, pw), pb.frames, pb.rate, t, pw, ph, theme);
       }
-      const p = `${at(t)}%`;
-      if (played.current) played.current.style.width = p;
-      if (thumb.current) thumb.current.style.left = p;
+      // moved, not resized: a new width or left would lay the whole page out again on every frame
+      const p = at(t);
+      if (played.current) played.current.style.transform = `translateX(${p - 100}%)`;
+      if (thumb.current) thumb.current.style.transform = `translate(calc(${(p / 100) * trackW.current}px - 50%), -50%)`;
     },
     [scene, view, pb, theme, at, full],
   );
+  // the playing replay draws with the latest of it: another skin, theme or size must not stop it (and its music)
+  const draw = useRef(paint);
+  useEffect(() => {
+    draw.current = paint;
+  }, [paint]);
 
   const seek = useCallback(
     (t: number) => {
@@ -371,6 +426,7 @@ export function Player({
       const h = full ? el.clientHeight : (w * FRAME_H) / FRAME_W;
       fieldW.current = w;
       fieldH.current = h;
+      trackW.current = track.current?.clientWidth ?? 0;
       setSize((o) => (o.w === w && o.h === h ? o : { w, h }));
       setPenSize(pen.current ? `${pen.current.clientWidth}x${pen.current.clientHeight}` : "");
     };
@@ -434,17 +490,24 @@ export function Player({
   const sound = useRef<ReplaySound | null>(null);
   const hitUrl = skin?.hitsound ?? null;
   useEffect(() => {
-    const s = new ReplaySound(audio, hitUrl, hitSoundTimes(pb.notes), setMusicState);
+    const s = new ReplaySound(audio, null, hitSoundTimes(pb.notes), setMusicState);
     sound.current = s;
     return () => {
       s.dispose();
       if (sound.current === s) sound.current = null;
     };
-  }, [audio, hitUrl, pb]);
+  }, [audio, pb]);
+  useEffect(() => {
+    sound.current?.setHitSound(hitUrl);
+  }, [hitUrl, audio, pb]);
   useEffect(() => {
     sound.current?.setMuted(muted);
     writeMuted(muted);
-  }, [muted, audio, hitUrl, pb]);
+  }, [muted, audio, pb]);
+  useEffect(() => {
+    sound.current?.setVolume(volume);
+    writeVolume(volume);
+  }, [volume, audio, pb]);
 
   // playing: the map's time moves with the clock, at the play's speed (DT's 1.5 in) times the one chosen; every frame
   // is drawn here, the page follows a few times a second
@@ -457,11 +520,18 @@ export function Player({
     const heard = sound.current;
     heard?.start(now.current, rate);
     const step = (wall: number) => {
-      const next = Math.min(pb.end, now.current + (wall - last) * rate);
+      const from = now.current;
+      const passed = Math.max(0, wall - last);
+      // while the music loads or moves the replay waits for it, so the two go on together
+      let next = heard?.waiting(wall) ? from : from + passed * rate;
+      // the replay keeps to the music, gently, rather than the music being moved to the replay (moving it stutters)
+      const heardAt = heard?.musicAt() ?? null;
+      if (heardAt !== null && Math.abs(heardAt - next) <= DRIFT_MS * rate) next += (heardAt - next) * (1 - Math.exp(-passed / STEER_MS));
+      next = Math.min(pb.end, Math.max(from, next)); // never backwards
       last = wall;
       now.current = next;
       heard?.frame(next, rate, wall);
-      paint(next);
+      draw.current(next);
       if (wall - shown >= UI_EVERY_MS || next >= pb.end) {
         shown = wall;
         setTime(next);
@@ -474,7 +544,7 @@ export function Player({
       cancelAnimationFrame(frame);
       heard?.stop();
     };
-  }, [playing, speed, pb, paint, audio, hitUrl]);
+  }, [playing, speed, pb, audio]);
 
   // the sound starts in the press itself: browsers allow sound that a press starts
   const toggle = () => {
@@ -516,6 +586,7 @@ export function Player({
   const early = stats.meanError === null ? null : stats.meanError < 0 ? "early" : "late";
   const ended = !playing && time >= pb.end;
   const rank = grade(stats, about?.client ?? "stable");
+  const mapStats = aboutTheMap(about);
   // what the music is doing, over the replay: while it downloads or the browser holds it back, always; why there is
   // none, while the replay stands still
   const musicNote = muted
@@ -550,45 +621,58 @@ export function Player({
                 </span>
               </div>
             )}
-            {/* seven columns, each a label over its number: the judgements, then accuracy, UR and the hit error */}
-            <dl className="replay__stats" aria-label="The play so far">
-              <div className="replay__stat replay__stat--300">
-                <dt>300</dt>
-                <dd>{stats.n300}</dd>
-              </div>
-              <div className="replay__stat replay__stat--100">
-                <dt>100</dt>
-                <dd>{stats.n100}</dd>
-              </div>
-              <div className="replay__stat replay__stat--50">
-                <dt>50</dt>
-                <dd>{stats.n50}</dd>
-              </div>
-              <div className="replay__stat replay__stat--miss">
-                <dt>Miss</dt>
-                <dd>{stats.miss}</dd>
-              </div>
-              <div className="replay__stat replay__stat--figure">
-                <dt>Accuracy</dt>
-                <dd>{pct(stats.accuracy)}</dd>
-              </div>
-              <div className="replay__stat replay__stat--figure">
-                <dt>UR</dt>
-                <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
-              </div>
-              <div className="replay__stat replay__stat--figure">
-                <dt>Hit error</dt>
-                <dd>
-                  {stats.meanError === null ? (
-                    "–"
-                  ) : (
-                    <>
-                      {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
-                    </>
-                  )}
-                </dd>
-              </div>
-            </dl>
+            {/* the play so far (the judgements, then accuracy, UR and the hit error) over the map's settings, each a label
+                over its number, as wide as the replay */}
+            <div className="replay__panel">
+              <dl className="replay__stats" aria-label="The play so far">
+                <div className="replay__stat replay__stat--300">
+                  <dt>300</dt>
+                  <dd>{stats.n300}</dd>
+                </div>
+                <div className="replay__stat replay__stat--100">
+                  <dt>100</dt>
+                  <dd>{stats.n100}</dd>
+                </div>
+                <div className="replay__stat replay__stat--50">
+                  <dt>50</dt>
+                  <dd>{stats.n50}</dd>
+                </div>
+                <div className="replay__stat replay__stat--miss">
+                  <dt>Miss</dt>
+                  <dd>{stats.miss}</dd>
+                </div>
+                <div className="replay__stat replay__stat--figure">
+                  <dt>Accuracy</dt>
+                  <dd>{pct(stats.accuracy)}</dd>
+                </div>
+                <div className="replay__stat replay__stat--figure">
+                  <dt>UR</dt>
+                  <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
+                </div>
+                <div className="replay__stat replay__stat--figure">
+                  <dt>Hit error</dt>
+                  <dd>
+                    {stats.meanError === null ? (
+                      "–"
+                    ) : (
+                      <>
+                        {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              {mapStats.length > 0 && (
+                <dl className="replay__stats replay__stats--map" aria-label="The map">
+                  {mapStats.map(([label, value, help]) => (
+                    <div key={label} className="replay__stat" title={help}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
           </div>
           <div className="replay__field" ref={box}>
             {background && failed !== background && (
@@ -693,7 +777,9 @@ export function Player({
               onPointerMove={(e) => e.currentTarget.hasPointerCapture?.(e.pointerId) && fromPointer(e)}
               onKeyDown={onKey}
             >
-              <div ref={played} className="replay__played" />
+              <div className="replay__rail">
+                <div ref={played} className="replay__played" />
+              </div>
               <div ref={thumb} className="replay__thumb" />
             </div>
           </div>
@@ -712,17 +798,33 @@ export function Player({
             </span>
             <Segmented size="sm" label="Speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))} />
             <div className="replay__tools">
-              <Button
-                icon
-                size="sm"
-                variant="ghost"
-                aria-label={muted ? "Sound off" : "Sound on"}
-                aria-pressed={!muted}
-                title={[muted ? "Sound off: press to hear the map's music and the hits" : "Sound on", audioNote].filter(Boolean).join(". ")}
-                onClick={() => setMuted(!muted)}
-              >
-                {muted ? <IconMute /> : <IconVolume />}
-              </Button>
+              <span className="replay__sound">
+                <Button
+                  icon
+                  size="sm"
+                  variant="ghost"
+                  aria-label={muted ? "Sound off" : "Sound on"}
+                  aria-pressed={!muted}
+                  title={[muted ? "Sound off: press to hear the map's music and the hits" : "Sound on", audioNote].filter(Boolean).join(". ")}
+                  onClick={() => setMuted(!muted)}
+                >
+                  {muted || volume === 0 ? <IconMute /> : <IconVolume />}
+                </Button>
+                <span className="replay__volume">
+                  <Slider
+                    label="Volume"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={volume}
+                    format={(v) => `${Math.round(v * 100)}%`}
+                    onChange={(v) => {
+                      setVolume(v);
+                      if (muted && v > 0) setMuted(false);
+                    }}
+                  />
+                </span>
+              </span>
               {skinPicker}
               <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} onClick={fullScreen}>
                 {full ? <IconShrink /> : <IconExpand />}

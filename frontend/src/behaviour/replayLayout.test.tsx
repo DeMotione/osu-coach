@@ -92,6 +92,17 @@ describe("Watching a replay beside my tablet", () => {
   });
 });
 
+describe("The play over the replay", () => {
+  it("shows the map's BPM, speed, AR, OD, CS and HP right under the play's stats (#199)", () => {
+    render(<Player pb={play()} about={{ map: "Song", bpm: 180, rate: 1.5, ar: 9.67, od: 8.5, cs: 4, hp: 5 }} />);
+    const map = document.querySelector('dl[aria-label="The map"]') as HTMLElement;
+    const value = (label: string) => within(map).getByText(label).nextElementSibling?.textContent;
+    expect([value("BPM"), value("Speed"), value("AR"), value("OD"), value("CS"), value("HP")]).toEqual(["180", "×1.5", "9.7", "8.5", "4.0", "5.0"]);
+    const sofar = document.querySelector('dl[aria-label="The play so far"]') as HTMLElement;
+    expect(sofar.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe("Hearing a replay", () => {
   afterEach(() => localStorage.clear());
 
@@ -119,6 +130,17 @@ describe("Hearing a replay", () => {
 
     render(<Player pb={play()} audio="/music.mp3" />);
     expect(screen.getByRole("button", { name: "Sound off" })).toBeInTheDocument();
+  });
+
+  it("turns the replay's sound down with a volume slider, and keeps it at that volume next time (#199)", () => {
+    const first = render(<Player pb={play()} audio="/music.mp3" />);
+    const volume = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.change(volume, { target: { value: "0.3" } });
+    expect(volume).toHaveAttribute("aria-valuetext", "30%");
+    first.unmount();
+
+    render(<Player pb={play()} audio="/music.mp3" />);
+    expect(screen.getByRole("slider", { name: "Volume" })).toHaveAttribute("aria-valuetext", "30%");
   });
 });
 

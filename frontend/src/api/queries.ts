@@ -1,5 +1,5 @@
 /** Data hooks: one per endpoint, with the query keys they share. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
 import { ApiError, api, unwrap, type Job, type Schemas } from "./client";
@@ -26,20 +26,23 @@ const keys = {
 
 const RESTORE_POLL_MS = 700;
 
+const WATCHED = new Set<unknown>(["playback", "music"]);
+
+/** The replay being watched and its music, once loaded: a file on disk, the same after a scan or an analysis. Asking
+ * for it again would drop frames of the playing replay, and could start it (and its music) anew. */
+const watched = (q: Query) => q.queryKey[0] === keys.check[0] && WATCHED.has(q.queryKey[1]) && q.state.status === "success";
+
+const invalidateAll = (qc: QueryClient, queryKeys: readonly (readonly string[])[]) =>
+  Promise.all(queryKeys.map((queryKey) => qc.invalidateQueries({ queryKey, predicate: (q) => !watched(q) }))).then(() => undefined);
+
 /** Everything that is built from the analysed replays. */
 export function invalidateResults(qc: QueryClient): Promise<void> {
-  return Promise.all(
-    [keys.profile, keys.analysis, keys.progress, keys.goals, keys.maps, keys.playlists, keys.exports, keys.check, keys.playGoals].map(
-      (queryKey) => qc.invalidateQueries({ queryKey }),
-    ),
-  ).then(() => undefined);
+  return invalidateAll(qc, [keys.profile, keys.analysis, keys.progress, keys.goals, keys.maps, keys.playlists, keys.exports, keys.check, keys.playGoals]);
 }
 
 export function invalidateLibrary(qc: QueryClient): Promise<void> {
   // a scan finds replays of finished maps too: the completed maps follow it
-  return Promise.all([keys.library, keys.selection, keys.check, completedKey].map((queryKey) => qc.invalidateQueries({ queryKey }))).then(
-    () => undefined,
-  );
+  return invalidateAll(qc, [keys.library, keys.selection, keys.check, completedKey]);
 }
 
 // ------------------------------------------------------------------ system and settings

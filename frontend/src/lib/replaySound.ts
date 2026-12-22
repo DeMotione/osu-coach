@@ -18,10 +18,15 @@ export function hitSoundTimes(notes: readonly PlaybackNote[]): number[] {
   return out.sort((a, b) => a - b);
 }
 
-const DRIFT_MS = 50; // the music is put back in step once it is this far off the replay (real ms)
-const CHECK_EVERY_MS = 300; // how often that is checked (real ms)
-const JUMP_MS = 250; // a frame further than this from the last (real ms): a seek, not playing on
-const MAX_HITS_PER_FRAME = 6;
+// The replay follows the music (see musicAt), so the music is only moved when it is far off: each move of an audio
+// element is a gap and a click in the sound, so moving it to stay within a frame of the replay made it stutter.
+export const DRIFT_MS = 250; // the music is moved to the replay once it is this far off it (real ms)
+const CHECK_EVERY_MS = 500; // how often that is checked (real ms)
+const JUMP_MS = 250; // the replay this much further than the time that passed (real ms), or back: a seek
+// the hits are handed to the audio clock this long before they sound (real ms), so a late frame can't delay them
+const AHEAD_MS = 200;
+const LATE_MS = 60; // a hit this late (real ms) is left out rather than heard at the wrong moment
+const WAIT_MS = 3000; // how long the replay waits for the music at most, before it plays on without it (real ms)
 const MUSIC_VOLUME = 0.6;
 const HIT_VOLUME = 0.45;
 
@@ -38,6 +43,18 @@ function click(ctx: BaseAudioContext): AudioBuffer {
   return buf;
 }
 
+/** A limiter before the speakers. */
+function limiter(ctx: AudioContext): AudioNode {
+  const c = ctx.createDynamicsCompressor();
+  c.threshold.value = -6;
+  c.knee.value = 6;
+  c.ratio.value = 12;
+  c.attack.value = 0.003;
+  c.release.value = 0.12;
+  c.connect(ctx.destination);
+  return c;
+}
+
 /** What the music is doing: ``none`` (no music), ``loading``, ``ready`` (loaded, paused), ``playing``, ``blocked``
  * (the browser wouldn't start it without a press), ``failed`` (it couldn't be read). */
 export type MusicState = "none" | "loading" | "ready" | "playing" | "blocked" | "failed";
@@ -49,15 +66,21 @@ export class ReplaySound {
   private gain: GainNode | null = null;
   private checked = 0;
   private last = Number.NEGATIVE_INFINITY; // the map time last heard
+  private lastWall = 0; // the clock's ms then
+  private next = 0; // the first of the ``times`` not handed to the audio clock yet
+  private pending: { src: AudioBufferSourceNode; when: number }[] = []; // handed over, maybe not heard yet
+  private waitingSince: number | null = null; // the clock's ms the music began to load or to move
   private muted = false;
   private gone = false;
   private asked = false; // play() asked of the music, not yet stopped
+  private volume = 1;
+  private routed = false; // the music goes through the context (and its limiter)
 
   /** ``musicUrl``: the map's music (null: none on this computer); ``hitUrl``: the skin's hit sound (null: a click);
    * ``times``: {@link hitSoundTimes}; ``onMusic``: told what the music is doing. */
   constructor(
     musicUrl: string | null,
-    private readonly hitUrl: string | null,
+    private hitUrl: string | null,
     private readonly times: number[],
     private readonly onMusic: (state: MusicState) => void = () => undefined,
   ) {
@@ -82,42 +105,80 @@ export class ReplaySound {
    * then). */
   start(t: number, rate: number): void {
     this.last = t;
+    this.lastWall = performance.now();
+    this.waitingSince = null;
+    this.cue(t);
     this.wake();
     this.follow(t, rate, false); // where it stopped: on; moved since: there
   }
 
-  /** A frame of the playing replay at map time ``t``; ``wall``: the clock's ms. */
+  /** A frame of the playing replay at map time ``t``; ``wall``: the clock's ms. A late frame is no seek: the music
+   * played on meanwhile and is where it should be (moving it would be heard as a gap). */
   frame(t: number, rate: number, wall: number): void {
-    if (Math.abs(t - this.last) > JUMP_MS * rate) {
-      this.last = t; // moved: no hits for the stretch skipped, the music goes there
+    const before = this.last;
+    const passed = Math.max(0, wall - this.lastWall) * rate;
+    this.last = t;
+    this.lastWall = wall;
+    if (t - before > passed + JUMP_MS * rate || before - t > JUMP_MS * rate) {
+      this.cue(t); // moved: no hits for the stretch skipped, the music goes there
       this.follow(t, rate, true);
       return;
     }
-    if (!this.muted && this.ctx && this.hit && this.gain) {
-      const from = countUpTo(this.times, this.last);
-      const to = Math.min(countUpTo(this.times, t), from + MAX_HITS_PER_FRAME);
-      for (let i = from; i < to; i++) {
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.hit;
-        src.connect(this.gain);
-        src.start();
-      }
+    if (this.waiting(wall)) {
+      this.cue(t); // the replay stands still: so do its hits
+      return;
     }
-    this.last = t;
-    if (wall - this.checked >= CHECK_EVERY_MS) {
+    this.schedule(t, rate);
+    if (wall - this.checked >= CHECK_EVERY_MS || (before < 0 && t >= 0)) {
       this.checked = wall;
       this.follow(t, rate, false);
     }
   }
 
+  /** Whether the replay should stand still for the music: it is to play, but still loads or moves there. Not for
+   * longer than {@link WAIT_MS}: a replay never hangs on its music. */
+  waiting(wall: number): boolean {
+    const m = this.music;
+    if (!m || m.paused || m.error || !(m.seeking || m.readyState < 3)) {
+      this.waitingSince = null;
+      return false;
+    }
+    this.waitingSince ??= wall;
+    return wall - this.waitingSince < WAIT_MS;
+  }
+
   stop(): void {
     this.asked = false;
+    this.cue(this.last);
     this.music?.pause();
+  }
+
+  /** Where the music is, map ms, while it plays on undisturbed (null: not playing, moving, waiting for data): the
+   * replay's clock follows it, so the two stay together without moving the music. */
+  musicAt(): number | null {
+    const m = this.music;
+    if (!m || m.paused || m.seeking || m.readyState < 3) return null;
+    return m.currentTime * 1000;
+  }
+
+  /** The loudness of the music and the hits, 0–1. */
+  setVolume(volume: number): void {
+    this.volume = Math.min(1, Math.max(0, volume));
+    if (this.music) this.music.volume = MUSIC_VOLUME * this.volume;
+    if (this.gain) this.gain.gain.value = HIT_VOLUME * this.volume;
   }
 
   setMuted(muted: boolean): void {
     this.muted = muted;
+    if (muted) this.cue(this.last);
     if (this.music) this.music.muted = muted;
+  }
+
+  /** Another skin's hit sound (null: a click); the music plays on. */
+  setHitSound(url: string | null): void {
+    if (url === this.hitUrl) return;
+    this.hitUrl = url;
+    if (this.ctx) this.loadHit(this.ctx);
   }
 
   dispose(): void {
@@ -134,28 +195,76 @@ export class ReplaySound {
     if (!this.gone) this.onMusic(state);
   }
 
+  /** The next hits are those after ``t``: the ones handed over but not heard yet are taken back. */
+  private cue(t: number): void {
+    const now = this.ctx?.currentTime ?? 0;
+    for (const p of this.pending) if (p.when > now) p.src.stop();
+    this.pending = [];
+    this.next = countUpTo(this.times, t);
+  }
+
+  /** Hand the hits of the next moment to the audio clock, each to sound at its own time. */
+  private schedule(t: number, rate: number): void {
+    const { ctx, hit, gain } = this;
+    if (this.muted || !ctx || !hit || !gain) {
+      this.next = Math.max(this.next, countUpTo(this.times, t));
+      return;
+    }
+    const now = ctx.currentTime;
+    this.pending = this.pending.filter((p) => p.when > now);
+    const until = countUpTo(this.times, t + AHEAD_MS * rate);
+    for (; this.next < until; this.next++) {
+      const wait = (this.times[this.next] - t) / rate;
+      if (wait < -LATE_MS) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = hit;
+      src.connect(gain);
+      const when = now + Math.max(0, wait) / 1000;
+      src.start(when);
+      this.pending.push({ src, when });
+    }
+  }
+
+  /** The sound of the hits: the skin's own (it may have an empty one on purpose: then hits are silent), or the click
+   * when it has none or one this browser can't read. */
+  private loadHit(ctx: AudioContext): void {
+    const url = this.hitUrl;
+    if (!url) {
+      this.hit = click(ctx);
+      return;
+    }
+    void fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`hit sound: ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((b) => (b.byteLength ? ctx.decodeAudioData(b) : null))
+      .catch(() => click(ctx))
+      .then((buf) => {
+        if (url === this.hitUrl) this.hit = buf; // not if another skin was chosen meanwhile
+      });
+  }
+
   /** The hits' sound, made ready the first time sound is allowed. */
   private wake(): void {
     if (typeof AudioContext === "undefined") return;
     if (!this.ctx) {
       const ctx = new AudioContext();
       this.ctx = ctx;
+      // the hits and the music through one limiter: many hits at once over a loud song no longer clip (crackle)
+      const out: AudioNode = typeof ctx.createDynamicsCompressor === "function" ? limiter(ctx) : ctx.destination;
       this.gain = ctx.createGain();
-      this.gain.gain.value = HIT_VOLUME;
-      this.gain.connect(ctx.destination);
-      if (this.hitUrl) {
-        // the skin's own sound (a skin may have an empty one on purpose: then hits are silent; one this browser can't
-        // read: the click)
-        void fetch(this.hitUrl)
-          .then((r) => r.arrayBuffer())
-          .then((b) => (b.byteLength ? ctx.decodeAudioData(b) : null))
-          .then((buf) => {
-            this.hit = buf; // an empty file: silent hits
-          })
-          .catch(() => {
-            this.hit = click(ctx); // not a sound this browser reads: the click
-          });
-      } else this.hit = click(ctx);
+      this.gain.gain.value = HIT_VOLUME * this.volume;
+      this.gain.connect(out);
+      if (this.music && !this.routed && typeof ctx.createMediaElementSource === "function") {
+        try {
+          ctx.createMediaElementSource(this.music).connect(out);
+          this.routed = true;
+        } catch {
+          // already routed or not allowed: the music plays on its own
+        }
+      }
+      this.loadHit(ctx);
     }
     void this.ctx.resume().catch(() => undefined);
   }

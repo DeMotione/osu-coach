@@ -53,6 +53,7 @@ export interface Scene {
   paths: (SliderPath | null)[];
   bodies: (Path2D | null)[]; // the sliders' bodies in osu!px, made once
   boxes: (Box | null)[]; // and the boxes round them
+  images: Map<number, BodyImage>; // the skinned bodies on screen, by note
   starts: number[]; // the notes' times, ascending (map order)
   reach: number; // the longest a note stays after its time (its length and its fading out)
   keys: KeyPresses[];
@@ -90,6 +91,7 @@ export function makeScene(pb: Playback, theme: ChartTheme, font: string, skin: L
     paths,
     bodies,
     boxes,
+    images: new Map(),
     starts: pb.notes.map((n) => n.time),
     reach: longest + Math.max(FADE_OUT_MS, JUDGEMENT_MS),
     keys: keyPresses(pb.frames),
@@ -146,6 +148,8 @@ export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: numbe
     else if (scene.skin) drawSkinnedNote(v, scene, scene.skin, i, a);
     else drawPlainNote(v, scene, i, a);
   }
+
+  dropImages(scene, lo, hi);
 
   // 100s and 50s where they were judged, mistakes where they happened
   for (let i = lo; i < hi; i++) {
@@ -241,31 +245,20 @@ function drawPlainApproach(v: View, note: PlaybackNote, a: number, colour: strin
 }
 
 /** A slider's body: ``layers`` strokes over each other (osu!px widths), drawn in osu!px. */
-function strokeBody(v: View, body: Path2D, a: number, layers: [string, number][], bounds?: Box, opacity = 1) {
-  const { ctx, s } = v;
-  // a see-through body (a skin's) is drawn whole on a layer, then laid on at once: its rings mustn't add up
-  const layer = opacity < 1 && bounds ? layerFor(ctx, v, bounds) : null;
-  const target = layer?.ctx ?? ctx;
-  target.save();
-  target.globalAlpha = layer ? 1 : a;
-  target.translate(v.padX * s, PAD_Y * s);
-  target.scale(s, s);
-  target.lineJoin = "round";
-  target.lineCap = "round";
+function strokeBody(ctx: CanvasRenderingContext2D, v: View, body: Path2D, a: number, layers: [string, number][]) {
+  const { s } = v;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(v.padX * s, PAD_Y * s);
+  ctx.scale(s, s);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   for (const [colour, width] of layers) {
-    target.strokeStyle = colour;
-    target.lineWidth = width;
-    target.stroke(body);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.stroke(body);
   }
-  target.restore();
-  if (layer) {
-    const { x, y, w, h } = layer.px;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = a * opacity;
-    ctx.drawImage(layer.ctx.canvas, x, y, w, h, x, y, w, h);
-    ctx.restore();
-  }
+  ctx.restore();
 }
 
 /** A slider's box, osu!px (its path and a radius round it). */
@@ -276,30 +269,63 @@ interface Box {
   y1: number;
 }
 
-let layerCtx: CanvasRenderingContext2D | null = null;
+/** A slider's body drawn, for a canvas of the size and transform ``at``: its image and where it goes, device px. */
+interface BodyImage {
+  at: string;
+  canvas: HTMLCanvasElement;
+  x: number;
+  y: number;
+}
 
-/** The layer a see-through body is drawn on: as big as ``ctx``'s canvas, with its transform, clear over ``b``. */
-function layerFor(ctx: CanvasRenderingContext2D, v: View, b: Box): { ctx: CanvasRenderingContext2D; px: { x: number; y: number; w: number; h: number } } | null {
-  if (typeof document === "undefined") return null;
-  if (!layerCtx) layerCtx = document.createElement("canvas").getContext("2d");
-  const l = layerCtx;
-  if (!l) return null;
-  if (l.canvas.width !== ctx.canvas.width || l.canvas.height !== ctx.canvas.height) {
-    l.canvas.width = ctx.canvas.width;
-    l.canvas.height = ctx.canvas.height;
-  }
+/** Slider ``i``'s see-through body. It is drawn whole on an image of its own and laid on at once (its rings mustn't add
+ * up); the image is kept while the slider is on screen, as only its opacity changes: a dozen wide strokes for each
+ * slider on every frame were most of the drawing. ``layers``: see :func:`strokeBody`. */
+function drawBodyImage(v: View, scene: Scene, i: number, body: Path2D, a: number, layers: () => [string, number][]) {
+  const { ctx } = v;
   const m = ctx.getTransform();
-  l.setTransform(m);
+  const at = [ctx.canvas.width, ctx.canvas.height, m.a, m.e, m.f, v.s, v.padX].join();
+  let image = scene.images.get(i);
+  if (image?.at !== at) {
+    const made = bodyImage(v, scene.boxes[i], m, at, body, layers());
+    if (made === "off screen") return;
+    if (!made) {
+      strokeBody(ctx, v, body, a, layers());
+      return;
+    }
+    scene.images.set(i, (image = made));
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = a * BODY_OPACITY;
+  ctx.drawImage(image.canvas, image.x, image.y);
+  ctx.restore();
+}
+
+/** The body drawn on an image as big as the part of it on the canvas (null: this browser has no canvas for it). */
+function bodyImage(v: View, b: Box | null, m: DOMMatrix, at: string, body: Path2D, layers: [string, number][]): BodyImage | "off screen" | null {
+  if (!b || typeof document === "undefined") return null;
   const x = Math.max(0, Math.floor(m.a * v.X(b.x0) + m.e) - 2);
   const y = Math.max(0, Math.floor(m.d * v.Y(b.y0) + m.f) - 2);
-  const w = Math.min(l.canvas.width, Math.ceil(m.a * v.X(b.x1) + m.e) + 2) - x;
-  const h = Math.min(l.canvas.height, Math.ceil(m.d * v.Y(b.y1) + m.f) + 2) - y;
-  if (w <= 0 || h <= 0) return null;
-  l.save();
-  l.setTransform(1, 0, 0, 1, 0, 0);
-  l.clearRect(x, y, w, h);
-  l.restore();
-  return { ctx: l, px: { x, y, w, h } };
+  const w = Math.min(v.ctx.canvas.width, Math.ceil(m.a * v.X(b.x1) + m.e) + 2) - x;
+  const h = Math.min(v.ctx.canvas.height, Math.ceil(m.d * v.Y(b.y1) + m.f) + 2) - y;
+  if (w <= 0 || h <= 0) return "off screen";
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e - x, m.f - y);
+  strokeBody(ctx, v, body, 1, layers);
+  return { at, canvas, x, y };
+}
+
+/** Let go of the bodies of the notes no longer on screen (outside ``lo``–``hi``). */
+function dropImages(scene: Scene, lo: number, hi: number) {
+  for (const [i, image] of scene.images) {
+    if (i >= lo && i < hi) continue;
+    image.canvas.width = 0; // its memory now, not when the browser gets round to it
+    scene.images.delete(i);
+  }
 }
 
 // osu!'s slider body (stable's renderer, as lazer's legacy skins draw it): from its edge inwards a faint shadow, the
@@ -335,7 +361,7 @@ function drawPlainSlider(v: View, scene: Scene, i: number, a: number, colour: st
     return;
   }
   const radius = scene.pb.radius;
-  strokeBody(v, body, a, [
+  strokeBody(ctx, v, body, a, [
     [scene.theme.text, radius * 2],
     [faded(colour, 0.3, scene.theme.surface), radius * 2 * 0.86],
   ]);
@@ -548,9 +574,9 @@ function drawSkinnedSlider(v: View, scene: Scene, skin: LoadedSkin, i: number, a
   const { t, ctx } = v;
   if (path && body) {
     const radius = scene.pb.radius;
-    const track = trackColour(skin, colour);
-    const rings = legacyBody(track, skin.ini.slider_border as Rgb).map(([c, w]): [string, number] => [c, w * radius]);
-    strokeBody(v, body, a, rings, scene.boxes[i] ?? undefined, BODY_OPACITY);
+    drawBodyImage(v, scene, i, body, a, () =>
+      legacyBody(trackColour(skin, colour), skin.ini.slider_border as Rgb).map(([c, w]): [string, number] => [c, w * radius]),
+    );
     const reverse = skin.sprites.reversearrow;
     drawRepeats(v, note, path, a, (x, y, angle) =>
       reverse ? drawSprite(ctx, reverse, v.X(x), v.Y(y), v.r / 64, a, angle) : arrow(v, x, y, angle, a, "#fff"),

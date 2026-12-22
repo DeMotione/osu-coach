@@ -13,7 +13,14 @@ from osu_coach.infra import skins
 
 router = APIRouter(prefix="/skins", tags=["Skins"])
 
-MEDIA = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+MEDIA = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".mp3": "audio/mpeg",
+}
 
 
 @router.get("", summary="The skins the replay player can draw with")
@@ -38,9 +45,9 @@ def chosen(ws: WorkspaceDep) -> Skin | None:
     return svc.chosen(ws)
 
 
-@router.get("/{sid}/files/{name}", summary="An image of an imported skin", responses=responses(404))
+@router.get("/{sid}/files/{name}", summary="An image or sound of an imported skin", responses=responses(404))
 def file(sid: str, name: str, ws: WorkspaceDep) -> FileResponse:
     path = skins.skin_file(ws.cache_dir, sid, name)
     if path is None or path.suffix.lower() not in MEDIA:
-        raise NotFound("No such skin image.", "skin_file_not_found")
+        raise NotFound("No such skin file.", "skin_file_not_found")
     return FileResponse(path, media_type=MEDIA[path.suffix.lower()], headers={"Cache-Control": "no-cache"})

@@ -3191,7 +3191,7 @@
         "tags": [
           "Skins"
         ],
-        "summary": "An image of an imported skin",
+        "summary": "An image or sound of an imported skin",
         "operationId": "file_api_skins__sid__files__name__get",
         "parameters": [
           {
