@@ -85,7 +85,7 @@ export function judgedBars({ groups, unit, axisName, describe, count, detail, ma
     grid: grid({ left: 4, right: 4, top: 12, bottom: 2 }),
     tooltip: tooltip(t, {
       trigger: "axis",
-      axisPointer: { type: "shadow", shadowStyle: { color: t.split } },
+      axisPointer: { type: "shadow", z: 0, shadowStyle: { color: t.split, opacity: 0.6 } }, // behind the bars, as on Tapping
       formatter: (p: unknown) => {
         const g = groups[params(p)[0].dataIndex];
         const name = esc(describe ? describe(g.label) : g.label);

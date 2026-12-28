@@ -36,6 +36,13 @@ function plain(area: Rect): Rect {
   return { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
 }
 
+/** Where the drawing is in a box ``w`` × ``h`` px it is centred in (as an svg's view box meets its box): its scale
+ * (px per unit) and its top-left corner. */
+export function drawingOnBox(w: number, h: number): { s: number; x: number; y: number } {
+  const s = Math.min(w / DRAWING.w, h / DRAWING.h);
+  return { s, x: (w - DRAWING.w * s) / 2, y: (h - DRAWING.h * s) / 2 };
+}
+
 /** ``view`` on a drawing ``width`` px wide. */
 export function drawingLayout(view: TabletView, width: number): DrawingLayout {
   const { area } = view;

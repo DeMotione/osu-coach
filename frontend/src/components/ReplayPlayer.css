@@ -209,15 +209,47 @@
 /* the stretches of the play with many 100s or 50s, and each hit's error */
 .replay__zones { display: block; width: 100%; height: var(--s-6); border-radius: var(--radius-xs); background: var(--well); }
 
-/* over the replay, from the left: the map, its stars, mods and client; under them the play so far on one line, each
-   a label over its number (the judgements, then accuracy, unstable rate and the average hit error) */
+/* under the controls: the map, its stars, mods and client, and its settings with the play's mods and speed */
 .replay__band {
   display: grid;
   justify-items: start;
   gap: var(--s-2-5);
-  padding-bottom: var(--s-3);
-  border-bottom: 1px solid var(--border);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
 }
+
+/* the play so far, in the head beside the title: the judgements on one line, accuracy, UR and the hit error under
+   them, each a label before its number */
+.replay-card .card__head > div:first-child { flex: 0 1 auto; } /* a long title (the map's name before the replay is loaded) wraps */
+
+.replay-card .card__sub { flex: 1 1 auto; padding-top: var(--s-1); }
+
+.replay-card .card__actions { order: 1; }
+
+/* a narrower page: the numbers on their own lines under the title, the map's link beside the title */
+@container page (max-width: 1511px) {
+  .replay-card .card__sub { flex-basis: 100%; order: 2; }
+}
+
+.card__sub > .replay__stats {
+  --judgement: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: calc(4 * var(--judgement) + 3 * var(--s-6)); /* the four judgements fill the first line */
+  gap: var(--s-1) var(--s-6);
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__sub .replay__stats .replay__stat { display: flex; flex: none; align-items: baseline; gap: var(--s-2); min-width: 0; padding: 0; border: 0; }
+
+.card__sub .replay__stats .replay__stat:not(.replay__stat--figure) { width: var(--judgement); }
+
+.card__sub .replay__stat dt { font-size: var(--t-base); font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+.card__sub .replay__stat--figure dt { color: var(--text-2); }
+
+.card__sub .replay__stat dd { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 600; line-height: 24px; }
 
 .replay__about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1-5) var(--s-2); max-width: 100%; min-width: 0; }
 
@@ -333,13 +365,23 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
 /* full screen: the screen's height shared out, the replay as big as what is left (the player sizes the canvas) */
 .replay--full {
   height: 100vh;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr);
   padding: var(--s-4) var(--s-5);
   overflow: hidden;
   background: var(--bg);
 }
 
 .replay--full .replay__field { display: flex; align-items: center; min-height: 0; }
+
+.replay--full .replay__band { display: none; }
+
+/* side by side: the two heads share a line, so the tablet's drawing and the replay start on the same line */
+@media (min-width: 1121px) {
+  .row--joined:has(> .replay-card) { grid-template-rows: auto 1fr; row-gap: 0; }
+
+  .row--joined > .replay-card,
+  .row--joined > .tablet-area { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: var(--s-4); }
+}
 
 /* one column (the row's breakpoint): the replay first, the tablet under it */
 @media (max-width: 1120px) {

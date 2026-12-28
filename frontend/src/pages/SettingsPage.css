@@ -1,0 +1,64 @@
+/* pages/SettingsPage.css: the styles of SettingsPage.tsx */
+
+/* the heading of the page: what it decides, and what the last change did */
+.settings-head .card__body { gap: var(--s-2); }
+
+.settings-head .apply-status { margin: 0; }
+
+/* the two columns: the osu! version, then the rest */
+.settings__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+
+/* what the osu! version chosen changes, page by page */
+.settings-changes {
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--chart-ground);
+}
+
+.settings-changes__title {
+  margin: 0;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+
+.settings-changes dl { margin: 0; }
+
+.settings-changes__row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  align-items: center;
+  min-height: 78px;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-changes__row:last-child { border-bottom: 0; }
+
+.settings-changes__row dt { font-family: var(--font-display); font-weight: 600; }
+
+.settings-changes__row dd { display: grid; gap: var(--s-0-5); margin: 0; font-size: var(--t-md); }
+
+.settings-changes__row small { color: var(--text-2); font-size: var(--t-base); }
+
+@container page (max-width: 639px) {
+  .settings-changes__row { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+}
+
+/* the installs: the other version's without a box, its "Yes" green */
+.settings-installs__off { padding-left: 28px; color: var(--text-2); }
+
+.settings-installs__folder { overflow-wrap: anywhere; }
+
+.settings-installs__yes { color: var(--good-text); }
+
+/* the window that asks before switching the osu! version */
+.dialog.settings-switch { width: min(100% - 32px, 520px); }

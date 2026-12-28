@@ -93,7 +93,7 @@ export default function CheckPage() {
         path={watchable ? path : null}
         online={download ?? true}
         onAnother={() => setPicking(true)}
-        title={s ? `Replay · played ${localTime(s.played_at)}` : current?.map ?? "Watch the replay"}
+        title={s ? "Replay" : current?.map ?? "Watch the replay"}
         hint={
           s
             ? `${s.player || "(no name)"} · played ${localTime(s.played_at)} · osu!${s.client} · ${s.mods_label} · mapped by ${s.creator ?? "?"} · ${clock(s.length_s)}`

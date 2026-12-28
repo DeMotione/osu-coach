@@ -7,12 +7,15 @@ import { ChartPanel } from "../shared";
 import { DRAWING, drawingLayout, type DrawingLayout } from "./tabletLayout";
 
 /** ``label``: what the drawing shows, for a screen reader; ``legend``: under it; ``children``: drawn into the playfield
- * (cut off at its edge), once the drawing's size is known. */
-export function TabletDrawing({ view, label, legend, children }: {
+ * (cut off at its edge), once the drawing's size is known; ``over``: over the whole drawing (the replay's pen, a canvas
+ * as large as it: the drawing is centred in it, see ``drawingOnBox``); ``className``: the panel's. */
+export function TabletDrawing({ view, label, legend, children, over, className }: {
   view: TabletView;
   label: string;
   legend?: ReactNode;
   children?: (layout: DrawingLayout) => ReactNode;
+  over?: ReactNode;
+  className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -36,7 +39,7 @@ export function TabletDrawing({ view, label, legend, children }: {
   const across = area && `${mm(area.w)} mm`;
   const wide = (words: string) => words.length * text * 0.6; // about as wide as the words are
   return (
-    <ChartPanel dark className="drawing" legend={legend}>
+    <ChartPanel dark className={className ? `drawing ${className}` : "drawing"} legend={legend}>
       <div className="tablet-drawing" ref={box} role="img" aria-label={label}>
         <svg viewBox={`0 0 ${DRAWING.w} ${DRAWING.h}`} aria-hidden="true" fontSize={text}>
           <rect className={area && !view.tablet ? "tablet-drawing__edge tablet-drawing__edge--unknown" : "tablet-drawing__edge"} {...s} rx={10} />
@@ -82,6 +85,7 @@ export function TabletDrawing({ view, label, legend, children }: {
           )}
           <rect className="tablet-drawing__playfield" {...pf} />
         </svg>
+        {over}
       </div>
     </ChartPanel>
   );

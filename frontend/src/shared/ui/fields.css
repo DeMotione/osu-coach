@@ -230,6 +230,46 @@
   box-shadow: var(--focus);
 }
 
+/* tiles: a choice of the whole app, each a tile with a round radio, its label and a line under it */
+.segmented--tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s-3);
+}
+
+.segmented--tiles > .segmented__option {
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--s-3);
+  padding: 18px 20px 20px;
+  border-radius: var(--radius);
+  background: var(--tile);
+  color: var(--text);
+  text-align: left;
+}
+
+.segmented--tiles > .segmented__option:hover { background: var(--hover); }
+
+.segmented--tiles > .segmented__option.checked { background: var(--tile-on); box-shadow: inset 0 -4px 0 var(--accent); }
+
+.segmented--tiles > .segmented__option input {
+  position: static;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  opacity: 1;
+  accent-color: var(--accent);
+}
+
+.segmented__words { display: grid; gap: var(--s-1); min-width: 0; }
+
+.segmented__label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-family: var(--font-display); font-size: var(--t-xl); font-weight: 600; line-height: 24px; }
+
+.segmented__note { color: var(--text-2); font-family: var(--font); font-size: var(--t-base); font-weight: 400; line-height: 20px; }
+
+.segmented__label .badge { font-family: var(--font); font-size: var(--t-xs); text-transform: capitalize; }
+
 .segmented__option.disabled {
   opacity: 0.45;
   cursor: not-allowed;

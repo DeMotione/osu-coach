@@ -14,8 +14,9 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-/** A section's head: its heading, the "?" that explains it, and what can be done with it on the right. Card has one. */
-export function SectionHead({ title, hint, actions }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode }) {
+/** A section's head: its heading, the "?" that explains it, what can be done with it on the right, and ``sub``: a line
+ * that belongs to the heading (the numbers of what is drawn under it). Card has one. */
+export function SectionHead({ title, hint, actions, sub }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode; sub?: ReactNode }) {
   return (
     <div className="card__head">
       <div>
@@ -27,6 +28,7 @@ export function SectionHead({ title, hint, actions }: { title?: ReactNode; hint?
         )}
       </div>
       {actions && <div className="card__actions">{actions}</div>}
+      {sub && <div className="card__sub">{sub}</div>}
     </div>
   );
 }
@@ -36,16 +38,18 @@ interface CardProps {
   /** What the card shows and how it is calculated: a "?" next to the title that shows it on hover / focus. */
   hint?: ReactNode;
   actions?: ReactNode;
+  /** a line under the title, in the head: the numbers of what the card draws */
+  sub?: ReactNode;
   foot?: ReactNode;
   children?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
 
-export function Card({ title, hint, actions, foot, children, className, style }: CardProps) {
+export function Card({ title, hint, actions, sub, foot, children, className, style }: CardProps) {
   return (
     <section className={className ? `card ${className}` : "card"} style={style}>
-      {(title || actions) && <SectionHead title={title} hint={hint} actions={actions} />}
+      {(title || actions) && <SectionHead title={title} hint={hint} actions={actions} sub={sub} />}
       <div className="card__body">{children}</div>
       {foot && <div className="card__foot">{foot}</div>}
     </section>
