@@ -397,6 +397,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/aim-over-under": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which jumps you overaim and underaim
+         * @description The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they
+         *     ask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)
+         *     count; each is open when left out.
+         */
+        get: operations["aim_over_under_api_profile_aim_over_under_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile/clicks": {
         parameters: {
             query?: never;
@@ -1151,6 +1173,50 @@ export interface components {
              */
             jump_along_pct: number | null;
         };
+        /**
+         * AimOverUnder
+         * @description Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement
+         *     from where your cursor started (#199): as you saw them, HR / Mirror included.
+         */
+        AimOverUnder: {
+            /**
+             * Jumps
+             * @description Jumps counted (1+ circle widths from the previous note), not weighted.
+             */
+            jumps: number;
+            /**
+             * Misses
+             * @description Of them missed by aim.
+             */
+            misses: number;
+            /**
+             * Beside
+             * @description Of the misses: landed more to the note's side than past or short of it.
+             */
+            beside: number;
+            /**
+             * Plays
+             * @description Plays counted.
+             */
+            plays: number;
+            /**
+             * Level
+             * @description Your level (★) the plays are weighed against.
+             */
+            level: number | null;
+            /**
+             * Above Level
+             * @description ★ above your level from which a play doesn't count.
+             */
+            above_level: number;
+            /**
+             * Hard Plays
+             * @description Plays more than `above_level` ★ above the player's level: not counted.
+             */
+            hard_plays: number;
+            over: components["schemas"]["AimedWrong"];
+            under: components["schemas"]["AimedWrong"];
+        };
         /** AimPage */
         AimPage: {
             kpis: components["schemas"]["AimKpis"];
@@ -1176,6 +1242,43 @@ export interface components {
              * @description Misses on normal-speed jumps and notes vs expected.
              */
             normal_ratio: number;
+        };
+        /**
+         * AimedWrong
+         * @description The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than
+         *     usual: one entry per miss of theirs, at where the note was from where the cursor started.
+         */
+        AimedWrong: {
+            /**
+             * Average
+             * @description The share of your jumps missed this way (0–1), weighted by play.
+             */
+            average: number | null;
+            /**
+             * Misses
+             * @description Jumps missed this way.
+             */
+            misses: number;
+            /**
+             * X
+             * @description The misses of the hot movements: osu!px to the right of the start.
+             */
+            x: number[];
+            /**
+             * Y
+             * @description Their osu!px below the start.
+             */
+            y: number[];
+            /**
+             * Heat
+             * @description How hot each one's movement is (0–1): how much worse, and how surely.
+             */
+            heat: number[];
+            /**
+             * Ratio
+             * @description Each one's movement: its share missed this way / your average.
+             */
+            ratio: number[];
         };
         /** AnalysedReplay */
         AnalysedReplay: {
@@ -5622,6 +5725,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AimHeat"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    aim_over_under_api_profile_aim_over_under_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AimOverUnder"];
                 };
             };
             /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */

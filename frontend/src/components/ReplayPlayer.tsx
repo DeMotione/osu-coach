@@ -1,5 +1,5 @@
 /** The replay player of Detailed Map Analysis (#199): on the left the player's tablet, its area and the pen moving
- * in it; on the right the play on its map (with the player's osu! skin when one is chosen), the keys pressed, the
+ * in it (a mouse player's mouse map and its movement); on the right the play on its map (with the player's osu! skin when one is chosen), the keys pressed, the
  * judgements so far and the hit errors, and a timeline with every miss, slider break and missed slider end (one press
  * jumps there), each hit's error, and the stretches with many 100s or 50s tinted.
  *
@@ -14,7 +14,7 @@ import { MISTAKE_KINDS, SPEEDS, nextMistake, playerClock, previousMistake, type 
 import { TINT_100, TINT_50, accuracyZones, grade, judgements, statsAt, zoneTint } from "../lib/replayStats";
 import { loadSkin, type LoadedSkin } from "../lib/skin";
 import { DRIFT_MS, ReplaySound, hitSoundTimes, type MusicState } from "../lib/replaySound";
-import { setupNote, tabletView, type TabletView } from "../lib/tablet";
+import { handView, setupNote, type TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 import {
   Alert,
@@ -80,7 +80,7 @@ export interface Around {
 export function ReplayView({ path, online = true, empty, ...around }: Around & { path: string | null; online?: boolean; empty?: ReactNode }) {
   const q = usePlayback(path, online);
   const setup = useSetup();
-  const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
+  const view = useMemo(() => (setup.data ? handView(setup.data) : null), [setup.data]);
   const note = view ? setupNote(view, setup.data) : "";
   const skin = useLoadedSkin();
   const data = path ? q.data : undefined;

@@ -42,5 +42,8 @@
 
 .tablet-area__dimension text { fill: var(--text); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 700; }
 
+/* Setup Settings: the drawing under the fields it follows */
+.area-preview { display: grid; gap: var(--s-2); min-width: 0; }
+
 /* picking a replay, under the numbers */
 .tablet-area__pick { display: grid; gap: var(--s-2); }

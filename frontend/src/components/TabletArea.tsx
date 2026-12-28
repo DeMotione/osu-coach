@@ -1,10 +1,11 @@
 /** The left card of the replay player (#199): the player's tablet with its rulers, the active area and the area in
  * use, measured, the pen moving in it while the replay plays (a canvas over the drawing, drawn by the player), and
- * the area's numbers under it. A mouse player sees the screen and the cursor on it. */
+ * the area's numbers under it. A mouse player sees their mouse map: how far the mouse moves to cross the screen, and
+ * its path while the replay plays. */
 import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { pct } from "../lib/format";
-import { mm, onDrawing, ratio, tabletOf, ticks, type Rect, type TabletView } from "../lib/tablet";
+import { mm, onDrawing, ratio, roundStep, tabletOf, ticks, type Rect, type TabletView } from "../lib/tablet";
 import { Card, EmptyState, IconPen, Stat, Tiles } from "../shared";
 import { tabletDrawing, type TabletDrawing } from "./replayTablet";
 
@@ -14,35 +15,30 @@ const BRACKET_MM = 5; // the active area's corners
 const LABEL_W = 64; // the area's size is written in it when it is this wide (px)
 
 const HINT =
-  "Your tablet as it is set in Setup Settings: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
+  "Your tablet as it is set in Setup Settings: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it.";
+const MOUSE_HINT =
+  "How your mouse moves: the frame is the way it goes to cross your screen, in mm (from its DPI and osu!'s sensitivity in Setup Settings, with raw input), the dashed one osu!'s playfield. While the replay plays, the line is the last moment of your movement and each pink dot a press. Lifting the mouse isn't recorded in a replay, so it isn't shown.";
 
 /** ``view``: the player's tablet and area (null: not set up yet); ``pen``: the canvas the player draws the pen on;
  * ``note``: what the drawing assumes for want of a setting; ``children``: under the numbers (picking a replay).
  * Memoised: the player updates several times a second while it plays, and nothing here changes then. */
 export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note, children }: { view: TabletView | null; pen?: Ref<HTMLCanvasElement>; note?: string; children?: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    setWidth(el.clientWidth);
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [view]);
-
   const onTablet = !!view?.area;
+  const mouse = !!view?.mouse;
   return (
-    <Card className="tablet-area" title={view && !onTablet ? "Your screen" : "Tablet area"} hint={HINT}>
+    <Card className="tablet-area" title={mouse ? "Mouse map" : view && !onTablet ? "Your screen" : "Tablet area"} hint={mouse ? MOUSE_HINT : HINT}>
       {view ? (
         <>
-          <div className="tablet-area__drawing" ref={box}>
-            {width > 0 && <Drawing view={view} d={tabletDrawing(view, width)} width={width} />}
+          <AreaDrawing view={view}>
             {pen && (
-              <canvas ref={pen} className="tablet-area__pen" role="img" aria-label={onTablet ? "Your pen on the tablet" : "Your cursor on the screen"} />
+              <canvas
+                ref={pen}
+                className="tablet-area__pen"
+                role="img"
+                aria-label={mouse ? "Your mouse's movement" : onTablet ? "Your pen on the tablet" : "Your cursor on the screen"}
+              />
             )}
-          </div>
+          </AreaDrawing>
           {note && <p className="small muted">{note}</p>}
           <Facts view={view} />
         </>
@@ -55,6 +51,72 @@ export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note, ch
     </Card>
   );
 });
+
+/** ``view`` drawn as wide as its box, ``children`` (the pen's canvas) over it; ``label``: what it is, when it stands
+ * alone. */
+export function AreaDrawing({ view, label, children }: { view: TabletView; label?: string; children?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const d = tabletDrawing(view, width);
+  return (
+    <div className="tablet-area__drawing" ref={box} role={label ? "img" : undefined} aria-label={label}>
+      {width > 0 && (view.mouse ? <MouseDrawing view={view} d={d} width={width} /> : <Drawing view={view} d={d} width={width} />)}
+      {children}
+    </div>
+  );
+}
+
+/** The way a mouse goes to cross the screen, with rulers in mm (none when its DPI isn't known), and the playfield. */
+function MouseDrawing({ view, d, width }: { view: TabletView; d: TabletDrawing; width: number }) {
+  const { surface, screen } = view;
+  const s = onDrawing(d, surface);
+  const major = roundStep(surface.w, 5);
+  const minor = major / 5;
+  const isMajor = (v: number) => Math.abs(v / major - Math.round(v / major)) < 1e-6;
+  const top = s.y - 6;
+  const left = s.x - 6;
+  return (
+    <svg className="tablet-area__svg" width={width} height={d.height} aria-hidden="true">
+      {view.unit === "mm" && (
+        <g className="tablet-area__ruler">
+          {ticks(surface.w, minor).map((v) => (
+            <line key={`x${v}`} x1={d.ox + v * d.k} x2={d.ox + v * d.k} y1={top - (isMajor(v) ? 6 : 3)} y2={top} />
+          ))}
+          {ticks(surface.w, major).map((v) => (
+            <text key={`xl${v}`} x={d.ox + v * d.k} y={top - 10} textAnchor="middle">
+              {v}
+            </text>
+          ))}
+          <text className="tablet-area__unit" x={s.x + s.width + 10} y={top - 3}>
+            mm
+          </text>
+          {ticks(surface.h, minor).map((v) => (
+            <line key={`y${v}`} x1={left - (isMajor(v) ? 6 : 3)} x2={left} y1={d.oy + v * d.k} y2={d.oy + v * d.k} />
+          ))}
+          {ticks(surface.h, major).map((v) => (
+            <text key={`yl${v}`} x={left - 10} y={d.oy + v * d.k} textAnchor="end" dominantBaseline="middle">
+              {v}
+            </text>
+          ))}
+        </g>
+      )}
+      <rect className="tablet-area__screen" {...s} />
+      <rect className="tablet-area__playfield" {...onDrawing(d, view.playfield)} />
+      <text className="tablet-area__model" x={s.x + s.width / 2} y={s.y + s.height - 8} textAnchor="middle">
+        {screen.w} × {screen.h} px
+      </text>
+    </svg>
+  );
+}
 
 /** The tablet (or the screen) drawn: rulers in mm from the active area's top-left corner, the tablet's body, the
  * active area with a dot every centimetre, the area in use with its size, and its width and height measured. */
@@ -157,6 +219,17 @@ function Drawing({ view, d, width }: { view: TabletView; d: TabletDrawing; width
 function Facts({ view }: { view: TabletView }) {
   const { area, surface, screen } = view;
   const fix = "not set in Setup";
+  if (view.mouse) {
+    const known = view.mouse.mm !== null;
+    const way = (r: Rect) => (known ? `${mm(r.w)} × ${mm(r.h)}` : "–");
+    return (
+      <Tiles n={3}>
+        <Stat label="Whole screen" value={way(surface)} note={known ? "mm of mouse movement" : "mouse DPI not set in Setup"} />
+        <Stat label="Playfield" value={way(view.playfield)} note={known ? "mm: where the notes are" : "mouse DPI not set in Setup"} />
+        <Stat label="Speed" value={view.mouse.mm ? `${(1 / view.mouse.mm).toFixed(1)} px/mm` : "–"} note={`on a ${screen.w} × ${screen.h} screen`} />
+      </Tiles>
+    );
+  }
   if (!area) {
     const pf = view.playfield;
     return (

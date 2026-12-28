@@ -17,7 +17,7 @@ import pandas as pd
 from osu_coach.common import frames
 from osu_coach.common.weighted import played_notes
 from osu_coach.domain.player import Profile
-from osu_coach.domain.player.measures.aim_spots import hot_spots
+from osu_coach.domain.player.measures.aim_spots import hot_spots, jump_spots, past_or_short
 
 # ------------------------------------------------------------------ helpers
 
@@ -94,6 +94,60 @@ def aim_heat(O: pd.DataFrame, kind: str, level: float | None = None) -> dict:
         "y": my[hot],
         "heat": spots.heat[hot],
         "ratio": spots.ratio[hot],
+    }
+
+
+JUMP_MIN = 1.0  # circle widths from the previous note that make a jump (as the clicks along the jump count them)
+
+
+def over_under(O: pd.DataFrame, level: float | None = None) -> dict:
+    """Which movements the player overaims and which they underaim: every jump at where its note was from where the
+    cursor started (osu!px, y down), those missed by aim with the closest click past the note (``over``) and short of
+    it (``under``), each with the misses of the movements missed that way clearly more than usual
+    (:func:`~osu_coach.domain.player.measures.aim_spots.jump_spots`). A click more to the side than along the jump is
+    neither (``beside``). Counted: the jumps that were clicked, without the later notes of tight streams, at their
+    play's weight; no plays far above the ``level``, as in :func:`aim_heat`."""
+    P = played_notes(O) if len(O) else O
+    if not len(P):
+        nothing = {"average": math.nan, "misses": 0, "x": [], "y": [], "heat": [], "ratio": []}
+        return {
+            "jumps": 0, "misses": 0, "beside": 0, "plays": 0, "hard_plays": 0, "over": nothing, "under": nothing,
+        }  # fmt: skip
+    w = weights(P)
+    stars = pd.to_numeric(P["stars"], errors="coerce").to_numpy(float) if "stars" in P else np.full(len(P), np.nan)
+    hard = (stars > level + ABOVE_LEVEL) if level is not None and math.isfinite(level) else np.zeros(len(P), bool)
+    along, cross = P["along"].to_numpy(float), P["cross"].to_numpy(float)
+    dx, dy = (P["x"] - P["start_x"]).to_numpy(float), (P["y"] - P["start_y"]).to_numpy(float)
+    aimed = ~P["head_hit"].to_numpy(bool) & (P["miss_reason"] == "aim").to_numpy(bool)
+    tight = (P["run_len"] >= STREAM_RUN) & (P["run_pos"] > 0) & ~P["spaced_stream"].astype(bool)
+    jumps = (P["dist_norm"].to_numpy(float) >= JUMP_MIN) & ~tight.to_numpy(bool)
+    jumps &= (P["head_hit"].to_numpy(bool) | aimed) & (w > 0)
+    jumps &= np.isfinite(along) & np.isfinite(cross) & np.isfinite(dx) & np.isfinite(dy)
+    keep = jumps & ~hard
+    keys = P["replay_key"].to_numpy()
+    past, short = past_or_short(along, cross)
+
+    def spots(way: np.ndarray) -> dict:
+        missed = (aimed & way)[keep]
+        s = jump_spots(dx[keep], dy[keep], w[keep], missed)
+        hot = s.heat > 0
+        return {
+            "average": s.average,
+            "misses": int(missed.sum()),
+            "x": dx[keep][missed][hot],
+            "y": dy[keep][missed][hot],
+            "heat": s.heat[hot],
+            "ratio": s.ratio[hot],
+        }
+
+    return {
+        "jumps": int(keep.sum()),
+        "misses": int((keep & aimed).sum()),
+        "beside": int((keep & aimed & ~past & ~short).sum()),
+        "plays": len(set(keys[keep].tolist())),
+        "hard_plays": len(set(keys[jumps & hard].tolist())),
+        "over": spots(past),
+        "under": spots(short),
     }
 
 

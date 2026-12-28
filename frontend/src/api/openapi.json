@@ -1204,6 +1204,84 @@
         }
       }
     },
+    "/api/profile/aim-over-under": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Which jumps you overaim and underaim",
+        "description": "The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they\nask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)\ncount; each is open when left out.",
+        "operationId": "aim_over_under_api_profile_aim_over_under_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AimOverUnder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/profile/clicks": {
       "get": {
         "tags": [
@@ -3472,6 +3550,72 @@
         ],
         "title": "AimKpis"
       },
+      "AimOverUnder": {
+        "properties": {
+          "jumps": {
+            "type": "integer",
+            "title": "Jumps",
+            "description": "Jumps counted (1+ circle widths from the previous note), not weighted."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses",
+            "description": "Of them missed by aim."
+          },
+          "beside": {
+            "type": "integer",
+            "title": "Beside",
+            "description": "Of the misses: landed more to the note's side than past or short of it."
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays",
+            "description": "Plays counted."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Your level (★) the plays are weighed against."
+          },
+          "above_level": {
+            "type": "number",
+            "title": "Above Level",
+            "description": "★ above your level from which a play doesn't count."
+          },
+          "hard_plays": {
+            "type": "integer",
+            "title": "Hard Plays",
+            "description": "Plays more than `above_level` ★ above the player's level: not counted."
+          },
+          "over": {
+            "$ref": "#/components/schemas/AimedWrong"
+          },
+          "under": {
+            "$ref": "#/components/schemas/AimedWrong"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jumps",
+          "misses",
+          "beside",
+          "plays",
+          "level",
+          "above_level",
+          "hard_plays",
+          "over",
+          "under"
+        ],
+        "title": "AimOverUnder",
+        "description": "Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement\nfrom where your cursor started (#199): as you saw them, HR / Mirror included."
+      },
       "AimPage": {
         "properties": {
           "kpis": {
@@ -3546,6 +3690,70 @@
           "normal_ratio"
         ],
         "title": "AimSplit"
+      },
+      "AimedWrong": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "The share of your jumps missed this way (0–1), weighted by play."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses",
+            "description": "Jumps missed this way."
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The misses of the hot movements: osu!px to the right of the start."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "Their osu!px below the start."
+          },
+          "heat": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Heat",
+            "description": "How hot each one's movement is (0–1): how much worse, and how surely."
+          },
+          "ratio": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ratio",
+            "description": "Each one's movement: its share missed this way / your average."
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "misses",
+          "x",
+          "y",
+          "heat",
+          "ratio"
+        ],
+        "title": "AimedWrong",
+        "description": "The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than\nusual: one entry per miss of theirs, at where the note was from where the cursor started."
       },
       "AnalysedReplay": {
         "properties": {

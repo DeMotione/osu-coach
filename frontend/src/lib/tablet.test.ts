@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { playfieldIn, ratio, size, tabletOf, tabletView, ticks } from "./tablet";
+import { mouseView, pastEdge, playfieldIn, previewView, ratio, roundStep, size, tabletOf, tabletView, ticks } from "./tablet";
 
 const setup = (over: Partial<Schemas["SetupModel"]>) =>
   ({ device: "tablet", screen_w_px: 1920, screen_h_px: 1080, ...over }) as Schemas["SetupModel"];
@@ -52,5 +52,28 @@ describe("the tablet, its area and the playfield", () => {
     expect(size(58, 45.24)).toBe("58 × 45.2");
     expect(ratio(1920, 1080)).toBe("1.78 : 1");
     expect(ticks(152, 50)).toEqual([0, 50, 100, 150]);
+  });
+});
+
+describe("the view of a mouse", () => {
+  it("is the way the mouse goes to cross the screen, from its DPI and osu!'s sensitivity", () => {
+    const v = mouseView(setup({ device: "mouse", mouse_dpi: 800, ingame_sens: 2 }));
+    expect(v.unit).toBe("mm");
+    expect(v.surface.w).toBeCloseTo((1920 / 800 / 2) * 25.4);
+    expect(v.playfield.h).toBeCloseTo(v.surface.h * 0.8);
+    expect(mouseView(setup({ device: "mouse", mouse_dpi: 800 })).surface.w).toBeCloseTo((1920 / 800) * 25.4); // 1× assumed
+    expect(mouseView(setup({ device: "mouse" }))).toMatchObject({ unit: "px", mouse: { mm: null } });
+  });
+
+  it("previews the tablet before its area is known, and tells an area past its edge", () => {
+    const tablet = { tablet_w_mm: 152, tablet_h_mm: 95 };
+    expect(previewView(setup({}))).toBeNull();
+    expect(previewView(setup(tablet))).toMatchObject({ tablet: true, area: null, unit: "mm" });
+    const at = (x: number) => previewView(setup({ ...tablet, area_w_mm: 60, area_h_mm: 40, area_x_mm: x, area_y_mm: 47.5 }));
+    expect([at(30), at(29), at(122), at(123)].map((v) => v && pastEdge(v))).toEqual([false, true, false, true]);
+  });
+
+  it("measures with round steps", () => {
+    expect([roundStep(61, 5), roundStep(13, 4), roundStep(244, 5), roundStep(787, 4)]).toEqual([20, 5, 50, 200]);
   });
 });

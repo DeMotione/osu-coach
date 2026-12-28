@@ -668,6 +668,40 @@ def aim_heat(
     )
 
 
+def over_under(
+    ws: Workspace, p: Profile, since: dt.datetime | None = None, until: dt.datetime | None = None
+) -> S.AimOverUnder:
+    """Of the plays played from ``since`` up to ``until`` (all of them, kept until the profile changes, when nothing
+    is limited)."""
+    level = p.levels.level_stars
+    if since is None and until is None:
+        h = ws.memo("aim-over-under", lambda: charts.over_under(frames.objects(p), level))
+    else:
+        h = charts.over_under(charts.notes_of_plays(p, (None, None), since, until), level)
+
+    def way(d: dict) -> S.AimedWrong:
+        return S.AimedWrong(
+            average=num(d["average"]),
+            misses=d["misses"],
+            x=[round(float(v), 1) for v in d["x"]],
+            y=[round(float(v), 1) for v in d["y"]],
+            heat=[round(float(v), 3) for v in d["heat"]],
+            ratio=[round(float(v), 2) for v in d["ratio"]],
+        )
+
+    return S.AimOverUnder(
+        jumps=h["jumps"],
+        misses=h["misses"],
+        beside=h["beside"],
+        plays=h["plays"],
+        level=num(level),
+        above_level=charts.ABOVE_LEVEL,
+        hard_plays=h["hard_plays"],
+        over=way(h["over"]),
+        under=way(h["under"]),
+    )
+
+
 def clicks(
     ws: Workspace,
     p: Profile,

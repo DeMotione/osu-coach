@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useSaveSetup, useSetup, useSetupTips } from "../api/queries";
+import { AreaPreview } from "../components/AreaPreview";
 import { AimDetails, ClientField, KeyDetails, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
 import { ApplyStatus, Card, Field, IconCheck, Page, QueryView, Row, Segmented } from "../shared";
 
@@ -94,6 +95,7 @@ function SetupCards({ saved }: { saved: Setup }) {
           <Segmented label="Aim with" block value={s.device} onChange={(v) => aim({ device: v })} options={[{ value: "tablet", label: "Tablet" }, { value: "mouse", label: "Mouse" }]} />
         </Field>
         <AimDetails value={s} onChange={aim} />
+        <AreaPreview setup={s} />
       </Card>
       <Card className="setup-card" title="Tapping" hint="Your keys and their settings: the tips give you the values to change on a rapid-trigger keyboard or a SayoDevice." foot={status("keys")}>
         <Field label="Keys">

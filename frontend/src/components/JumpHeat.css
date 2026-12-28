@@ -1,0 +1,44 @@
+/* components/JumpHeat.css: the styles of JumpHeat.tsx (#199) */
+
+/* the two maps side by side, one over the other when the card is narrow */
+.jump-heat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-5); min-width: 0; }
+
+.jump-heat__way { display: grid; align-content: start; gap: var(--s-2); min-width: 0; }
+
+.jump-heat__drawing { min-width: 0; }
+
+.jump-heat__svg { display: block; max-width: 100%; }
+
+.jump-heat__hot:hover { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* how far the hand moves; the numbers stay readable over the hexagons */
+.jump-heat__ring circle { fill: none; stroke: var(--text-2); stroke-dasharray: 3 3; opacity: 0.5; }
+
+.jump-heat__ring text {
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-size: var(--t-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.jump-heat__ring,
+.jump-heat__start { pointer-events: none; }
+
+.jump-heat__start { fill: var(--text); stroke: var(--surface); stroke-width: 2; }
+
+.jump-heat__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1-5) var(--s-3);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.jump-heat__key { display: inline-flex; align-items: center; gap: var(--s-1-5); }
+
+.jump-heat__key::before { content: ""; width: var(--s-2); height: var(--s-2); border-radius: var(--radius-pill); background: var(--text); }

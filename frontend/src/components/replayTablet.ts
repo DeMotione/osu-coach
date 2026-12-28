@@ -7,6 +7,8 @@ import { penAt } from "../lib/replayStats";
 import { layout, type Layout, type Rect, type TabletView } from "../lib/tablet";
 
 const PEN_TRAIL_MS = 600; // real time
+const MOUSE_TRAIL_MS = 1500; // longer: how the hand moved from note to note
+const MOUSE = { w: 16, h: 26 }; // the mouse on its map, px: a sign of where it is, not its size
 const MAX_H = 320; // the drawing's height at most (px)
 /** The tablet's body around its active area, of the active area's width (a Wacom CTL-472 is about this). */
 const BODY = 0.18;
@@ -34,8 +36,8 @@ function union(a: Rect, b: Rect): Rect {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 
-/** Draw the pen at ``t`` (its path over the last moment, fading, and the pen, pink while a key is held) on the
- * drawing ``d`` of ``view``; the canvas is ``width`` × ``height`` css px. */
+/** Draw the pen (on a mouse map the mouse, with a dot at each press) at ``t``: its path over the last moment, fading,
+ * and the pen, pink while a key is held, on the drawing ``d`` of ``view``; the canvas is ``width`` × ``height`` css px. */
 export function drawPen(
   ctx: CanvasRenderingContext2D, view: TabletView, d: TabletDrawing, frames: Playback["frames"], rate: number, t: number,
   width: number, height: number, theme: ChartTheme,
@@ -46,11 +48,12 @@ export function drawPen(
   const X = (x: number) => d.ox + x * d.k;
   const Y = (y: number) => d.oy + y * d.k;
   const { playfield } = view;
-  const from = Math.max(0, frameAt(frames.t, t - PEN_TRAIL_MS * rate));
+  const from = Math.max(0, frameAt(frames.t, t - (view.mouse ? MOUSE_TRAIL_MS : PEN_TRAIL_MS) * rate));
   ctx.save();
   ctx.strokeStyle = theme.text;
   ctx.lineCap = "round";
   ctx.lineWidth = 1.25;
+  const presses: { x: number; y: number; a: number }[] = [];
   let p = penAt(frames.x[from], frames.y[from], playfield);
   for (let i = from + 1; i <= to; i++) {
     const q = penAt(frames.x[i], frames.y[i], playfield);
@@ -59,13 +62,41 @@ export function drawPen(
     ctx.moveTo(X(p.x), Y(p.y));
     ctx.lineTo(X(q.x), Y(q.y));
     ctx.stroke();
+    if (frames.keys[i] & 15 & ~frames.keys[i - 1]) presses.push({ ...q, a: ctx.globalAlpha });
     p = q;
   }
-  ctx.globalAlpha = 1;
   const pressed = (frames.keys[to] & 15) !== 0;
+  if (view.mouse) {
+    ctx.fillStyle = C.accent;
+    for (const at of presses) {
+      ctx.globalAlpha = at.a;
+      ctx.beginPath();
+      ctx.arc(X(at.x), Y(at.y), 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawMouse(ctx, X(p.x), Y(p.y), pressed, theme);
+    ctx.restore();
+    return;
+  }
+  ctx.globalAlpha = 1;
   ctx.beginPath();
   ctx.arc(X(p.x), Y(p.y), pressed ? 3.5 : 3, 0, Math.PI * 2);
   ctx.fillStyle = pressed ? C.accent : theme.text;
   ctx.fill();
   ctx.restore();
+}
+
+/** A mouse seen from above, its middle at ``x``, ``y``, filled pink while a key is held. */
+function drawMouse(ctx: CanvasRenderingContext2D, x: number, y: number, pressed: boolean, theme: ChartTheme): void {
+  const { w, h } = MOUSE;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, w / 2);
+  ctx.fillStyle = pressed ? C.accent : theme.surface;
+  ctx.fill();
+  ctx.strokeStyle = theme.text;
+  ctx.lineWidth = 1.5;
+  ctx.moveTo(x, y - h / 2 + 5); // its wheel
+  ctx.lineTo(x, y - h / 2 + 9);
+  ctx.stroke();
 }

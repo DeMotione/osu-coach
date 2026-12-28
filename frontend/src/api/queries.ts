@@ -245,6 +245,14 @@ export const useAimHeat = (kind: Schemas["AimHeat"]["kind"], filter: DayFilter =
     placeholderData: keepPreviousData,
   });
 
+/** Which jumps are overaimed and which underaimed, by their movement (#199). */
+export const useAimOverUnder = (filter: DayFilter = {}) =>
+  useQuery({
+    ...page("aim-over-under", () => unwrap(api.GET("/api/profile/aim-over-under", { params: { query: filter } }))),
+    queryKey: [...keys.profile, "aim-over-under", filter],
+    placeholderData: keepPreviousData,
+  });
+
 // ------------------------------------------------------------------ detailed map analysis
 /** Uploads files: ``upload`` gives the files the server keeps, or undefined when it failed (``error`` says why). */
 export function useUpload() {

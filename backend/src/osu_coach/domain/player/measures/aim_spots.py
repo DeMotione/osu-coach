@@ -15,6 +15,9 @@ A miss is ``heat`` 0 unless :data:`MIN_NEARBY` other misses are close to it and 
 surer instead of filling the map.
 
 The notes are counted on a raster of 1 osu!px; each miss is measured at its exact position.
+
+The same measure tells which movements a player overaims or underaims (:func:`jump_spots`): each jump then stands at
+where its note was from where the cursor started, and a "miss" is one whose click landed past (short of) the note.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ RATIO_FROM, RATIO_FULL = 1.25, 2.5  # times the usual miss rate: no heat below, 
 Z_FROM, Z_SURE = 2.0, 3.5  # standard scores above the usual: no heat below, full heat from; chance alone (about
 # 15 spots fit the playfield) reaches a faint pink at most, so a real weak spot shows early but only faintly
 MIN_NEARBY = 2.0  # other misses (each by its closeness and its play's weight) around a hot one: lone misses never are
-_CHUNK = 2048  # misses measured at once (bounds the memory: two arrays of _CHUNK × 512)
+_CHUNK = 2048  # misses measured at once (bounds the memory: a few arrays of _CHUNK × the raster's width)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,8 +60,10 @@ def heat_of(ratio: np.ndarray, z: np.ndarray, nearby: np.ndarray) -> np.ndarray:
     return np.nan_to_num(worse * sure) * (nearby >= MIN_NEARBY)
 
 
-def hot_spots(x, y, w, missed, spot: float = SPOT_PX) -> HotSpots:
-    """The spots of the misses among the notes at ``x``, ``y`` (osu!px) of weight ``w``; ``missed`` marks the misses."""
+def hot_spots(x, y, w, missed, spot: float = SPOT_PX, size: tuple[int, int] = (PLAYFIELD_W, PLAYFIELD_H)) -> HotSpots:
+    """The spots of the misses among the notes at ``x``, ``y`` (osu!px, within ``size``) of weight ``w``; ``missed``
+    marks the misses."""
+    width, height = size
     x, y, w = (np.asarray(v, dtype=float) for v in (x, y, w))
     missed = np.asarray(missed, dtype=bool)
     total = float(w.sum())
@@ -68,11 +73,11 @@ def hot_spots(x, y, w, missed, spot: float = SPOT_PX) -> HotSpots:
     average = float(w[missed].sum() / total)
     if not missed.any() or average >= 1.0:
         return HotSpots(average, empty + 1.0, empty, empty)
-    row = np.clip(np.floor(y), 0, PLAYFIELD_H - 1).astype(int)
-    col = np.clip(np.floor(x), 0, PLAYFIELD_W - 1).astype(int)
+    row = np.clip(np.floor(y), 0, height - 1).astype(int)
+    col = np.clip(np.floor(x), 0, width - 1).astype(int)
 
     def raster(v: np.ndarray) -> np.ndarray:
-        r = np.zeros((PLAYFIELD_H, PLAYFIELD_W))
+        r = np.zeros((height, width))
         np.add.at(r, (row, col), v)
         return r
 
@@ -81,7 +86,7 @@ def hot_spots(x, y, w, missed, spot: float = SPOT_PX) -> HotSpots:
     n, m, s2 = (np.empty(len(mx)) for _ in range(3))
     for a in range(0, len(mx), _CHUNK):
         b = a + _CHUNK
-        gy, gx = _gauss(my[a:b], PLAYFIELD_H, spot), _gauss(mx[a:b], PLAYFIELD_W, spot)
+        gy, gx = _gauss(my[a:b], height, spot), _gauss(mx[a:b], width, spot)
         n[a:b] = ((gy @ notes) * gx).sum(axis=1)
         m[a:b] = ((gy @ misses) * gx).sum(axis=1)
         s2[a:b] = (((gy**2) @ squares) * gx**2).sum(axis=1)  # the variance's weights: (w·kernel)²
@@ -93,3 +98,18 @@ def hot_spots(x, y, w, missed, spot: float = SPOT_PX) -> HotSpots:
     scale = n / np.maximum(s2, 1e-12)
     z = 2.0 * (np.sqrt(m * scale) - np.sqrt(average * n * scale))
     return HotSpots(average, ratio, z, heat_of(ratio, z, m))
+
+
+def jump_spots(dx, dy, w, missed) -> HotSpots:
+    """:func:`hot_spots` of jumps by their movement ``dx``, ``dy`` (osu!px from where the cursor started): any two
+    points of the playfield are at most its width and height apart, in either direction."""
+    x, y = np.asarray(dx, dtype=float) + PLAYFIELD_W, np.asarray(dy, dtype=float) + PLAYFIELD_H
+    return hot_spots(x, y, w, missed, size=(2 * PLAYFIELD_W, 2 * PLAYFIELD_H))
+
+
+def past_or_short(along, cross) -> tuple[np.ndarray, np.ndarray]:
+    """Which clicks landed past the note (overaim) and which short of it (underaim), from their error along the jump
+    and across it: more along it than across, or they landed beside it."""
+    along, cross = np.asarray(along, dtype=float), np.asarray(cross, dtype=float)
+    mostly = np.abs(along) >= np.abs(cross)
+    return mostly & (along > 0), mostly & (along < 0)
