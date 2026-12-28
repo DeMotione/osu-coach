@@ -984,7 +984,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/skins": {
         parameters: {
             query?: never;
@@ -1025,9 +1024,6 @@ export interface paths {
         trace?: never;
     };
     "/api/skins/uploads": {
-=======
-    "/api/map-pool/files": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -1036,43 +1032,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-<<<<<<< HEAD
         /** Add a skin (.osk) and draw with it */
         post: operations["upload_api_skins_uploads_post"];
-=======
-        /**
-         * Read a map pool's .osu / .osz files
-         * @description Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's
-         *     BPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept
-         *     with the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file
-         *     is left out.
-         */
-        post: operations["read_files_api_map_pool_files_post"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/skins/{sid}/files/{name}": {
-=======
-    "/api/map-pool/images/{name}": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-<<<<<<< HEAD
         /** An image or sound of an imported skin */
         get: operations["file_api_skins__sid__files__name__get"];
-=======
-        /** A map's background image */
-        get: operations["image_api_map_pool_images__name__get"];
->>>>>>> origin/main
         put?: never;
         post?: never;
         delete?: never;
@@ -1081,8 +1057,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
-=======
+    "/api/map-pool/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a map pool's .osu / .osz files
+         * @description Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's
+         *     BPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept
+         *     with the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file
+         *     is left out.
+         */
+        post: operations["read_files_api_map_pool_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/images/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A map's background image */
+        get: operations["image_api_map_pool_images__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/map-pool/draft": {
         parameters: {
             query?: never;
@@ -1171,7 +1185,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
->>>>>>> origin/main
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1705,15 +1718,6 @@ export interface components {
             /** Objects */
             objects: number;
         };
-<<<<<<< HEAD
-        /** Body_upload_api_skins_uploads_post */
-        Body_upload_api_skins_uploads_post: {
-            /**
-             * File
-             * @description An osu! skin (.osk)
-             */
-            file: string;
-=======
         /** Body_read_files_api_map_pool_files_post */
         Body_read_files_api_map_pool_files_post: {
             /**
@@ -1721,7 +1725,14 @@ export interface components {
              * @description .osu and .osz files
              */
             files: string[];
->>>>>>> origin/main
+        };
+        /** Body_upload_api_skins_uploads_post */
+        Body_upload_api_skins_uploads_post: {
+            /**
+             * File
+             * @description An osu! skin (.osk)
+             */
+            file: string;
         };
         /** Body_upload_api_uploads_post */
         Body_upload_api_uploads_post: {
@@ -7423,7 +7434,6 @@ export interface operations {
             };
         };
     };
-<<<<<<< HEAD
     listing_api_skins_get: {
         parameters: {
             query?: never;
@@ -7465,9 +7475,6 @@ export interface operations {
         };
     };
     choose_api_skins_chosen_put: {
-=======
-    read_files_api_map_pool_files_post: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -7476,11 +7483,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["SkinChoice"];
-=======
-                "multipart/form-data": components["schemas"]["Body_read_files_api_map_pool_files_post"];
->>>>>>> origin/main
             };
         };
         responses: {
@@ -7490,11 +7493,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["SkinList"];
-=======
-                    "application/json": components["schemas"]["PoolFiles"];
->>>>>>> origin/main
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
@@ -7508,7 +7507,6 @@ export interface operations {
             };
         };
     };
-<<<<<<< HEAD
     upload_api_skins_uploads_post: {
         parameters: {
             query?: never;
@@ -7543,17 +7541,11 @@ export interface operations {
         };
     };
     file_api_skins__sid__files__name__get: {
-=======
-    image_api_map_pool_images__name__get: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
             path: {
-<<<<<<< HEAD
                 sid: string;
-=======
->>>>>>> origin/main
                 name: string;
             };
             cookie?: never;
@@ -7589,8 +7581,79 @@ export interface operations {
             };
         };
     };
-<<<<<<< HEAD
-=======
+    read_files_api_map_pool_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_files_api_map_pool_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolFiles"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    image_api_map_pool_images__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     draft_api_map_pool_draft_get: {
         parameters: {
             query?: never;
@@ -7861,5 +7924,4 @@ export interface operations {
             };
         };
     };
->>>>>>> origin/main
 }

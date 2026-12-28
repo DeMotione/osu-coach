@@ -3133,7 +3133,6 @@
         }
       }
     },
-<<<<<<< HEAD
     "/api/skins": {
       "get": {
         "tags": [
@@ -3231,45 +3230,23 @@
         ],
         "summary": "Add a skin (.osk) and draw with it",
         "operationId": "upload_api_skins_uploads_post",
-=======
-    "/api/map-pool/files": {
-      "post": {
-        "tags": [
-          "Map Pool Practice"
-        ],
-        "summary": "Read a map pool's .osu / .osz files",
-        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept\nwith the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file\nis left out.",
-        "operationId": "read_files_api_map_pool_files_post",
->>>>>>> origin/main
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-<<<<<<< HEAD
                 "$ref": "#/components/schemas/Body_upload_api_skins_uploads_post"
-=======
-                "$ref": "#/components/schemas/Body_read_files_api_map_pool_files_post"
->>>>>>> origin/main
               }
             }
           },
           "required": true
         },
         "responses": {
-<<<<<<< HEAD
           "201": {
-=======
-          "200": {
->>>>>>> origin/main
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-<<<<<<< HEAD
                   "$ref": "#/components/schemas/SkinList"
-=======
-                  "$ref": "#/components/schemas/PoolFiles"
->>>>>>> origin/main
                 }
               }
             }
@@ -3287,7 +3264,6 @@
         }
       }
     },
-<<<<<<< HEAD
     "/api/skins/{sid}/files/{name}": {
       "get": {
         "tags": [
@@ -3306,17 +3282,6 @@
             }
           },
           {
-=======
-    "/api/map-pool/images/{name}": {
-      "get": {
-        "tags": [
-          "Map Pool Practice"
-        ],
-        "summary": "A map's background image",
-        "operationId": "image_api_map_pool_images__name__get",
-        "parameters": [
-          {
->>>>>>> origin/main
             "name": "name",
             "in": "path",
             "required": true,
@@ -3357,8 +3322,98 @@
           }
         }
       }
-<<<<<<< HEAD
-=======
+    },
+    "/api/map-pool/files": {
+      "post": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "Read a map pool's .osu / .osz files",
+        "description": "Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's\nBPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept\nwith the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file\nis left out.",
+        "operationId": "read_files_api_map_pool_files_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_files_api_map_pool_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolFiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-pool/images/{name}": {
+      "get": {
+        "tags": [
+          "Map Pool Practice"
+        ],
+        "summary": "A map's background image",
+        "operationId": "image_api_map_pool_images__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/api/map-pool/draft": {
       "get": {
@@ -3694,7 +3749,6 @@
           }
         }
       }
->>>>>>> origin/main
     }
   },
   "components": {
@@ -4825,15 +4879,6 @@
         ],
         "title": "ArMissRow"
       },
-<<<<<<< HEAD
-      "Body_upload_api_skins_uploads_post": {
-        "properties": {
-          "file": {
-            "type": "string",
-            "contentMediaType": "application/octet-stream",
-            "title": "File",
-            "description": "An osu! skin (.osk)"
-=======
       "Body_read_files_api_map_pool_files_post": {
         "properties": {
           "files": {
@@ -4844,20 +4889,28 @@
             "type": "array",
             "title": "Files",
             "description": ".osu and .osz files"
->>>>>>> origin/main
           }
         },
         "type": "object",
         "required": [
-<<<<<<< HEAD
-          "file"
-        ],
-        "title": "Body_upload_api_skins_uploads_post"
-=======
           "files"
         ],
         "title": "Body_read_files_api_map_pool_files_post"
->>>>>>> origin/main
+      },
+      "Body_upload_api_skins_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "An osu! skin (.osk)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_skins_uploads_post"
       },
       "Body_upload_api_uploads_post": {
         "properties": {

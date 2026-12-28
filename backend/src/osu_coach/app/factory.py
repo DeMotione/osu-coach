@@ -115,11 +115,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
         maps,
         exports,
         play_goals,
-<<<<<<< HEAD
         skins,
-=======
         map_pool_practice,
->>>>>>> origin/main
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     build_openapi = app.openapi
