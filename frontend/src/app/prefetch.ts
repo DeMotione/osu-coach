@@ -8,6 +8,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   "/sliders-reading": () => import("../pages/SlidersReadingPage"),
   "/tips": () => import("../pages/TipsPage"),
   "/setup": () => import("../pages/SetupTipsPage"),
+  "/map-pool-practice": () => import("../pages/MapPoolPracticePage"),
   "/maps": () => import("../pages/MapsPage"),
   "/skills": () => import("../pages/SkillsPage"),
   "/play-goals": () => import("../pages/PlayGoalsPage"),

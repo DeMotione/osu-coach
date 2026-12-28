@@ -12,11 +12,18 @@ SLICES = {
     "dashboard",
     "exports",
     "library",
+<<<<<<< HEAD
+=======
+    "map_pool_practice",
+>>>>>>> origin/main
     "maps",
     "play_goals",
     "progress",
     "settings",
+<<<<<<< HEAD
     "skins",
+=======
+>>>>>>> origin/main
     "system",
     "tips",
 }

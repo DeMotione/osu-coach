@@ -400,3 +400,27 @@
   font-size: var(--t-xs);
   overflow-wrap: anywhere;
 }
+
+/* dense (Map Pool Practice's tables, side by side on a wide page): the table isn't its own size container, so the
+ * rules above follow the room around it (a table when the page has room, cards on a phone), on the shares of its
+ * width the page's design gives each column, tighter, in a smaller type; nothing is cut off, text wraps */
+.map-table--dense { container-type: normal; }
+
+.map-table--dense .table { table-layout: fixed; font-size: var(--t-xs); }
+.map-table--dense .table th,
+.map-table--dense .table td { padding-inline: var(--s-1); }
+.map-table--dense .table th:first-child,
+.map-table--dense .table td:first-child { padding-left: var(--s-2); }
+.map-table--dense .table td.wrap { min-width: 0; overflow-wrap: break-word; }
+.map-table.map-table--dense .map-mods { width: auto; justify-content: center; } /* not the 115.5px every other table lines its mods up on */
+.map-table--dense .col-map { width: 22%; }
+.map-table--dense .col-mods { width: 9%; }
+.map-table--dense .col-stars { width: 8.5%; }
+.map-table--dense .col-bpm { width: 5.5%; }
+.map-table--dense .col-ar { width: 5%; }
+.map-table--dense .col-length { width: 6.5%; }
+.map-table--dense .col-why { width: 20%; }
+.map-table--dense .col-demand { width: 7.5%; }
+.map-table--dense .col-score { width: 8.5%; }
+.map-table--dense .col-link { width: 7.5%; }
+.map-table--dense .map-links .btn { width: 24px; height: 24px; }

@@ -753,6 +753,12 @@
   padding: var(--s-6) var(--s-6) var(--s-7);
 }
 
+/* a wide page: the whole width, from the left (next to the sidebar) */
+.main:has(.page--wide) {
+  width: 100%;
+  margin: 0;
+}
+
 /* small windows: less room around the page */
 @media (max-width: 760px) {
   .main {

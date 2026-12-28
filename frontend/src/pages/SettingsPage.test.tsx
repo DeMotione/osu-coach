@@ -11,6 +11,7 @@ const settings = {
   rating_engine: "comfort",
   skipped_installs: [LAZER],
   download_maps: true,
+  tournament_settings: false,
   client_chosen: false,
 } as Schemas["AppSettings"];
 const patch = vi.fn();
@@ -54,6 +55,14 @@ it("chooses the osu! installs a scan reads and whether missing beatmaps are down
   expect(download).toBeChecked();
   fireEvent.click(download);
   expect(patch).toHaveBeenLastCalledWith({ download_maps: false });
+});
+
+it("enables tournament settings with the shared switch", () => {
+  render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+  const tournament = screen.getByRole("checkbox", { name: /^Tournament Settings/ });
+  expect(tournament).not.toBeChecked();
+  fireEvent.click(tournament);
+  expect(patch).toHaveBeenLastCalledWith({ tournament_settings: true });
 });
 
 it("switching the engine recalculates the skills in a job, not by saving the setting alone (#157)", () => {

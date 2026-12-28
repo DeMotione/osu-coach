@@ -4,6 +4,10 @@ const MODS = [
   { code: "HR", name: "Hard Rock", icon: "/mod-hard-rock.svg" },
 ] as const;
 
+/** osu!lazer's Difficulty Adjust (Map Pool Practice's maps of another AR, set to the slot's): the search names it in
+ * words ("Difficulty Adjust", "HR + Difficulty Adjust"); its icon goes after the others. */
+const ADJUST = { code: "DA", name: "Difficulty Adjust", icon: "/mod-difficulty-adjustment.svg" } as const;
+
 const shownRate = (rate: number) => `${rate.toFixed(2)}×`;
 
 /** Display the supported map mods and any custom speed in the Mods column; hovering an icon names its mod. */
@@ -11,10 +15,13 @@ export function ModsIcons({ mods, rate = 1 }: { mods: string | null | undefined;
   const speed = Number.isFinite(rate) && rate !== 1 ? shownRate(rate) : null;
   if (!mods || mods === "NM") return speed ? <span className="map-mods__rate-only">{speed}</span> : null;
 
-  const selected = MODS.filter(({ code }) => mods.includes(code));
-  if (!selected.length || selected.map(({ code }) => code).join("").length !== mods.length) {
+  const adjusted = mods.includes(ADJUST.name);
+  const codes = adjusted ? mods.replace(ADJUST.name, "").replace(/[\s+]/g, "").replace(/^NM$/, "") : mods;
+  const known = MODS.filter(({ code }) => codes.includes(code));
+  if ((!known.length && !adjusted) || known.map(({ code }) => code).join("").length !== codes.length) {
     return <span>{mods}{speed ? ` · ${speed}` : ""}</span>;
   }
+  const selected: { code: string; name: string; icon: string }[] = adjusted ? [...known, ADJUST] : [...known];
 
   const customDt = mods.includes("DT") && speed !== null && Math.round(rate * 100) !== 150;
   const label = selected.map(({ name, code }) => code === "DT" && customDt ? `${name} ${speed}` : name).join(", ");
