@@ -95,6 +95,15 @@ export function heat(t: number, theme: ChartTheme): string {
   return theme.dark ? `rgba(255,102,170,${a.toFixed(3)})` : `rgba(190,46,110,${(a * 0.9).toFixed(3)})`;
 }
 
+/** The tones of the Aim page's hex maps (#199): grey where nothing stands out, turning pink as a spot gets hot
+ * (``hot`` 0–1), or blue on the map of underaim, so it isn't taken for the overaim's beside it — no other colour. */
+export function hexTone(hot: number, theme: ChartTheme, tone: "pink" | "blue" = "pink"): string {
+  const grey = theme.dark ? "#333336" : "#dadadd";
+  // on light: the pink of heat cells, and a blue as dark
+  const full = tone === "blue" ? (theme.dark ? C.info : "#0f6ca8") : theme.dark ? C.accent : "#be2e6e";
+  return faded(full, Math.max(0, Math.min(1, hot)), grey);
+}
+
 /** Text on a {@link heat} cell: white on strong colour, the theme's text colour on pale cells. */
 export function heatText(t: number, theme: ChartTheme): string {
   return t > 0.55 || theme.dark ? "#ffffff" : theme.text;

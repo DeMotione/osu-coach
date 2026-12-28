@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from osu_coach.common.clicks import Clicks
+from osu_coach.common.jobs import JobBase
 from osu_coach.common.schemas import Request
 
 
@@ -145,3 +148,82 @@ class CheckReport(BaseModel):
     map_plays: MapPlays
     clicks_screen: Clicks | None
     clicks_movement: Clicks | None
+
+
+# ------------------------------------------------------------------ the replay player (#199)
+class PlaybackFrames(BaseModel):
+    """The cursor frame by frame, one list per field (the same length)."""
+
+    t: list[float] = Field(description="Map time, ms.")
+    x: list[float] = Field(description="osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here).")
+    y: list[float] = Field(description="osu!px, 0–384.")
+    keys: list[int] = Field(description="The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16).")
+
+
+class PlaybackNote(BaseModel):
+    kind: Literal["circle", "slider", "spinner"]
+    time: float = Field(description="Map time, ms.")
+    end_time: float
+    x: float = Field(description="osu!px as played (stacked, flipped by HR / Mirror).")
+    y: float
+    combo: int = Field(description="Its number in its combo, 1 first.")
+    colour: int = Field(description="The combo's number in the map, 0 first: the skin's combo colours in turn.")
+    spans: int = Field(description="A slider's runs along its path (1 + repeats).")
+    path: list[float] = Field(description="A slider's body: x0, y0, x1, y1, … from the head (empty for the rest).")
+    result: int = Field(description="300 / 100 / 50 / 0; -1: not judged (the play ended before it).")
+    head_hit: bool
+    end_hit: bool | None = Field(description="Whether a slider's end was held; null for the rest.")
+    error: float | None = Field(
+        description="Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit."
+    )
+
+
+class PlaybackMistake(BaseModel):
+    time: float = Field(description="Map time, ms: when it happened.")
+    kind: Literal["miss", "slider_break", "slider_end"]
+    x: float = Field(description="Where: the note, the point of the slider where it broke, or its end (osu!px).")
+    y: float
+    reason: str = Field(
+        description="aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end."
+    )
+    label: str = Field(description="What happened, in words.")
+    timestamp: str = Field(description="Map time as the osu! editor shows it (mm:ss:mmm).")
+
+
+class Playback(BaseModel):
+    """One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong."""
+
+    radius: float = Field(description="A circle's radius, osu!px.")
+    preempt: float = Field(description="ms a note shows before its time.")
+    fade_in: float = Field(description="ms a note takes to appear.")
+    hidden: bool
+    rate: float = Field(description="The play's speed (DT 1.5): map ms per real ms.")
+    hit300: float = Field(description="Map ms either side of a note's time that a hit is a 300.")
+    hit100: float = Field(description="… a 100.")
+    hit50: float = Field(description="… a 50 (later or earlier: a miss).")
+    start: float = Field(description="Map time (ms) the player starts at.")
+    end: float = Field(description="Map time (ms) the player ends at.")
+    frames: PlaybackFrames
+    notes: list[PlaybackNote]
+    mistakes: list[PlaybackMistake] = Field(description="Misses, slider breaks and missed slider ends, in time order.")
+    set_id: int = Field(0, description="The map's beatmap set on osu.ppy.sh (0: unknown).")
+    background: bool = Field(
+        False, description="The map's background image is on this computer (GET /api/check/background serves it)."
+    )
+    audio: bool = Field(False, description="The map's music is on this computer (GET /api/check/audio serves it).")
+    audio_download: bool = Field(
+        False,
+        description="The map's music isn't on this computer but may be downloaded (POST /api/check/music); then "
+        "GET /api/check/audio serves it.",
+    )
+
+
+class MusicResult(BaseModel):
+    found: bool = Field(description="The map's music is here now (GET /api/check/audio serves it).")
+
+
+class MusicJob(JobBase):
+    """The music of a replay's map, downloaded for the replay player (#199)."""
+
+    kind: Literal["map_music"]
+    result: MusicResult | None

@@ -1,9 +1,12 @@
 /* components/SetupForm.css: the styles of SetupForm.tsx (#165) */
 
 /* ------------------------------------------------------------------ forms */
+/* the fields follow the room their card gives them: two columns, four in a wide one, one in a narrow one */
+.setup-form { container-type: inline-size; min-width: 0; }
+
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-3-5) var(--s-4);
 }
 
@@ -22,18 +25,24 @@
   padding-bottom: var(--s-2);
 }
 
-@media (max-width: 900px) {
+@container (min-width: 760px) {
   .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 480px) {
+  .sayo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 340px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .form-grid .span-2 {
     grid-column: span 1;
-  }
-}
-
-@media (max-width: 600px) {
-  .sayo-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

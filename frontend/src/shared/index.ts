@@ -13,6 +13,7 @@ export * from "./ui/fields";
 export * from "./ui/Hint";
 export * from "./ui/layout";
 export * from "./ui/RangeSlider";
+export * from "./ui/Slider";
 export * from "./ui/states";
 export * from "./ui/values";
 export * from "./ui/Verdict";

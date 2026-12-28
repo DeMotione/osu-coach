@@ -6,7 +6,7 @@ it("shows Map Pool Practice in Improve only when tournament settings are enabled
   const improve = NAV.find((group) => group.group === "Improve");
   expect(improve?.items.map((item) => item.label)).toEqual([
     "Tips",
-    "Setup Tips",
+    "Setup Settings",
     "Map Pool Practice",
     "Skill Development",
     "Goals & Training",

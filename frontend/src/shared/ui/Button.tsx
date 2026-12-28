@@ -1,5 +1,5 @@
 /** Buttons: one look for every button, and the toggle every on/off choice is. */
-import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref } from "react";
+import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref, useRef } from "react";
 import { Link, type LinkProps } from "react-router";
 
 import { cx } from "../../lib/cx";
@@ -28,6 +28,27 @@ type ButtonProps = ButtonLook & ButtonHTMLAttributes<HTMLButtonElement> & { ref?
 /** A button: every one in the app (#165). ``type`` is "button" unless it submits a form. */
 export function Button({ variant, size, icon, block, danger, className, type = "button", ...rest }: ButtonProps) {
   return <button type={type} className={buttonClass({ variant, size, icon, block, danger }, className)} {...rest} />;
+}
+
+/** A button that opens the file picker and hands over the file picked (``accept``: its types, e.g. ".osk"). */
+export function FileButton({ accept, onFile, ...rest }: Omit<ButtonProps, "onClick" | "type"> & { accept: string; onFile: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Button {...rest} onClick={() => input.current?.click()} />
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFile(file);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
 }
 
 /** A link to a page of the app that looks like a button. */

@@ -34,6 +34,25 @@
   }
 }
 
+/* two cards as one panel: no gap, one shadow round both, square corners and a line where they meet */
+.row--joined {
+  gap: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--elev-glass);
+}
+
+.row--joined > .card { box-shadow: var(--glass-edge); }
+
+.row--joined > .card:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+.row--joined > .card:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid var(--border); }
+
+@media (max-width: 1120px) {
+  .row--joined > .card:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+
+  .row--joined > .card:last-child { border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--border); border-left: 0; }
+}
+
 /* equal tiles; the column count always divides the number of tiles */
 .tiles {
   --cols: 4;

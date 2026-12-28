@@ -25,7 +25,7 @@ export default function TipsPage() {
               hint="Red = biggest impact, orange = medium, grey = nice to know."
               foot={
                 <>
-                  What to change in your tablet area, sensitivity, offset or keys is on <Link to="/setup">Setup Tips</Link>.
+                  What to change in your tablet area, sensitivity, offset or keys is on <Link to="/setup">Setup Settings</Link>.
                 </>
               }
             >

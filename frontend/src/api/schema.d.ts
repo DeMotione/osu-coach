@@ -365,8 +365,52 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Aim: quadrants, playfield, directions, distances, calibration */
+        /** Aim: quadrants, directions, distances, calibration */
         get: operations["aim_api_profile_aim_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/aim-heat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where on the playfield you miss
+         * @description ``misses``: the share of the notes at each spot you missed; ``slider_ends``: the share of the slider ends there
+         *     you missed (of the sliders whose head you hit). Only the plays played from ``since`` up to ``until`` (not
+         *     included; ISO 8601, UTC without an offset) count; each is open when left out.
+         */
+        get: operations["aim_heat_api_profile_aim_heat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/aim-over-under": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which jumps you overaim and underaim
+         * @description The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they
+         *     ask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)
+         *     count; each is open when left out.
+         */
+        get: operations["aim_over_under_api_profile_aim_over_under_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -506,6 +550,90 @@ export interface paths {
          *     compares with your other plays of the map. The play is saved in the progress history.
          */
         post: operations["report_api_check_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Watch one replay
+         * @description The replay to watch on the map: the notes as they were played, the cursor frame by frame, how each note was
+         *     judged, and the misses, slider breaks and missed slider ends to jump to.
+         */
+        post: operations["playback_api_check_playback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The background image of a replay's map
+         * @description Read from the map's folder (osu!stable's Songs): nothing is copied or downloaded. 404 ``no_background``: none
+         *     on this computer (osu!lazer keeps it under a hashed name, a downloaded map has none).
+         */
+        get: operations["background_api_check_background_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The music of a replay's map
+         * @description Read from the map's folder (osu!stable's Songs), or the copy POST /api/check/music downloaded, in parts as the
+         *     player asks (Range). 404 ``no_audio``: none on this computer (osu!lazer keeps it under a hashed name).
+         */
+        get: operations["audio_api_check_audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/check/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download the music of a replay's map (background job)
+         * @description For a map whose music isn't on this computer (osu!lazer's): its beatmap set is downloaded from a mirror and
+         *     only the song is kept, with the last heard few (250 MB at most). 409 ``offline`` when downloads are off.
+         */
+        post: operations["download_music_api_check_music_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -856,6 +984,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The skins the replay player can draw with
+         * @description The skins imported, osu!stable's Skins folder and the skins exported in osu!lazer (Settings → Skin → Export;
+         *     lazer keeps its skins in its own database, so a skin is read from its export).
+         */
+        get: operations["listing_api_skins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/chosen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The skin the replays are drawn with (null: osu! coach's own look) */
+        get: operations["chosen_api_skins_chosen_get"];
+        /** Draw the replays with a skin */
+        put: operations["choose_api_skins_chosen_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a skin (.osk) and draw with it */
+        post: operations["upload_api_skins_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skins/{sid}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An image or sound of an imported skin */
+        get: operations["file_api_skins__sid__files__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/map-pool/files": {
         parameters: {
             query?: never;
@@ -1003,6 +1204,91 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /**
+         * AimHeat
+         * @description Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own
+         *     position (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:
+         *     only the misses of spots missed clearly and surely more than your average come with it, with their heat.
+         */
+        AimHeat: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "misses" | "slider_ends";
+            /**
+             * Average
+             * @description Your miss rate over the notes counted (0–1), weighted by play.
+             */
+            average: number | null;
+            /**
+             * Notes
+             * @description Notes (or slider ends whose slider's head was hit) counted, not weighted.
+             */
+            notes: number;
+            /**
+             * Misses
+             * @description Misses counted.
+             */
+            misses: number;
+            /**
+             * Plays
+             * @description Plays counted.
+             */
+            plays: number;
+            /**
+             * Level
+             * @description Your level (★) the plays are weighed against.
+             */
+            level: number | null;
+            /**
+             * Above Level
+             * @description ★ above your level from which a play doesn't count.
+             */
+            above_level: number;
+            left_out: components["schemas"]["AimHeatLeftOut"];
+            /**
+             * X
+             * @description The misses of the hot spots: x (osu!px).
+             */
+            x: number[];
+            /**
+             * Y
+             * @description Their y (osu!px, down).
+             */
+            y: number[];
+            /**
+             * Heat
+             * @description How hot each one's spot is (0–1): how much worse than usual, and how surely.
+             */
+            heat: number[];
+            /**
+             * Ratio
+             * @description Each one's spot: its miss rate / your average.
+             */
+            ratio: number[];
+        };
+        /**
+         * AimHeatLeftOut
+         * @description What the map of misses doesn't count, and why.
+         */
+        AimHeatLeftOut: {
+            /**
+             * Stream Notes
+             * @description Notes of a tight burst or stream (circles overlapping) after its first: missing them is the tapping. A spaced stream's notes count: the cursor travels to each.
+             */
+            stream_notes: number;
+            /**
+             * Tapping Misses
+             * @description Misses of the tapping (early, late, notelock, no press with the cursor on the note): their notes count as not missed.
+             */
+            tapping_misses: number;
+            /**
+             * Hard Plays
+             * @description Plays more than `above_level` ★ above the player's level: not counted.
+             */
+            hard_plays: number;
+        };
         /** AimKpis */
         AimKpis: {
             /** Jump Miss Rate */
@@ -1015,13 +1301,56 @@ export interface components {
              */
             jump_along_pct: number | null;
         };
+        /**
+         * AimOverUnder
+         * @description Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement
+         *     from where your cursor started (#199): as you saw them, HR / Mirror included.
+         */
+        AimOverUnder: {
+            /**
+             * Jumps
+             * @description Jumps counted (1+ circle widths from the previous note), not weighted.
+             */
+            jumps: number;
+            /**
+             * Misses
+             * @description Of them missed by aim.
+             */
+            misses: number;
+            /**
+             * Beside
+             * @description Of the misses: landed more to the note's side than past or short of it.
+             */
+            beside: number;
+            /**
+             * Plays
+             * @description Plays counted.
+             */
+            plays: number;
+            /**
+             * Level
+             * @description Your level (★) the plays are weighed against.
+             */
+            level: number | null;
+            /**
+             * Above Level
+             * @description ★ above your level from which a play doesn't count.
+             */
+            above_level: number;
+            /**
+             * Hard Plays
+             * @description Plays more than `above_level` ★ above the player's level: not counted.
+             */
+            hard_plays: number;
+            over: components["schemas"]["AimedWrong"];
+            under: components["schemas"]["AimedWrong"];
+        };
         /** AimPage */
         AimPage: {
             kpis: components["schemas"]["AimKpis"];
             worst_quadrant: components["schemas"]["WorstQuadrant"] | null;
             /** Quadrants */
             quadrants: components["schemas"]["QuadrantCell"][];
-            grid: components["schemas"]["PlayfieldGrid"];
             /** Directions */
             directions: components["schemas"]["DirectionRow"][];
             /** Distances */
@@ -1041,6 +1370,43 @@ export interface components {
              * @description Misses on normal-speed jumps and notes vs expected.
              */
             normal_ratio: number;
+        };
+        /**
+         * AimedWrong
+         * @description The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than
+         *     usual: one entry per miss of theirs, at where the note was from where the cursor started.
+         */
+        AimedWrong: {
+            /**
+             * Average
+             * @description The share of your jumps missed this way (0–1), weighted by play.
+             */
+            average: number | null;
+            /**
+             * Misses
+             * @description Jumps missed this way.
+             */
+            misses: number;
+            /**
+             * X
+             * @description The misses of the hot movements: osu!px to the right of the start.
+             */
+            x: number[];
+            /**
+             * Y
+             * @description Their osu!px below the start.
+             */
+            y: number[];
+            /**
+             * Heat
+             * @description How hot each one's movement is (0–1): how much worse, and how surely.
+             */
+            heat: number[];
+            /**
+             * Ratio
+             * @description Each one's movement: its share missed this way / your average.
+             */
+            ratio: number[];
         };
         /** AnalysedReplay */
         AnalysedReplay: {
@@ -1359,6 +1725,14 @@ export interface components {
              * @description .osu and .osz files
              */
             files: string[];
+        };
+        /** Body_upload_api_skins_uploads_post */
+        Body_upload_api_skins_uploads_post: {
+            /**
+             * File
+             * @description An osu! skin (.osk)
+             */
+            file: string;
         };
         /** Body_upload_api_uploads_post */
         Body_upload_api_uploads_post: {
@@ -2592,6 +2966,59 @@ export interface components {
             /** Description */
             description: string;
         };
+        /**
+         * MusicJob
+         * @description The music of a replay's map, downloaded for the replay player (#199).
+         */
+        MusicJob: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed" | "cancelled";
+            /**
+             * Progress
+             * @description 0–1 when known.
+             */
+            progress: number | null;
+            /** Message */
+            message: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Code
+             * @description A failed job's error code (stable, like an error response's).
+             */
+            code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Cancellable
+             * @description Whether POST /api/jobs/{id}/cancel can stop it.
+             */
+            cancellable: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "map_music";
+            result: components["schemas"]["MusicResult"] | null;
+        };
+        /** MusicResult */
+        MusicResult: {
+            /**
+             * Found
+             * @description The map's music is here now (GET /api/check/audio serves it).
+             */
+            found: boolean;
+        };
         /** NewPlay */
         NewPlay: {
             /**
@@ -2946,24 +3373,217 @@ export interface components {
              */
             marks: components["schemas"]["TimingMark"][];
         };
+        /**
+         * Playback
+         * @description One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong.
+         */
+        Playback: {
+            /**
+             * Radius
+             * @description A circle's radius, osu!px.
+             */
+            radius: number;
+            /**
+             * Preempt
+             * @description ms a note shows before its time.
+             */
+            preempt: number;
+            /**
+             * Fade In
+             * @description ms a note takes to appear.
+             */
+            fade_in: number;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Rate
+             * @description The play's speed (DT 1.5): map ms per real ms.
+             */
+            rate: number;
+            /**
+             * Hit300
+             * @description Map ms either side of a note's time that a hit is a 300.
+             */
+            hit300: number;
+            /**
+             * Hit100
+             * @description … a 100.
+             */
+            hit100: number;
+            /**
+             * Hit50
+             * @description … a 50 (later or earlier: a miss).
+             */
+            hit50: number;
+            /**
+             * Start
+             * @description Map time (ms) the player starts at.
+             */
+            start: number;
+            /**
+             * End
+             * @description Map time (ms) the player ends at.
+             */
+            end: number;
+            frames: components["schemas"]["PlaybackFrames"];
+            /** Notes */
+            notes: components["schemas"]["PlaybackNote"][];
+            /**
+             * Mistakes
+             * @description Misses, slider breaks and missed slider ends, in time order.
+             */
+            mistakes: components["schemas"]["PlaybackMistake"][];
+            /**
+             * Set Id
+             * @description The map's beatmap set on osu.ppy.sh (0: unknown).
+             * @default 0
+             */
+            set_id: number;
+            /**
+             * Background
+             * @description The map's background image is on this computer (GET /api/check/background serves it).
+             * @default false
+             */
+            background: boolean;
+            /**
+             * Audio
+             * @description The map's music is on this computer (GET /api/check/audio serves it).
+             * @default false
+             */
+            audio: boolean;
+            /**
+             * Audio Download
+             * @description The map's music isn't on this computer but may be downloaded (POST /api/check/music); then GET /api/check/audio serves it.
+             * @default false
+             */
+            audio_download: boolean;
+        };
+        /**
+         * PlaybackFrames
+         * @description The cursor frame by frame, one list per field (the same length).
+         */
+        PlaybackFrames: {
+            /**
+             * T
+             * @description Map time, ms.
+             */
+            t: number[];
+            /**
+             * X
+             * @description osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here).
+             */
+            x: number[];
+            /**
+             * Y
+             * @description osu!px, 0–384.
+             */
+            y: number[];
+            /**
+             * Keys
+             * @description The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16).
+             */
+            keys: number[];
+        };
+        /** PlaybackMistake */
+        PlaybackMistake: {
+            /**
+             * Time
+             * @description Map time, ms: when it happened.
+             */
+            time: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "miss" | "slider_break" | "slider_end";
+            /**
+             * X
+             * @description Where: the note, the point of the slider where it broke, or its end (osu!px).
+             */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Reason
+             * @description aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end.
+             */
+            reason: string;
+            /**
+             * Label
+             * @description What happened, in words.
+             */
+            label: string;
+            /**
+             * Timestamp
+             * @description Map time as the osu! editor shows it (mm:ss:mmm).
+             */
+            timestamp: string;
+        };
+        /** PlaybackNote */
+        PlaybackNote: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "circle" | "slider" | "spinner";
+            /**
+             * Time
+             * @description Map time, ms.
+             */
+            time: number;
+            /** End Time */
+            end_time: number;
+            /**
+             * X
+             * @description osu!px as played (stacked, flipped by HR / Mirror).
+             */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Combo
+             * @description Its number in its combo, 1 first.
+             */
+            combo: number;
+            /**
+             * Colour
+             * @description The combo's number in the map, 0 first: the skin's combo colours in turn.
+             */
+            colour: number;
+            /**
+             * Spans
+             * @description A slider's runs along its path (1 + repeats).
+             */
+            spans: number;
+            /**
+             * Path
+             * @description A slider's body: x0, y0, x1, y1, … from the head (empty for the rest).
+             */
+            path: number[];
+            /**
+             * Result
+             * @description 300 / 100 / 50 / 0; -1: not judged (the play ended before it).
+             */
+            result: number;
+            /** Head Hit */
+            head_hit: boolean;
+            /**
+             * End Hit
+             * @description Whether a slider's end was held; null for the rest.
+             */
+            end_hit: boolean | null;
+            /**
+             * Error
+             * @description Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit.
+             */
+            error: number | null;
+        };
         /** PlayerCount */
         PlayerCount: {
             /** Name */
             name: string;
             /** Replays */
             replays: number;
-        };
-        /** PlayfieldGrid */
-        PlayfieldGrid: {
-            /** X */
-            x: number[];
-            /** Y */
-            y: number[];
-            /**
-             * Rate
-             * @description Miss rate % per cell, rows top to bottom.
-             */
-            rate: (number | null)[][];
         };
         /** Playlist */
         Playlist: {
@@ -3826,6 +4446,16 @@ export interface components {
              */
             area_y_mm?: number | null;
             /**
+             * Tablet W Mm
+             * @description The tablet's whole active area, width.
+             */
+            tablet_w_mm?: number | null;
+            /**
+             * Tablet H Mm
+             * @description The tablet's whole active area, height.
+             */
+            tablet_h_mm?: number | null;
+            /**
              * Screen W Px
              * @default 1920
              */
@@ -3915,6 +4545,16 @@ export interface components {
              * @description Area centre (OpenTabletDriver Y).
              */
             area_y_mm?: number | null;
+            /**
+             * Tablet W Mm
+             * @description The tablet's whole active area, width.
+             */
+            tablet_w_mm?: number | null;
+            /**
+             * Tablet H Mm
+             * @description The tablet's whole active area, height.
+             */
+            tablet_h_mm?: number | null;
             /**
              * Screen W Px
              * @default 1920
@@ -4174,6 +4814,108 @@ export interface components {
              * @enum {string}
              */
             unit: "score" | "stars";
+        };
+        /**
+         * Skin
+         * @description A skin to draw with: its images by element (hitcircle, approachcircle, default-0 … default-9, cursor …) and
+         *     what its skin.ini says.
+         */
+        Skin: {
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            ini: components["schemas"]["SkinIni"];
+            /** Elements */
+            elements: {
+                [key: string]: components["schemas"]["SkinElement"];
+            };
+        };
+        /** SkinChoice */
+        SkinChoice: {
+            /**
+             * Ref
+             * @description A `ref` of `GET /api/skins`; null: osu! coach's own look.
+             */
+            ref: string | null;
+        };
+        /** SkinElement */
+        SkinElement: {
+            /**
+             * Url
+             * @description Where the image is served.
+             */
+            url: string;
+            /**
+             * Scale
+             * @description 2 for an @2x image (drawn at half its size).
+             */
+            scale: number;
+        };
+        /** SkinEntry */
+        SkinEntry: {
+            /**
+             * Ref
+             * @description Names the skin in `PUT /api/skins/chosen`.
+             */
+            ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description stable: osu!stable's Skins folder; lazer: exported in osu!lazer; file: an .osk added here.
+             * @enum {string}
+             */
+            source: "stable" | "lazer" | "file";
+            /**
+             * Imported
+             * @description Whether it was imported already (choosing it is then instant).
+             */
+            imported: boolean;
+            /**
+             * In Use
+             * @description The skin osu!stable is set to.
+             */
+            in_use: boolean;
+        };
+        /** SkinIni */
+        SkinIni: {
+            /**
+             * Combo Colours
+             * @description RGB, 0–255.
+             */
+            combo_colours: number[][];
+            /** Slider Border */
+            slider_border: number[];
+            /**
+             * Slider Track
+             * @description null: the combo colour, darkened.
+             */
+            slider_track: number[] | null;
+            /** Slider Ball */
+            slider_ball: number[] | null;
+            /** Allow Slider Ball Tint */
+            allow_slider_ball_tint: boolean;
+            /** Cursor Expand */
+            cursor_expand: boolean;
+            /** Cursor Rotate */
+            cursor_rotate: boolean;
+            /** Cursor Centre */
+            cursor_centre: boolean;
+            /** Overlay Above Number */
+            overlay_above_number: boolean;
+            /** Hit Circle Overlap */
+            hit_circle_overlap: number;
+        };
+        /** SkinList */
+        SkinList: {
+            /**
+             * Chosen
+             * @description The `ref` of the skin the replay player draws with; null: osu! coach's own look.
+             */
+            chosen: string | null;
+            /** Skins */
+            skins: components["schemas"]["SkinEntry"][];
         };
         /** SkippedReplay */
         SkippedReplay: {
@@ -5134,7 +5876,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"])[];
+                    "application/json": (components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"])[];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
@@ -5165,7 +5907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"];
+                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */
@@ -5205,7 +5947,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"];
+                    "application/json": components["schemas"]["ScanJob"] | components["schemas"]["AnalysisJob"] | components["schemas"]["LazerSendJob"] | components["schemas"]["OszJob"] | components["schemas"]["PlayGoalJob"] | components["schemas"]["PlaylistJob"] | components["schemas"]["RatingsJob"] | components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */
@@ -5344,6 +6086,89 @@ export interface operations {
             };
             /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    aim_heat_api_profile_aim_heat_get: {
+        parameters: {
+            query?: {
+                kind?: "misses" | "slider_ends";
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AimHeat"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    aim_over_under_api_profile_aim_over_under_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AimOverUnder"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5584,6 +6409,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckReport"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    playback_api_check_playback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playback"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    background_api_check_background_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    audio_api_check_audio_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                    "audio/ogg": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    download_music_api_check_music_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicJob"];
                 };
             };
             /** @description Not found; `code` says what is missing. */
@@ -6398,6 +7425,153 @@ export interface operations {
             };
             /** @description Required local data is unavailable or incompatible; `code` identifies it. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listing_api_skins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+        };
+    };
+    chosen_api_skins_chosen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skin"] | null;
+                };
+            };
+        };
+    };
+    choose_api_skins_chosen_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkinChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    upload_api_skins_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_skins_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinList"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    file_api_skins__sid__files__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

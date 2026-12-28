@@ -187,10 +187,66 @@ class QuadrantCell(BaseModel):
     objects: float
 
 
-class PlayfieldGrid(BaseModel):
-    x: list[float]
-    y: list[float]
-    rate: list[list[float | None]] = Field(description="Miss rate % per cell, rows top to bottom.")
+class AimHeatLeftOut(BaseModel):
+    """What the map of misses doesn't count, and why."""
+
+    stream_notes: int = Field(
+        description="Notes of a tight burst or stream (circles overlapping) after its first: missing them is the "
+        "tapping. A spaced stream's notes count: the cursor travels to each."
+    )
+    tapping_misses: int = Field(
+        description="Misses of the tapping (early, late, notelock, no press with the cursor on the note): "
+        "their notes count as not missed."
+    )
+    hard_plays: int = Field(description="Plays more than `above_level` ★ above the player's level: not counted.")
+
+
+class AimHeat(BaseModel):
+    """Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own
+    position (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:
+    only the misses of spots missed clearly and surely more than your average come with it, with their heat."""
+
+    kind: Literal["misses", "slider_ends"]
+    average: float | None = Field(description="Your miss rate over the notes counted (0–1), weighted by play.")
+    notes: int = Field(description="Notes (or slider ends whose slider's head was hit) counted, not weighted.")
+    misses: int = Field(description="Misses counted.")
+    plays: int = Field(description="Plays counted.")
+    level: float | None = Field(description="Your level (★) the plays are weighed against.")
+    above_level: float = Field(description="★ above your level from which a play doesn't count.")
+    left_out: AimHeatLeftOut
+    x: list[float] = Field(description="The misses of the hot spots: x (osu!px).")
+    y: list[float] = Field(description="Their y (osu!px, down).")
+    heat: list[float] = Field(
+        description="How hot each one's spot is (0–1): how much worse than usual, and how surely."
+    )
+    ratio: list[float] = Field(description="Each one's spot: its miss rate / your average.")
+
+
+class AimedWrong(BaseModel):
+    """The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than
+    usual: one entry per miss of theirs, at where the note was from where the cursor started."""
+
+    average: float | None = Field(description="The share of your jumps missed this way (0–1), weighted by play.")
+    misses: int = Field(description="Jumps missed this way.")
+    x: list[float] = Field(description="The misses of the hot movements: osu!px to the right of the start.")
+    y: list[float] = Field(description="Their osu!px below the start.")
+    heat: list[float] = Field(description="How hot each one's movement is (0–1): how much worse, and how surely.")
+    ratio: list[float] = Field(description="Each one's movement: its share missed this way / your average.")
+
+
+class AimOverUnder(BaseModel):
+    """Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement
+    from where your cursor started (#199): as you saw them, HR / Mirror included."""
+
+    jumps: int = Field(description="Jumps counted (1+ circle widths from the previous note), not weighted.")
+    misses: int = Field(description="Of them missed by aim.")
+    beside: int = Field(description="Of the misses: landed more to the note's side than past or short of it.")
+    plays: int = Field(description="Plays counted.")
+    level: float | None = Field(description="Your level (★) the plays are weighed against.")
+    above_level: float = Field(description="★ above your level from which a play doesn't count.")
+    hard_plays: int = Field(description="Plays more than `above_level` ★ above the player's level: not counted.")
+    over: AimedWrong
+    under: AimedWrong
 
 
 class DirectionRow(BaseModel):
@@ -217,7 +273,6 @@ class AimPage(BaseModel):
     kpis: AimKpis
     worst_quadrant: WorstQuadrant | None
     quadrants: list[QuadrantCell]
-    grid: PlayfieldGrid
     directions: list[DirectionRow]
     distances: list[DistanceRow]
     angles: list[AngleRow]

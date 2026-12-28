@@ -754,6 +754,9 @@
                       },
                       {
                         "$ref": "#/components/schemas/RatingsJob"
+                      },
+                      {
+                        "$ref": "#/components/schemas/MusicJob"
                       }
                     ],
                     "discriminator": {
@@ -765,7 +768,8 @@
                         "osz_download": "#/components/schemas/OszJob",
                         "play_goal": "#/components/schemas/PlayGoalJob",
                         "playlist": "#/components/schemas/PlaylistJob",
-                        "ratings": "#/components/schemas/RatingsJob"
+                        "ratings": "#/components/schemas/RatingsJob",
+                        "map_music": "#/components/schemas/MusicJob"
                       }
                     }
                   },
@@ -832,6 +836,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/RatingsJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MusicJob"
                     }
                   ],
                   "discriminator": {
@@ -843,7 +850,8 @@
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
                       "playlist": "#/components/schemas/PlaylistJob",
-                      "ratings": "#/components/schemas/RatingsJob"
+                      "ratings": "#/components/schemas/RatingsJob",
+                      "map_music": "#/components/schemas/MusicJob"
                     }
                   },
                   "title": "Response Get Job Api Jobs  Job Id  Get"
@@ -920,6 +928,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/RatingsJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MusicJob"
                     }
                   ],
                   "discriminator": {
@@ -931,7 +942,8 @@
                       "osz_download": "#/components/schemas/OszJob",
                       "play_goal": "#/components/schemas/PlayGoalJob",
                       "playlist": "#/components/schemas/PlaylistJob",
-                      "ratings": "#/components/schemas/RatingsJob"
+                      "ratings": "#/components/schemas/RatingsJob",
+                      "map_music": "#/components/schemas/MusicJob"
                     }
                   },
                   "title": "Response Cancel Job Api Jobs  Job Id  Cancel Post"
@@ -1074,7 +1086,7 @@
         "tags": [
           "Analysis"
         ],
-        "summary": "Aim: quadrants, playfield, directions, distances, calibration",
+        "summary": "Aim: quadrants, directions, distances, calibration",
         "operationId": "aim_api_profile_aim_get",
         "responses": {
           "200": {
@@ -1089,6 +1101,176 @@
           },
           "409": {
             "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/aim-heat": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Where on the playfield you miss",
+        "description": "``misses``: the share of the notes at each spot you missed; ``slider_ends``: the share of the slider ends there\nyou missed (of the sliders whose head you hit). Only the plays played from ``since`` up to ``until`` (not\nincluded; ISO 8601, UTC without an offset) count; each is open when left out.",
+        "operationId": "aim_heat_api_profile_aim_heat_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "misses",
+                "slider_ends"
+              ],
+              "type": "string",
+              "default": "misses",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AimHeat"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/aim-over-under": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Which jumps you overaim and underaim",
+        "description": "The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they\nask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)\ncount; each is open when left out.",
+        "operationId": "aim_over_under_api_profile_aim_over_under_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AimOverUnder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1472,6 +1654,250 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CheckReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/playback": {
+      "post": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "Watch one replay",
+        "description": "The replay to watch on the map: the notes as they were played, the cursor frame by frame, how each note was\njudged, and the misses, slider breaks and missed slider ends to jump to.",
+        "operationId": "playback_api_check_playback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Playback"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/background": {
+      "get": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "The background image of a replay's map",
+        "description": "Read from the map's folder (osu!stable's Songs): nothing is copied or downloaded. 404 ``no_background``: none\non this computer (osu!lazer keeps it under a hashed name, a downloaded map has none).",
+        "operationId": "background_api_check_background_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/audio": {
+      "get": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "The music of a replay's map",
+        "description": "Read from the map's folder (osu!stable's Songs), or the copy POST /api/check/music downloaded, in parts as the\nplayer asks (Range). 404 ``no_audio``: none on this computer (osu!lazer keeps it under a hashed name).",
+        "operationId": "audio_api_check_audio_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/mpeg": {},
+              "audio/ogg": {}
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check/music": {
+      "post": {
+        "tags": [
+          "Detailed Map Analysis"
+        ],
+        "summary": "Download the music of a replay's map (background job)",
+        "description": "For a map whose music isn't on this computer (osu!lazer's): its beatmap set is downloaded from a mirror and\nonly the song is kept, with the last heard few (250 MB at most). 409 ``offline`` when downloads are off.",
+        "operationId": "download_music_api_check_music_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicJob"
                 }
               }
             }
@@ -2707,6 +3133,196 @@
         }
       }
     },
+    "/api/skins": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "The skins the replay player can draw with",
+        "description": "The skins imported, osu!stable's Skins folder and the skins exported in osu!lazer (Settings → Skin → Export;\nlazer keeps its skins in its own database, so a skin is read from its export).",
+        "operationId": "listing_api_skins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/chosen": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "The skin the replays are drawn with (null: osu! coach's own look)",
+        "operationId": "chosen_api_skins_chosen_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Skin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Chosen Api Skins Chosen Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "Draw the replays with a skin",
+        "operationId": "choose_api_skins_chosen_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkinChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/uploads": {
+      "post": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "Add a skin (.osk) and draw with it",
+        "operationId": "upload_api_skins_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_skins_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkinList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skins/{sid}/files/{name}": {
+      "get": {
+        "tags": [
+          "Skins"
+        ],
+        "summary": "An image or sound of an imported skin",
+        "operationId": "file_api_skins__sid__files__name__get",
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found; `code` says what is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/map-pool/files": {
       "post": {
         "tags": [
@@ -3181,6 +3797,141 @@
         ],
         "title": "AccuracyEstimate"
       },
+      "AimHeat": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "misses",
+              "slider_ends"
+            ],
+            "title": "Kind"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "Your miss rate over the notes counted (0–1), weighted by play."
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes",
+            "description": "Notes (or slider ends whose slider's head was hit) counted, not weighted."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses",
+            "description": "Misses counted."
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays",
+            "description": "Plays counted."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Your level (★) the plays are weighed against."
+          },
+          "above_level": {
+            "type": "number",
+            "title": "Above Level",
+            "description": "★ above your level from which a play doesn't count."
+          },
+          "left_out": {
+            "$ref": "#/components/schemas/AimHeatLeftOut"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The misses of the hot spots: x (osu!px)."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "Their y (osu!px, down)."
+          },
+          "heat": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Heat",
+            "description": "How hot each one's spot is (0–1): how much worse than usual, and how surely."
+          },
+          "ratio": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ratio",
+            "description": "Each one's spot: its miss rate / your average."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "average",
+          "notes",
+          "misses",
+          "plays",
+          "level",
+          "above_level",
+          "left_out",
+          "x",
+          "y",
+          "heat",
+          "ratio"
+        ],
+        "title": "AimHeat",
+        "description": "Where on the playfield you miss clearly more than usual (#199). Each miss counted is measured at its own\nposition (osu!px of the 512 × 384 playfield as you saw it, HR / Mirror included) against the notes around it:\nonly the misses of spots missed clearly and surely more than your average come with it, with their heat."
+      },
+      "AimHeatLeftOut": {
+        "properties": {
+          "stream_notes": {
+            "type": "integer",
+            "title": "Stream Notes",
+            "description": "Notes of a tight burst or stream (circles overlapping) after its first: missing them is the tapping. A spaced stream's notes count: the cursor travels to each."
+          },
+          "tapping_misses": {
+            "type": "integer",
+            "title": "Tapping Misses",
+            "description": "Misses of the tapping (early, late, notelock, no press with the cursor on the note): their notes count as not missed."
+          },
+          "hard_plays": {
+            "type": "integer",
+            "title": "Hard Plays",
+            "description": "Plays more than `above_level` ★ above the player's level: not counted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "stream_notes",
+          "tapping_misses",
+          "hard_plays"
+        ],
+        "title": "AimHeatLeftOut",
+        "description": "What the map of misses doesn't count, and why."
+      },
       "AimKpis": {
         "properties": {
           "jump_miss_rate": {
@@ -3226,6 +3977,72 @@
         ],
         "title": "AimKpis"
       },
+      "AimOverUnder": {
+        "properties": {
+          "jumps": {
+            "type": "integer",
+            "title": "Jumps",
+            "description": "Jumps counted (1+ circle widths from the previous note), not weighted."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses",
+            "description": "Of them missed by aim."
+          },
+          "beside": {
+            "type": "integer",
+            "title": "Beside",
+            "description": "Of the misses: landed more to the note's side than past or short of it."
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays",
+            "description": "Plays counted."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "Your level (★) the plays are weighed against."
+          },
+          "above_level": {
+            "type": "number",
+            "title": "Above Level",
+            "description": "★ above your level from which a play doesn't count."
+          },
+          "hard_plays": {
+            "type": "integer",
+            "title": "Hard Plays",
+            "description": "Plays more than `above_level` ★ above the player's level: not counted."
+          },
+          "over": {
+            "$ref": "#/components/schemas/AimedWrong"
+          },
+          "under": {
+            "$ref": "#/components/schemas/AimedWrong"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jumps",
+          "misses",
+          "beside",
+          "plays",
+          "level",
+          "above_level",
+          "hard_plays",
+          "over",
+          "under"
+        ],
+        "title": "AimOverUnder",
+        "description": "Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement\nfrom where your cursor started (#199): as you saw them, HR / Mirror included."
+      },
       "AimPage": {
         "properties": {
           "kpis": {
@@ -3247,9 +4064,6 @@
             },
             "type": "array",
             "title": "Quadrants"
-          },
-          "grid": {
-            "$ref": "#/components/schemas/PlayfieldGrid"
           },
           "directions": {
             "items": {
@@ -3278,7 +4092,6 @@
           "kpis",
           "worst_quadrant",
           "quadrants",
-          "grid",
           "directions",
           "distances",
           "angles"
@@ -3304,6 +4117,70 @@
           "normal_ratio"
         ],
         "title": "AimSplit"
+      },
+      "AimedWrong": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "The share of your jumps missed this way (0–1), weighted by play."
+          },
+          "misses": {
+            "type": "integer",
+            "title": "Misses",
+            "description": "Jumps missed this way."
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The misses of the hot movements: osu!px to the right of the start."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "Their osu!px below the start."
+          },
+          "heat": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Heat",
+            "description": "How hot each one's movement is (0–1): how much worse, and how surely."
+          },
+          "ratio": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ratio",
+            "description": "Each one's movement: its share missed this way / your average."
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "misses",
+          "x",
+          "y",
+          "heat",
+          "ratio"
+        ],
+        "title": "AimedWrong",
+        "description": "The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than\nusual: one entry per miss of theirs, at where the note was from where the cursor started."
       },
       "AnalysedReplay": {
         "properties": {
@@ -4019,6 +4896,21 @@
           "files"
         ],
         "title": "Body_read_files_api_map_pool_files_post"
+      },
+      "Body_upload_api_skins_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "An osu! skin (.osk)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_skins_uploads_post"
       },
       "Body_upload_api_uploads_post": {
         "properties": {
@@ -7430,6 +8322,129 @@
         ],
         "title": "MissCauseMeta"
       },
+      "MusicJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress",
+            "description": "0–1 when known."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "A failed job's error code (stable, like an error response's)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "cancellable": {
+            "type": "boolean",
+            "title": "Cancellable",
+            "description": "Whether POST /api/jobs/{id}/cancel can stop it."
+          },
+          "kind": {
+            "type": "string",
+            "const": "map_music",
+            "title": "Kind"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MusicResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "message",
+          "error",
+          "created_at",
+          "finished_at",
+          "cancellable",
+          "kind",
+          "result"
+        ],
+        "title": "MusicJob",
+        "description": "The music of a replay's map, downloaded for the replay player (#199)."
+      },
+      "MusicResult": {
+        "properties": {
+          "found": {
+            "type": "boolean",
+            "title": "Found",
+            "description": "The map's music is here now (GET /api/check/audio serves it)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "title": "MusicResult"
+      },
       "NewPlay": {
         "properties": {
           "path": {
@@ -8496,6 +9511,321 @@
         ],
         "title": "PlayTiming"
       },
+      "Playback": {
+        "properties": {
+          "radius": {
+            "type": "number",
+            "title": "Radius",
+            "description": "A circle's radius, osu!px."
+          },
+          "preempt": {
+            "type": "number",
+            "title": "Preempt",
+            "description": "ms a note shows before its time."
+          },
+          "fade_in": {
+            "type": "number",
+            "title": "Fade In",
+            "description": "ms a note takes to appear."
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "The play's speed (DT 1.5): map ms per real ms."
+          },
+          "hit300": {
+            "type": "number",
+            "title": "Hit300",
+            "description": "Map ms either side of a note's time that a hit is a 300."
+          },
+          "hit100": {
+            "type": "number",
+            "title": "Hit100",
+            "description": "… a 100."
+          },
+          "hit50": {
+            "type": "number",
+            "title": "Hit50",
+            "description": "… a 50 (later or earlier: a miss)."
+          },
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "Map time (ms) the player starts at."
+          },
+          "end": {
+            "type": "number",
+            "title": "End",
+            "description": "Map time (ms) the player ends at."
+          },
+          "frames": {
+            "$ref": "#/components/schemas/PlaybackFrames"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybackNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybackMistake"
+            },
+            "type": "array",
+            "title": "Mistakes",
+            "description": "Misses, slider breaks and missed slider ends, in time order."
+          },
+          "set_id": {
+            "type": "integer",
+            "title": "Set Id",
+            "description": "The map's beatmap set on osu.ppy.sh (0: unknown).",
+            "default": 0
+          },
+          "background": {
+            "type": "boolean",
+            "title": "Background",
+            "description": "The map's background image is on this computer (GET /api/check/background serves it).",
+            "default": false
+          },
+          "audio": {
+            "type": "boolean",
+            "title": "Audio",
+            "description": "The map's music is on this computer (GET /api/check/audio serves it).",
+            "default": false
+          },
+          "audio_download": {
+            "type": "boolean",
+            "title": "Audio Download",
+            "description": "The map's music isn't on this computer but may be downloaded (POST /api/check/music); then GET /api/check/audio serves it.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "radius",
+          "preempt",
+          "fade_in",
+          "hidden",
+          "rate",
+          "hit300",
+          "hit100",
+          "hit50",
+          "start",
+          "end",
+          "frames",
+          "notes",
+          "mistakes"
+        ],
+        "title": "Playback",
+        "description": "One replay as the replay player draws it: the notes, the cursor and the moments where the play went wrong."
+      },
+      "PlaybackFrames": {
+        "properties": {
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "T",
+            "description": "Map time, ms."
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "osu!px, 0–512 (as played: HR / Mirror flips are in the notes, not here)."
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "osu!px, 0–384."
+          },
+          "keys": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Keys",
+            "description": "The keys held: M1 1, M2 2, K1 4, K2 8 (smoke 16)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "x",
+          "y",
+          "keys"
+        ],
+        "title": "PlaybackFrames",
+        "description": "The cursor frame by frame, one list per field (the same length)."
+      },
+      "PlaybackMistake": {
+        "properties": {
+          "time": {
+            "type": "number",
+            "title": "Time",
+            "description": "Map time, ms: when it happened."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "miss",
+              "slider_break",
+              "slider_end"
+            ],
+            "title": "Kind"
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "description": "Where: the note, the point of the slider where it broke, or its end (osu!px)."
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "aim, early, late, no_tap, lost, notelock, spinner; head, follow, released, key_swap; end."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What happened, in words."
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "Map time as the osu! editor shows it (mm:ss:mmm)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "kind",
+          "x",
+          "y",
+          "reason",
+          "label",
+          "timestamp"
+        ],
+        "title": "PlaybackMistake"
+      },
+      "PlaybackNote": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "slider",
+              "spinner"
+            ],
+            "title": "Kind"
+          },
+          "time": {
+            "type": "number",
+            "title": "Time",
+            "description": "Map time, ms."
+          },
+          "end_time": {
+            "type": "number",
+            "title": "End Time"
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "description": "osu!px as played (stacked, flipped by HR / Mirror)."
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "combo": {
+            "type": "integer",
+            "title": "Combo",
+            "description": "Its number in its combo, 1 first."
+          },
+          "colour": {
+            "type": "integer",
+            "title": "Colour",
+            "description": "The combo's number in the map, 0 first: the skin's combo colours in turn."
+          },
+          "spans": {
+            "type": "integer",
+            "title": "Spans",
+            "description": "A slider's runs along its path (1 + repeats)."
+          },
+          "path": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Path",
+            "description": "A slider's body: x0, y0, x1, y1, … from the head (empty for the rest)."
+          },
+          "result": {
+            "type": "integer",
+            "title": "Result",
+            "description": "300 / 100 / 50 / 0; -1: not judged (the play ended before it)."
+          },
+          "head_hit": {
+            "type": "boolean",
+            "title": "Head Hit"
+          },
+          "end_hit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Hit",
+            "description": "Whether a slider's end was held; null for the rest."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Map ms the note (a slider's head) was hit after its time, negative when early; null when not hit."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "time",
+          "end_time",
+          "x",
+          "y",
+          "combo",
+          "colour",
+          "spans",
+          "path",
+          "result",
+          "head_hit",
+          "end_hit",
+          "error"
+        ],
+        "title": "PlaybackNote"
+      },
       "PlayerCount": {
         "properties": {
           "name": {
@@ -8513,49 +9843,6 @@
           "replays"
         ],
         "title": "PlayerCount"
-      },
-      "PlayfieldGrid": {
-        "properties": {
-          "x": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "X"
-          },
-          "y": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Y"
-          },
-          "rate": {
-            "items": {
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Rate",
-            "description": "Miss rate % per cell, rows top to bottom."
-          }
-        },
-        "type": "object",
-        "required": [
-          "x",
-          "y",
-          "rate"
-        ],
-        "title": "PlayfieldGrid"
       },
       "Playlist": {
         "properties": {
@@ -10748,6 +12035,34 @@
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
           },
+          "tablet_w_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet W Mm",
+            "description": "The tablet's whole active area, width."
+          },
+          "tablet_h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet H Mm",
+            "description": "The tablet's whole active area, height."
+          },
           "screen_w_px": {
             "type": "integer",
             "maximum": 7680.0,
@@ -11063,6 +12378,34 @@
             ],
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
+          },
+          "tablet_w_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet W Mm",
+            "description": "The tablet's whole active area, width."
+          },
+          "tablet_h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet H Mm",
+            "description": "The tablet's whole active area, height."
           },
           "screen_w_px": {
             "type": "integer",
@@ -11692,6 +13035,239 @@
           "value"
         ],
         "title": "SkillValue"
+      },
+      "Skin": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ini": {
+            "$ref": "#/components/schemas/SkinIni"
+          },
+          "elements": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SkinElement"
+            },
+            "type": "object",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "ini",
+          "elements"
+        ],
+        "title": "Skin",
+        "description": "A skin to draw with: its images by element (hitcircle, approachcircle, default-0 … default-9, cursor …) and\nwhat its skin.ini says."
+      },
+      "SkinChoice": {
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "A `ref` of `GET /api/skins`; null: osu! coach's own look."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "SkinChoice"
+      },
+      "SkinElement": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Where the image is served."
+          },
+          "scale": {
+            "type": "integer",
+            "title": "Scale",
+            "description": "2 for an @2x image (drawn at half its size)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "scale"
+        ],
+        "title": "SkinElement"
+      },
+      "SkinEntry": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "Names the skin in `PUT /api/skins/chosen`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "lazer",
+              "file"
+            ],
+            "title": "Source",
+            "description": "stable: osu!stable's Skins folder; lazer: exported in osu!lazer; file: an .osk added here."
+          },
+          "imported": {
+            "type": "boolean",
+            "title": "Imported",
+            "description": "Whether it was imported already (choosing it is then instant)."
+          },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use",
+            "description": "The skin osu!stable is set to."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "source",
+          "imported",
+          "in_use"
+        ],
+        "title": "SkinEntry"
+      },
+      "SkinIni": {
+        "properties": {
+          "combo_colours": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Combo Colours",
+            "description": "RGB, 0–255."
+          },
+          "slider_border": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Slider Border"
+          },
+          "slider_track": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slider Track",
+            "description": "null: the combo colour, darkened."
+          },
+          "slider_ball": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slider Ball"
+          },
+          "allow_slider_ball_tint": {
+            "type": "boolean",
+            "title": "Allow Slider Ball Tint"
+          },
+          "cursor_expand": {
+            "type": "boolean",
+            "title": "Cursor Expand"
+          },
+          "cursor_rotate": {
+            "type": "boolean",
+            "title": "Cursor Rotate"
+          },
+          "cursor_centre": {
+            "type": "boolean",
+            "title": "Cursor Centre"
+          },
+          "overlay_above_number": {
+            "type": "boolean",
+            "title": "Overlay Above Number"
+          },
+          "hit_circle_overlap": {
+            "type": "integer",
+            "title": "Hit Circle Overlap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "combo_colours",
+          "slider_border",
+          "slider_track",
+          "slider_ball",
+          "allow_slider_ball_tint",
+          "cursor_expand",
+          "cursor_rotate",
+          "cursor_centre",
+          "overlay_above_number",
+          "hit_circle_overlap"
+        ],
+        "title": "SkinIni"
+      },
+      "SkinList": {
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen",
+            "description": "The `ref` of the skin the replay player draws with; null: osu! coach's own look."
+          },
+          "skins": {
+            "items": {
+              "$ref": "#/components/schemas/SkinEntry"
+            },
+            "type": "array",
+            "title": "Skins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chosen",
+          "skins"
+        ],
+        "title": "SkinList"
       },
       "SkippedReplay": {
         "properties": {

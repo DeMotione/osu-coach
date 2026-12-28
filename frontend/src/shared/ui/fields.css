@@ -218,6 +218,11 @@
     color var(--dur-fast);
 }
 
+/* compact, in a toolbar */
+.segmented--sm { padding: var(--s-0-5); }
+
+.segmented--sm > .segmented__option { height: 24px; padding: 0 var(--s-2); font-size: var(--t-xs); }
+
 .segmented__option input {
   position: absolute;
   opacity: 0;

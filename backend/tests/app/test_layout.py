@@ -17,6 +17,7 @@ SLICES = {
     "play_goals",
     "progress",
     "settings",
+    "skins",
     "system",
     "tips",
 }

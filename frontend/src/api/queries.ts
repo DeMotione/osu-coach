@@ -1,8 +1,8 @@
 /** Data hooks: one per endpoint, with the query keys they share. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
-import { ApiError, api, unwrap, type Schemas } from "./client";
+import { ApiError, api, unwrap, type Job, type Schemas } from "./client";
 
 const keys = {
   meta: ["meta"] as const,
@@ -21,24 +21,28 @@ const keys = {
   playlists: ["playlists"] as const,
   exports: ["exports"] as const,
   playGoals: ["play-goals"] as const,
+  skins: ["skins"] as const,
 };
 
 const RESTORE_POLL_MS = 700;
 
+const WATCHED = new Set<unknown>(["playback", "music"]);
+
+/** The replay being watched and its music, once loaded: a file on disk, the same after a scan or an analysis. Asking
+ * for it again would drop frames of the playing replay, and could start it (and its music) anew. */
+const watched = (q: Query) => q.queryKey[0] === keys.check[0] && WATCHED.has(q.queryKey[1]) && q.state.status === "success";
+
+const invalidateAll = (qc: QueryClient, queryKeys: readonly (readonly string[])[]) =>
+  Promise.all(queryKeys.map((queryKey) => qc.invalidateQueries({ queryKey, predicate: (q) => !watched(q) }))).then(() => undefined);
+
 /** Everything that is built from the analysed replays. */
 export function invalidateResults(qc: QueryClient): Promise<void> {
-  return Promise.all(
-    [keys.profile, keys.analysis, keys.progress, keys.goals, keys.maps, keys.playlists, keys.exports, keys.check, keys.playGoals].map(
-      (queryKey) => qc.invalidateQueries({ queryKey }),
-    ),
-  ).then(() => undefined);
+  return invalidateAll(qc, [keys.profile, keys.analysis, keys.progress, keys.goals, keys.maps, keys.playlists, keys.exports, keys.check, keys.playGoals]);
 }
 
 export function invalidateLibrary(qc: QueryClient): Promise<void> {
   // a scan finds replays of finished maps too: the completed maps follow it
-  return Promise.all([keys.library, keys.selection, keys.check, completedKey].map((queryKey) => qc.invalidateQueries({ queryKey }))).then(
-    () => undefined,
-  );
+  return invalidateAll(qc, [keys.library, keys.selection, keys.check, completedKey]);
 }
 
 // ------------------------------------------------------------------ system and settings
@@ -247,6 +251,28 @@ export const useClicks = (view: "screen" | "movement", filter: ClickFilter = {})
     placeholderData: keepPreviousData,
   });
 
+/** Which plays the heat map of misses counts: a time range (``until`` not included). */
+export interface DayFilter {
+  since?: string;
+  until?: string;
+}
+
+/** Where on the playfield the notes (or slider ends) were missed, as a share of what was there (#199). */
+export const useAimHeat = (kind: Schemas["AimHeat"]["kind"], filter: DayFilter = {}) =>
+  useQuery({
+    ...page(`aim-heat:${kind}`, () => unwrap(api.GET("/api/profile/aim-heat", { params: { query: { kind, ...filter } } }))),
+    queryKey: [...keys.profile, `aim-heat:${kind}`, filter],
+    placeholderData: keepPreviousData,
+  });
+
+/** Which jumps are overaimed and which underaimed, by their movement (#199). */
+export const useAimOverUnder = (filter: DayFilter = {}) =>
+  useQuery({
+    ...page("aim-over-under", () => unwrap(api.GET("/api/profile/aim-over-under", { params: { query: filter } }))),
+    queryKey: [...keys.profile, "aim-over-under", filter],
+    placeholderData: keepPreviousData,
+  });
+
 // ------------------------------------------------------------------ detailed map analysis
 /** Uploads files: ``upload`` gives the files the server keeps, or undefined when it failed (``error`` says why). */
 export function useUpload() {
@@ -285,6 +311,76 @@ export const useCheckReport = (path: string | null, online: boolean) =>
     enabled: !!path,
     staleTime: Infinity,
   });
+
+/** The replay to watch: the notes as played, the cursor, and the moments it went wrong (#199). */
+export const usePlayback = (path: string | null, online: boolean) =>
+  useQuery({
+    queryKey: [...keys.check, "playback", path, online],
+    queryFn: () => unwrap(api.POST("/api/check/playback", { body: { path: path as string, online } })),
+    enabled: !!path,
+    staleTime: Infinity,
+  });
+
+const MUSIC_POLL_MS = 700;
+
+/** The music of a replay's map, downloaded for the replay player when it isn't on this computer (osu!lazer's, #199):
+ * the download is started and followed here; true once the music is here. */
+export const useMapMusic = (path: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.check, "music", path],
+    queryFn: async () => {
+      let job: Job = await unwrap(api.POST("/api/check/music", { body: { path: path as string, online: true } }));
+      while (job.status === "running") {
+        await new Promise((r) => window.setTimeout(r, MUSIC_POLL_MS));
+        job = await unwrap(api.GET("/api/jobs/{job_id}", { params: { path: { job_id: job.id } } }));
+      }
+      return job.kind === "map_music" && job.status === "succeeded" && !!job.result?.found;
+    },
+    enabled: enabled && !!path,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+// ------------------------------------------------------------------ skins of the replay player (#199)
+export const useSkins = () => useQuery({ queryKey: keys.skins, queryFn: () => unwrap(api.GET("/api/skins")) });
+export const useChosenSkin = () =>
+  useQuery({ queryKey: [...keys.skins, "chosen"], queryFn: () => unwrap(api.GET("/api/skins/chosen")), staleTime: Infinity });
+
+/** Draw the replays with a skin (imported first when it isn't yet), or with osu! coach's own look (null). */
+export function useChooseSkin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ref: string | null) => unwrap(api.PUT("/api/skins/chosen", { body: { ref } })),
+    onSuccess: (listing) => {
+      qc.setQueryData(keys.skins, listing);
+      void qc.invalidateQueries({ queryKey: [...keys.skins, "chosen"] });
+    },
+  });
+}
+
+/** Add an osu! skin file (.osk) and draw the replays with it. */
+export function useUploadSkin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File): Promise<Schemas["SkinList"]> => {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      let response: Response;
+      try {
+        response = await fetch("/api/skins/uploads", { method: "POST", body: form });
+      } catch {
+        throw new ApiError(0, "offline", "osu! coach isn't running.");
+      }
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new ApiError(response.status, body?.code ?? "error", body?.detail ?? "Upload failed.");
+      return body as Schemas["SkinList"];
+    },
+    onSuccess: (listing) => {
+      qc.setQueryData(keys.skins, listing);
+      void qc.invalidateQueries({ queryKey: [...keys.skins, "chosen"] });
+    },
+  });
+}
 
 // ------------------------------------------------------------------ progress and goals
 export const useProgressPlayers = () =>

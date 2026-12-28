@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
-import { useAim, useAnalysedReplays, useClicks } from "../api/queries";
+import { useAim, useAimHeat, useAimOverUnder, useAnalysedReplays, useClicks, useSetup } from "../api/queries";
 import { Chart } from "../charts/Chart";
 import { judgedBars } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
 import { ClicksView } from "../components/Clicks";
-import { PlayfieldGrid, QuadrantGrid } from "../components/Heat";
 import { ChartNote } from "../components/ChartNote";
+import { JumpHeat } from "../components/JumpHeat";
+import { TabletHeat } from "../components/TabletHeat";
 import { type AimKind, aimSpot } from "../lib/practise";
 import { ANGLE_SHORT, averageAlong, jumpAngle, jumpDirection, jumpDistance, overshoot, screenPart } from "../lib/aimWords";
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
-import { dayOf, type DayRange } from "../lib/dateRange";
-import { int, pct, signed } from "../lib/format";
+import { dayOf, utcRange, type DayRange } from "../lib/dateRange";
+import { fmt, int, pct, signed } from "../lib/format";
+import { CLEAR_HEAT, lean } from "../lib/jumpMap";
+import { handView, mm, playfieldIn, ratio, setupNote, size, tabletView, type TabletView } from "../lib/tablet";
 import { judge, type Judged, listed, MIN_NOTES, share, times, weakest } from "../lib/verdict";
-import { Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
+import { ButtonLink, Card, DateRangePicker, Page, PractiseLink, QueryView, RangeSlider, Row, Segmented, Skeleton, Stat, Tiles, Verdict } from "../shared";
 
 export default function AimPage() {
   const q = useAim();
@@ -45,15 +48,8 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
         <Stat label="Near misses" value={pct(k.near_miss_share, 0)} hint="Aim misses that landed within a 1.4 radius of the circle, where the base circle size is 1." />
         <Stat label="Jump distance error" value={signed(k.jump_along_pct, 1, "%")} hint="Median over/undershoot along the jump direction, as % of the jump length." />
       </Tiles>
+      <TabletHeatCard />
       <WeakSpotsCard groups={groups} />
-      <Row>
-        <Card title="Miss rate by screen quadrant" hint="The playfield cut into four. Each cell: share of the notes there you missed, and misses / notes. Pinker = more misses.">
-          <QuadrantGrid cells={aim.quadrants} />
-        </Card>
-        <Card title="Where on the playfield you miss" hint="A finer grid of the playfield as you see it: the pinker a cell, the more of its notes you missed. Empty cells: too few notes there.">
-          <PlayfieldGrid grid={aim.grid} />
-        </Card>
-      </Row>
       <Row>
         <ClicksCard />
         <DirectionsCard groups={groups.directions} />
@@ -63,6 +59,214 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
         <AnglesCard groups={groups.angles} />
       </Row>
     </>
+  );
+}
+
+type HeatKind = Schemas["AimHeat"]["kind"];
+type Shown = HeatKind | "over_under";
+
+const HEAT_HINT =
+  "Your tablet, its area (pink outline) and osu!'s playfield inside it (dashed), in small hexagons: grey where you miss as usual, pink where you miss clearly more often than your usual rate — the pinker, the more. Each miss is measured at its own spot against the notes around it, so a spot turns pink because more of its notes are missed, not because more notes are there or because you have more plays. Only the aim counts: the notes of a tight stream (circles overlapping) after its first, misses of the tapping (too early, too late, no press on the note) and plays far above your level are left out (the notes of spaced streams count: the cursor travels to each). Slider ends: the sliders whose head you hit, at their end. The tablet, the area and its position come from Setup.";
+
+const OVER_UNDER_HINT =
+  "The jumps you miss with your click past the note (overaim) and short of it (underaim), a map each. The dot in the middle is where your cursor starts; every hexagon is a jump that far in that direction, so the left edge is a long jump to the left. Coloured where you miss that way clearly more often than on your average jump. Misses that landed more to the side of the note than past or short of it are in neither. Counted: notes 1+ circle width from the previous one, not the later notes of tight streams, nor plays far above your level. The rings are how far your hand moves, from the tablet area or the mouse DPI and sensitivity in Setup.";
+
+/** "2 plays more than 1.5★ above your level (5.20★)" */
+const hardPlays = (n: number, above: number, level: number | null) =>
+  `${int(n)} ${n === 1 ? "play" : "plays"} more than ${above}★ above your level${level ? ` (${fmt(level, 2)}★)` : ""}`;
+
+/** What the map left out, and why: "Left out: 1,204 notes inside streams …". */
+function leftOut(d: Schemas["AimHeat"]): string {
+  const o = d.left_out;
+  const parts = [
+    o.stream_notes > 0 && `${int(o.stream_notes)} notes of streams after their first, where the circles overlap (missing those is the tapping)`,
+    o.tapping_misses > 0 && `${int(o.tapping_misses)} misses of the tapping (too early, too late or no press on the note)`,
+    o.hard_plays > 0 && hardPlays(o.hard_plays, d.above_level, d.level),
+  ].filter(Boolean);
+  return parts.length ? `Left out: ${parts.join("; ")}.` : "";
+}
+
+/** Where the aim fails, on the days chosen (#199): the notes or slider ends missed, on the tablet (or the screen), or
+ * the jumps overaimed and underaimed. A mouse has no place on the screen, only its movement: a mouse player sees the
+ * over- and underaim first. */
+function TabletHeatCard() {
+  const [chosen, setChosen] = useState<Shown | null>(null);
+  const [dates, setDates] = useState<DayRange | null>(null);
+  const setup = useSetup();
+  const s = setup.data;
+  const mouse = s?.device === "mouse";
+  const shown = chosen ?? (mouse ? "over_under" : "misses");
+  const jumps = { value: "over_under" as const, label: "Over / underaim" };
+  const places = [
+    { value: "misses" as const, label: "Misses" },
+    { value: "slider_ends" as const, label: "Slider ends" },
+  ];
+  const body = { setup: s, dates, setDates };
+  return (
+    <Card
+      className="tablet-heat-card"
+      title={
+        shown === "over_under" ? "Where you overaim and underaim" : s && !tabletView(s).area ? "Where you miss on the screen" : "Where you miss on your tablet"
+      }
+      hint={shown === "over_under" ? OVER_UNDER_HINT : HEAT_HINT}
+      actions={<Segmented<Shown> label="Show" value={shown} onChange={setChosen} options={mouse ? [jumps, ...places] : [...places, jumps]} />}
+    >
+      {!s ? <Skeleton className="grow" minHeight={300} /> : shown === "over_under" ? <OverUnder {...body} setup={s} /> : <Places {...body} setup={s} kind={shown} />}
+      {s && <AreaTiles view={tabletView(s)} setup={s} />}
+    </Card>
+  );
+}
+
+interface HeatBody {
+  setup: Schemas["SetupModel"];
+  dates: DayRange | null;
+  setDates: (d: DayRange | null) => void;
+}
+
+/** The days a map counts, and how many of the plays that is (``counted``). */
+function HeatDates({ dates, setDates, counted }: Omit<HeatBody, "setup"> & { counted?: number }) {
+  const replays = useAnalysedReplays();
+  const plays = useMemo(() => replays.data ?? [], [replays.data]);
+  const played = useMemo(() => new Set(plays.flatMap((r) => (r.played_at ? [dayOf(r.played_at)] : []))), [plays]);
+  return (
+    <div className="aim-filters">
+      <div className="labelled">
+        <div className="labelled__head">
+          <span className="field__label">Played</span>
+          {counted !== undefined && plays.length > 0 && (
+            <span className="labelled__value">
+              {int(counted)} of {int(plays.length)} plays
+            </span>
+          )}
+        </div>
+        <DateRangePicker value={dates} onChange={setDates} played={played} label="Heat map dates" />
+      </div>
+    </div>
+  );
+}
+
+/** What the drawing assumes for want of a setting, and the way to it. */
+function SetupLink({ note }: { note: string }) {
+  return note ? (
+    <ButtonLink size="sm" to="/setup" className="tablet-heat-card__setup">
+      Open Setup Settings
+    </ButtonLink>
+  ) : null;
+}
+
+/** The notes or slider ends missed, where they are on the tablet (or the screen). */
+function Places({ kind, setup, dates, setDates }: HeatBody & { kind: HeatKind }) {
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const d = useAimHeat(kind, filter).data;
+  const view = useMemo(() => tabletView(setup), [setup]);
+  const note = setupNote(view, setup);
+  const what = kind === "misses" ? "notes" : "slider ends";
+  return (
+    <>
+      <HeatDates dates={dates} setDates={setDates} counted={d?.plays} />
+      {d ? (
+        <>
+          {d.notes === 0 ? (
+            <Verdict tone="muted">{dates ? `No ${what} in the plays of these days.` : `No ${what} yet.`}</Verdict>
+          ) : d.heat.some((h) => h >= CLEAR_HEAT) ? (
+            <Verdict tone="bad">
+              The <strong>pink spots</strong> are where you miss {kind === "misses" ? "your aim" : "slider ends"} clearly more often than your usual {pct(d.average)}: the pinker, the more.
+            </Verdict>
+          ) : (
+            <Verdict tone="good">
+              No spot stands out: you miss {kind === "misses" ? "about as often" : "slider ends about as often"} all over the playfield ({pct(d.average)}).
+            </Verdict>
+          )}
+          <TabletHeat view={view} data={d} what={what} />
+          <p className="small muted">
+            {d.notes > 0 && `${int(d.misses)} ${kind === "misses" ? "aim misses" : "missed"} of ${int(d.notes)} ${what} counted. `}
+            {leftOut(d)} {note}
+          </p>
+          <SetupLink note={note} />
+        </>
+      ) : (
+        <Skeleton className="grow" minHeight={300} />
+      )}
+    </>
+  );
+}
+
+const LEAN = {
+  over: "You overaim more than you underaim",
+  under: "You underaim more than you overaim",
+  even: "You overaim and underaim about as often",
+};
+
+/** The jumps missed past the note and those missed short of it, a map each. */
+function OverUnder({ setup, dates, setDates }: HeatBody) {
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const q = useAimOverUnder(filter);
+  const d = q.data;
+  const view = useMemo(() => handView(setup), [setup]);
+  const note = setupNote(view, setup);
+  const clear = d && [...d.over.heat, ...d.under.heat].some((h) => h >= CLEAR_HEAT);
+  return (
+    <>
+      <HeatDates dates={dates} setDates={setDates} counted={d?.plays} />
+      {d ? (
+        <>
+          {d.misses === 0 ? (
+            <Verdict tone={d.jumps ? "good" : "muted"}>
+              {d.jumps ? "No jump missed by aim" : "No jumps"} {dates ? "in the plays of these days." : "yet."}
+            </Verdict>
+          ) : (
+            <Verdict tone={clear ? "bad" : "good"}>
+              <strong>{LEAN[lean(d.over.misses, d.under.misses)]}</strong>: {int(d.over.misses)} missed jumps landed past the note, {int(d.under.misses)} short of it.
+            </Verdict>
+          )}
+          <JumpHeat view={view} data={d} />
+          <p className="small muted">
+            {int(d.misses)} missed of {int(d.jumps)} jumps counted; {int(d.beside)} landed beside the note, in neither map.
+            {d.hard_plays > 0 && ` Left out: ${hardPlays(d.hard_plays, d.above_level, d.level)}.`} {note}
+          </p>
+          <SetupLink note={note} />
+        </>
+      ) : (
+        <Skeleton className="grow" minHeight={300} />
+      )}
+    </>
+  );
+}
+
+/** The area in use and where it sits (a tablet), or the screen and the mouse's settings. */
+function AreaTiles({ view, setup: s }: { view: TabletView; setup: Schemas["SetupModel"] }) {
+  const screenW = s.screen_w_px || 1920;
+  const screenH = s.screen_h_px || 1080;
+  const fix = "not set in Setup";
+  if (s.device !== "tablet") {
+    const pf = playfieldIn(screenW, screenH, view.surface);
+    return (
+      <Tiles n={4}>
+        <Stat label="Screen" value={`${screenW} × ${screenH}`} note="px" />
+        <Stat label="Playfield" value={`${Math.round(pf.w)} × ${Math.round(pf.h)}`} note="px: where the notes are" />
+        <Stat label="Mouse DPI" value={s.mouse_dpi ? int(s.mouse_dpi) : "–"} note={s.mouse_dpi ? undefined : fix} />
+        <Stat label="osu! sensitivity" value={s.ingame_sens ? `${s.ingame_sens}×` : "–"} note={s.ingame_sens ? undefined : fix} />
+      </Tiles>
+    );
+  }
+  const a = view.area;
+  const tw = s.tablet_w_mm;
+  const th = s.tablet_h_mm;
+  return (
+    <Tiles n={4}>
+      <Stat label="Area" value={a ? `${size(a.w, a.h)} mm` : "–"} note={a ? `playfield ${size(view.playfield.w, view.playfield.h)} mm` : fix} />
+      <Stat
+        label="Position"
+        value={a && !view.assumed && view.tablet ? `${mm(a.x + a.w / 2)}, ${mm(a.y + a.h / 2)} mm` : "–"}
+        note={a && !view.assumed && view.tablet ? "centre, from the tablet's top-left corner" : fix}
+      />
+      <Stat label="Aspect" value={a ? ratio(a.w, a.h) : "–"} note={`screen ${ratio(screenW, screenH)}`} />
+      <Stat
+        label="Covers"
+        value={a && tw && th ? pct((a.w * a.h) / (tw * th), 0) : "–"}
+        note={tw && th ? `of ${size(tw, th)} mm` : fix}
+      />
+    </Tiles>
   );
 }
 
@@ -225,7 +429,7 @@ function ClicksCard() {
       }
     >
       {/* two equal columns, each a label and its value over a control, one column on narrow cards */}
-      <div className="clicks-filters">
+      <div className="aim-filters">
         {bounds && bounds[1] > bounds[0] && (
           <RangeSlider label="Star rating" min={bounds[0]} max={bounds[1]} step={0.1} value={[low, high]}
             onChange={setStars} format={(v) => `${v.toFixed(1)}★`} />

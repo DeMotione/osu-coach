@@ -37,7 +37,9 @@ def test_a_value_replaced_by_another_changes_its_group_of_checks():
 def test_every_setting_is_read_by_a_group_of_checks_or_by_none():
     grouped = [n for names in CHECKED_BY.values() for n in names]
     assert len(grouped) == len(set(grouped))
-    assert set(grouped) | {"handedness", "client"} == {f.name for f in fields(Setup)}
+    # the tablet's own size only draws the tablet (#199): a tablet changed for one with the same area aims the same
+    unread = {"handedness", "client", "tablet_w_mm", "tablet_h_mm"}
+    assert set(grouped) | unread == {f.name for f in fields(Setup)}
 
 
 def test_instances_do_not_share_state():

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from osu_coach.common import clicks as shared_clicks
 from osu_coach.common import frames
 from osu_coach.common.clicks import Clicks
-from osu_coach.common.convert import integer, iso, num, nums
+from osu_coach.common.convert import integer, iso, num
 from osu_coach.common.maps import map_rows
 from osu_coach.common.texts import SKILL_LABELS, message
 from osu_coach.domain.maps.skillset import rated_skills, recommend
@@ -371,8 +371,6 @@ def aim(ws: Workspace, p: Profile) -> S.AimPage:
         )
         for k in ("top-left", "top-right", "bottom-left", "bottom-right")
     ]
-    g = ws.memo("grid", lambda: charts.playfield_grid(p))
-    grid = S.PlayfieldGrid(x=g["x"], y=g["y"], rate=[nums(row) for row in g["rate"]])
     d = frames.directions(p)
     directions = [
         S.DirectionRow(
@@ -396,7 +394,6 @@ def aim(ws: Workspace, p: Profile) -> S.AimPage:
         kpis=kpis,
         worst_quadrant=worst,
         quadrants=quadrants,
-        grid=grid,
         directions=directions,
         distances=distances,
         angles=angles,
@@ -640,6 +637,68 @@ def sliders_reading(ws: Workspace, p: Profile) -> S.SlidersReadingPage:
         slider_misses=_slider_misses(cells),
         hits_by_ar=hits_by_ar,
         reading=reading,
+    )
+
+
+def aim_heat(
+    ws: Workspace, p: Profile, kind: str, since: dt.datetime | None = None, until: dt.datetime | None = None
+) -> S.AimHeat:
+    """Of the plays played from ``since`` up to ``until`` (all of them, kept until the profile changes, when nothing
+    is limited)."""
+    level = p.levels.level_stars
+    if since is None and until is None:
+        h = ws.memo(f"aim-heat:{kind}", lambda: charts.aim_heat(frames.objects(p), kind, level))
+    else:
+        h = charts.aim_heat(charts.notes_of_plays(p, (None, None), since, until), kind, level)
+    return S.AimHeat(
+        kind=kind,
+        average=num(h["average"]),
+        notes=h["notes"],
+        misses=h["misses"],
+        plays=h["plays"],
+        level=num(level),
+        above_level=charts.ABOVE_LEVEL,
+        left_out=S.AimHeatLeftOut(
+            stream_notes=h["stream_notes"], tapping_misses=h["tapping_misses"], hard_plays=h["hard_plays"]
+        ),
+        x=[round(float(v), 1) for v in h["x"]],
+        y=[round(float(v), 1) for v in h["y"]],
+        heat=[round(float(v), 3) for v in h["heat"]],
+        ratio=[round(float(v), 2) for v in h["ratio"]],
+    )
+
+
+def over_under(
+    ws: Workspace, p: Profile, since: dt.datetime | None = None, until: dt.datetime | None = None
+) -> S.AimOverUnder:
+    """Of the plays played from ``since`` up to ``until`` (all of them, kept until the profile changes, when nothing
+    is limited)."""
+    level = p.levels.level_stars
+    if since is None and until is None:
+        h = ws.memo("aim-over-under", lambda: charts.over_under(frames.objects(p), level))
+    else:
+        h = charts.over_under(charts.notes_of_plays(p, (None, None), since, until), level)
+
+    def way(d: dict) -> S.AimedWrong:
+        return S.AimedWrong(
+            average=num(d["average"]),
+            misses=d["misses"],
+            x=[round(float(v), 1) for v in d["x"]],
+            y=[round(float(v), 1) for v in d["y"]],
+            heat=[round(float(v), 3) for v in d["heat"]],
+            ratio=[round(float(v), 2) for v in d["ratio"]],
+        )
+
+    return S.AimOverUnder(
+        jumps=h["jumps"],
+        misses=h["misses"],
+        beside=h["beside"],
+        plays=h["plays"],
+        level=num(level),
+        above_level=charts.ABOVE_LEVEL,
+        hard_plays=h["hard_plays"],
+        over=way(h["over"]),
+        under=way(h["under"]),
     )
 
 

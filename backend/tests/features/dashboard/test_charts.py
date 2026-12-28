@@ -32,15 +32,42 @@ def prof(analyses):
     return build_profile(analyses)
 
 
-def test_playfield_grid_is_8_by_6_and_leaves_thin_cells_empty(prof):
-    g = insights.playfield_grid(prof)
-    assert len(g["x"]) == 8 and len(g["y"]) == 6
-    assert len(g["rate"]) == 6 and all(len(row) == 8 for row in g["rate"])
-    rate, notes = np.array(g["rate"], float), np.array(g["notes"], float)
-    assert np.isnan(rate[notes < insights.GRID_MIN_NOTES]).all()
-    filled = rate[notes >= insights.GRID_MIN_NOTES]
-    assert len(filled) and ((filled >= 0) & (filled <= 100)).all()
-    assert notes.sum() == pytest.approx(insights.weights(insights.played(prof)).sum(), rel=1e-6)
+def test_aim_heat_counts_the_notes_that_test_the_aim_and_their_aim_misses(prof):
+    O = frames.objects(prof)
+    h = insights.aim_heat(O, "misses")
+    P = insights.played(prof)
+    in_run = (P["run_len"] >= insights.STREAM_RUN) & (P["run_pos"] > 0) & ~P["spaced_stream"].astype(bool)
+    aimed = P["miss_reason"].isin(insights.AIM_MISSES)
+    assert h["stream_notes"] == int(in_run.sum()) > 0
+    assert h["notes"] == int((~in_run).sum())
+    assert h["misses"] == int((~in_run & ~P["head_hit"] & aimed).sum()) > 0
+    assert h["tapping_misses"] == int((~in_run & ~P["head_hit"] & ~aimed).sum()) > 0
+    assert h["plays"] == len(NAMES) and h["hard_plays"] == 0
+    kept = P[~in_run]
+    w = insights.weights(kept)
+    assert h["average"] == pytest.approx(
+        w[(~kept["head_hit"] & kept["miss_reason"].isin(insights.AIM_MISSES)).to_numpy()].sum() / w.sum()
+    )
+    assert len(h["x"]) == len(h["y"]) == len(h["heat"]) == len(h["ratio"]) <= h["misses"]
+    assert all(0 < v <= 1 for v in h["heat"]) and all(r > 1 for r in h["ratio"])
+
+
+def test_aim_heat_of_slider_ends_counts_the_ends_of_the_sliders_whose_head_was_hit(prof):
+    O = frames.objects(prof)
+    h = insights.aim_heat(O, "slider_ends")
+    played = insights.played(prof)
+    sliders = played[(played["kind"] == "slider") & played["head_hit"]]
+    assert h["notes"] == len(sliders) and h["misses"] == int(sliders["end_missed"].sum()) > 0
+    assert h["stream_notes"] == h["tapping_misses"] == 0
+
+
+def test_aim_heat_leaves_out_the_plays_far_above_the_level(prof):
+    O = frames.objects(prof)
+    stars = sorted(O.groupby("replay_key")["stars"].first().dropna())
+    level = stars[-1] - insights.ABOVE_LEVEL - 0.01  # only the hardest play is far above it
+    h = insights.aim_heat(O, "misses", level)
+    every = insights.aim_heat(O, "misses")
+    assert h["hard_plays"] == 1 and h["plays"] == every["plays"] - 1 and h["notes"] < every["notes"]
 
 
 def test_timing_histogram_shares_and_bins(prof):
