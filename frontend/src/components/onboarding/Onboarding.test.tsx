@@ -92,7 +92,7 @@ describe("the setup guide", () => {
       click(/Next/);
     }
     expect(heading("Improve")).toBeInTheDocument();
-    expect(screen.getByText("Skill Development")).toBeInTheDocument();
+    expect(screen.getByText("Practice")).toBeInTheDocument();
     click(/Finish the tour/);
 
     expect(heading("You're all set!")).toBeInTheDocument();

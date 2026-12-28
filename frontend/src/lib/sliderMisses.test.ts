@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import {
-  atMost, byLength, bySpeed, judgeSteps, lengthLabel, lengthWords, missed, speedLabel, speedWords, standing, total, worseStretches,
+  atMost, byLength, bySpeed, judgeSteps, lengthLabel, lengthWords, missed, speedLabel, speedWords, standing, total, weakSliders,
+  worseStretches,
 } from "./sliderMisses";
 
 const cell = (length: number, speed: number, n: number, head: number, broke: number) => ({ length, speed, n, head, broke });
@@ -13,17 +14,17 @@ const m: Schemas["SliderMisses"] = {
 };
 
 describe("adding up the counts", () => {
-  it("per length, for the speeds picked or all of them, every length there even without sliders", () => {
-    expect(byLength(m, []).map((s) => s.n)).toEqual([0, 1100, 0, 0, 0, 60, 20, 0, 20]);
-    expect(byLength(m, [13]).map((s) => s.n)).toEqual([0, 100, 0, 0, 0, 60, 0, 0, 0]);
-    expect(byLength(m, [13, 7])[1]).toEqual({ step: 1, n: 1100, head: 11, broke: 3 });
+  it("per length, for the speed picked or all of them, every length there even without sliders", () => {
+    expect(byLength(m).map((s) => s.n)).toEqual([0, 1100, 0, 0, 0, 60, 20, 0, 20]);
+    expect(byLength(m, 13).map((s) => s.n)).toEqual([0, 100, 0, 0, 0, 60, 0, 0, 0]);
+    expect(byLength(m, 7)[1]).toEqual({ step: 1, n: 1000, head: 8, broke: 2 });
   });
 
   it("per speed, over every length, and all together", () => {
     expect(bySpeed(m)).toHaveLength(17);
     expect(bySpeed(m)[13]).toEqual({ step: 13, n: 160, head: 7, broke: 3 });
-    expect(missed(total(m, []))).toBe(34);
-    expect(total(m, [16]).n).toBe(40);
+    expect(missed(total(m))).toBe(34);
+    expect(total(m, 16).n).toBe(40);
   });
 });
 
@@ -61,12 +62,23 @@ describe("what stands out", () => {
   });
 
   it("says lengths and speeds as people would", () => {
-    expect([0, 7, 8].map(lengthLabel(8))).toEqual(["0–1", "7–8", "8+"]);
+    expect([0, 7, 8].map(lengthLabel(8))).toEqual(["0-1", "7-8", "8+"]);
     expect([0, 16].map(speedLabel(16))).toEqual(["0", "16+"]);
     expect(lengthWords(5, 8, 8)).toBe("5 circle widths or longer");
     expect(lengthWords(5, 6, 8)).toBe("5 to 7 circle widths long");
-    expect(speedWords([13], 16)).toBe("speed 13");
-    expect(speedWords([15, 4, 13, 14], 16)).toBe("speeds 4 and 13–15");
-    expect(speedWords([13, 14, 15, 16], 16)).toBe("speeds 13 and up");
+    expect(speedWords(13, 13, 16)).toBe("13");
+    expect(speedWords(12, 14, 16)).toBe("12 to 14");
+    expect(speedWords(12, 16, 16)).toBe("12 and up");
+    expect(speedWords(16, 16, 16)).toBe("16 and up");
+  });
+
+  it("finds the worst speeds and the worst lengths, the costlier first, against the average of all sliders", () => {
+    // 34 of 1200 missed: 14 of 40 at speed 16 and up, 12 of 80 at lengths 5 to 7
+    const [first, second] = weakSliders(m);
+    expect(first).toMatchObject({ by: "speed", from: 16, to: 16, n: 40, rate: 0.35 });
+    expect(first.ratio).toBeCloseTo(0.35 / (34 / 1200));
+    expect(second).toMatchObject({ by: "length", from: 5, to: 6, n: 80, rate: 0.15 });
+    expect(weakSliders({ ...m, cells: [cell(1, 7, 1000, 8, 2)] })).toEqual([]);
+    expect(weakSliders({ ...m, cells: [] })).toEqual([]);
   });
 });

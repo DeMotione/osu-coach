@@ -31,17 +31,17 @@ export function dayLabel(day: Day): string {
   return `${WEEKDAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`;
 }
 
-/** "08 Jun 2026 – 23 Jun 2026", one day on its own when it starts and ends the range. */
+/** "08 Jun 2026 to 23 Jun 2026", one day on its own when it starts and ends the range. */
 export function rangeLabel(r: DayRange): string {
   const one = (day: Day) => {
     const d = toDate(day);
     return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   };
-  return !r.to || r.to === r.from ? one(r.from) : `${one(r.from)} – ${one(r.to)}`;
+  return !r.to || r.to === r.from ? one(r.from) : `${one(r.from)} to ${one(r.to)}`;
 }
 
-/** "June, 2022" for a month (0-based ``month``). */
-export const monthLabel = (year: number, month: number) => `${MONTH_NAMES[month]}, ${year}`;
+/** "June 2022" for a month (0-based ``month``). */
+export const monthLabel = (year: number, month: number) => `${MONTH_NAMES[month]} ${year}`;
 
 /** The month ``by`` months after (before, when negative) the one given: [year, 0-based month]. */
 export function shiftMonth(year: number, month: number, by: number): [number, number] {

@@ -3,7 +3,7 @@
 /* two range inputs on one track: only their handles take the pointer */
 .range-slider__track {
   position: relative;
-  height: 32px;
+  height: 44px;
 }
 
 .range-slider__track::before,
@@ -19,7 +19,7 @@
 .range-slider__track::before {
   left: 0;
   right: 0;
-  background: var(--surface-3);
+  background: var(--btn-grey);
 }
 
 .range-slider__track::after {
@@ -49,24 +49,23 @@
 }
 
 .range-slider__track input[type="range"]::-webkit-slider-thumb {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--surface);
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3px solid var(--text);
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-line), var(--knob-shadow);
   appearance: none;
   cursor: grab;
   pointer-events: auto;
 }
 
 .range-slider__track input[type="range"]::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--surface);
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--text);
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-line);
   cursor: grab;
   pointer-events: auto;
 }

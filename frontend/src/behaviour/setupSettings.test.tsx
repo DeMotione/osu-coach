@@ -1,5 +1,5 @@
 /**
- * Behaviour: Setup Settings shows my aim settings and my tapping settings at the top, always open and apart, and
+ * Behaviour: Gear shows my aim settings and my tapping settings under the setup tips, always open and apart, and
  * saves a change by itself, so the tablet beside a replay in Detailed Map Analysis follows it (#199). A failing test
  * here means the app broke a rule: fix the code, not the test (see "Behaviour tests" in AGENTS.md).
  */
@@ -44,19 +44,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe("Setup Settings", () => {
-  it("shows my aim settings and my tapping settings first, each in its own card, without opening anything (#199)", () => {
+describe("Gear", () => {
+  it("shows my aim settings and my tapping settings under the setup tips, each in its own card, without opening anything (#199)", () => {
     page();
-    expect(screen.getByRole("heading", { level: 1, name: "Setup Settings" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Gear" })).toBeInTheDocument();
     const aim = card("Aim");
     const tapping = card("Tapping");
     expect(within(aim).getByRole("spinbutton", { name: "Area width (mm)" })).toHaveValue(60);
     expect(within(aim).queryByText(/SayoDevice/)).toBeNull();
     expect(within(tapping).getByRole("spinbutton", { name: /^Stroke \(mm\)/ })).toHaveValue(4);
     expect(within(tapping).queryByRole("spinbutton", { name: "Area width (mm)" })).toBeNull();
-    // they come before the tips
+    // the tips come first
     const tips = screen.getByRole("heading", { name: /^Setup tips/ });
-    expect(aim.compareDocumentPosition(tips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tips.compareDocumentPosition(aim) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tips.compareDocumentPosition(tapping) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("saves a change by itself a moment after it is made, and when I leave the page at once (#199)", () => {

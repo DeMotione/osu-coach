@@ -1,4 +1,4 @@
-/* pages/SetupTipsPage.css: the styles of SetupTipsPage.tsx (#165) */
+/* pages/SetupTipsPage.css: the styles of SetupTipsPage.tsx, with its drawings (AimSpace.tsx, KeyDepth.tsx) (#165) */
 
 details.disclosure {
   border-radius: var(--radius-btn);
@@ -33,120 +33,462 @@ details.disclosure > .disclosure__body {
   padding: 0 var(--s-3-5) var(--s-3-5);
 }
 
-/* Setup Settings: the aim device and the keys, each in its card, the fields from the top */
-.setup-card .card__body { justify-content: flex-start; gap: var(--s-3-5); }
-
-/* the setup tips: the changes, each with its exact values; then one line per setting to keep */
-.setup-verdict {
-  font-family: var(--font-display);
-  font-size: var(--t-md);
-  font-weight: 650;
-}
-
-.setup-change {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: var(--s-4);
-  border-left: 3px solid var(--warn);
-  border-radius: var(--radius-sm);
-  background: var(--row);
-}
-
-.setup-change__title {
-  font-family: var(--font-display);
-  font-size: var(--t-md);
-  font-weight: 650;
-}
-
-.setup-change__why {
-  color: var(--text-2);
-}
-
-.setup-change__values {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup-change__values > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-1) var(--s-2-5);
-  font-variant-numeric: tabular-nums;
-}
-
-.setup-change__setting {
-  min-width: 9em;
-  color: var(--muted);
-}
-
-.setup-change__now {
-  color: var(--text-2);
-  text-decoration: line-through;
-}
-
-.setup-change__to {
-  font-size: var(--t-md);
-  color: var(--accent);
-}
-
-.setup-rows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup-row {
+/* ---- Gear: whether the setup fits, then the aim device and the keys */
+.gear {
   display: grid;
-  grid-template-columns: 22px 12em minmax(0, 1fr); /* the same title width on every row: the reasons line up */
-  align-items: baseline;
-  gap: var(--s-1) var(--s-3);
-  padding: var(--s-2) 0;
-  border-top: 1px solid var(--border);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
 }
 
-.setup-row:first-child {
-  border-top: none;
+.gear > .card {
+  gap: var(--s-3);
 }
 
-.setup-row__mark {
-  align-self: center;
+.gear > .card > .card__head {
+  align-items: center;
+}
+
+.gear__answer > .card__head,
+.gear__tips > .card__head {
+  height: 32px;
+}
+
+.gear__half > .card__head {
+  min-height: 40px;
+}
+
+/* the choice beside a heading goes under it rather than breaking the heading */
+.gear > .card > .card__head > div:first-child {
+  flex-basis: max-content;
+}
+
+.gear .segmented--sm {
+  gap: var(--s-1) 18px;
+}
+
+.gear__note {
+  color: var(--text-2);
+}
+
+.gear__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.gear .apply-status {
+  min-height: 21px;
+  line-height: 21px;
+}
+
+.gear .apply-status svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- the answer, and under a line what the player plays with */
+.gear__verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gear__verdict .answer__line {
+  gap: 0 var(--s-3-5);
+}
+
+.gear__verdict .answer__value {
+  line-height: 80px;
+}
+
+.gear__verdict .answer__note {
+  margin-top: 0;
+}
+
+.gear__verdict .numbers {
+  gap: var(--s-4) 56px;
+  padding-top: 20px;
+  border-top: 2px solid var(--btn-grey);
+}
+
+.gear__verdict .numbers .stat__value {
+  font-size: var(--t-circle);
+}
+
+/* ---- the setup tips */
+.gear-tips .table-wrap {
+  max-height: none;
+}
+
+.gear-tips .table {
+  table-layout: fixed;
+}
+
+.gear-tips .col-setting {
+  width: 22%;
+}
+
+.gear-tips .col-result {
+  width: 23%;
+}
+
+.gear-tips--changes .col-result {
+  width: 30%;
+}
+
+.gear-tips .table th {
+  padding-block: var(--s-2-5);
+}
+
+.gear-tips .table td {
+  height: 53px;
+  padding-block: var(--s-1);
+  white-space: normal;
+}
+
+.gear-tips--changes .table td {
+  padding-block: var(--s-2-5);
+}
+
+.gear-tips .table td.wrap {
+  min-width: 0;
+}
+
+.gear-tip__setting {
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.gear-tip__where {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.gear-tip__result {
   display: inline-flex;
-  justify-content: center;
-  font-weight: 700;
-  color: var(--muted);
+  align-items: center;
+  gap: var(--s-2);
+  white-space: nowrap;
 }
 
-.setup-row--keep .setup-row__mark {
-  color: var(--good);
+.gear-tip__result svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-.setup-row__mark svg {
-  width: 16px;
-  height: 16px;
+.gear-tip__result--fits {
+  color: var(--good-text);
 }
 
-.setup-row__title {
+.gear-tip__result--change {
+  color: var(--bad-text);
+}
+
+.gear-tip__unknown {
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.gear-tip__change {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.gear-tip__change b {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-md);
   font-weight: 600;
 }
 
-.setup-row__why {
-  color: var(--muted);
+/* ---- the two drawings, as high as each other */
+.aim-space {
+  display: contents; /* its drawing and its sentence stand on the lines of the section beside it */
 }
 
-@media (max-width: 760px) {
-  .setup-row {
-    grid-template-columns: 22px minmax(0, 1fr);
+.gear .drawing.chart-panel,
+.key-depth {
+  height: 440px;
+  aspect-ratio: auto;
+}
+
+.gear .tablet-drawing,
+.gear .tablet-drawing > svg {
+  height: 440px;
+}
+
+/* a tablet that isn't known, and none at all under a mouse */
+.aim-space--unknown .tablet-drawing__edge {
+  stroke-dasharray: 14 14;
+}
+
+.aim-space--mouse .tablet-drawing__edge {
+  display: none;
+}
+
+.aim-space--over .tablet-drawing__area {
+  fill: color-mix(in srgb, var(--bad) 16%, transparent);
+  stroke: var(--bad);
+}
+
+.aim-space--over .tablet-drawing__size {
+  fill: var(--bad-text);
+}
+
+.key-depth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-3-5) 20px;
+}
+
+.key-depth--none {
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.key-depth__title {
+  font-size: var(--t-lg);
+  line-height: 24px;
+}
+
+.key-depth__key {
+  position: relative;
+  flex: none;
+  height: 250px;
+  margin: auto var(--s-5);
+}
+
+.key-depth__bar {
+  position: absolute;
+  inset: 92px 0 auto;
+  height: 64px;
+  border-radius: var(--radius);
+  background: var(--tile-on);
+}
+
+.key-depth__zone {
+  position: absolute;
+  inset: 0 auto 0 var(--from);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--long);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 0 0 3px var(--accent);
+  color: light-dark(var(--accent-text), var(--p-200));
+  font-family: var(--font-display);
+  font-size: var(--t-nav);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* where the key clicks (its words above the bar) and where it lets go (under it) */
+.key-depth__mark {
+  position: absolute;
+  top: 34px;
+  left: var(--from);
+  height: 122px;
+  padding-left: var(--s-2);
+  border-left: 3px solid var(--text);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.key-depth__mark b {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.key-depth__mark--up {
+  top: 92px;
+  height: 112px;
+  padding-top: 70px;
+  border-left-color: var(--text-2);
+}
+
+.key-depth__mark--flip {
+  left: auto;
+  right: calc(100% - var(--from));
+  padding-right: var(--s-2);
+  padding-left: 0;
+  border-right: 3px solid var(--text);
+  border-left: 0;
+  text-align: right;
+}
+
+.key-depth__mark--flip.key-depth__mark--up {
+  border-right-color: var(--text-2);
+}
+
+.key-depth__tick {
+  position: absolute;
+  top: 214px;
+  left: var(--from);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+  transform: translateX(-50%);
+}
+
+.key-depth__axis {
+  position: absolute;
+  inset: auto 0 var(--s-3);
+  font-family: var(--font-display);
+  font-size: var(--t-cell);
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+}
+
+@container page (max-width: 760px) {
+  .gear-tips .col-setting {
+    width: 172px;
   }
 
-  .setup-row__why {
-    grid-column: 2;
+  .gear__verdict .answer__value {
+    font-size: calc(var(--t-2xl) * 2);
+    line-height: 64px;
+  }
+}
+
+/* a phone: the drawings follow the width, and a tip is its setting and result over what the replays show */
+@container page (max-width: 640px) {
+  .gear .drawing.chart-panel {
+    height: auto;
+    aspect-ratio: 1000 / 620;
+  }
+
+  .gear .tablet-drawing,
+  .gear .tablet-drawing > svg {
+    height: auto;
+  }
+
+  .key-depth {
+    height: 350px;
+  }
+
+  .gear__verdict .numbers {
+    gap: var(--s-3) var(--s-6);
+  }
+
+  .gear-tips .table,
+  .gear-tips tbody {
+    display: block;
+  }
+
+  .gear-tips thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .gear-tips tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--chart-ground);
+  }
+
+  .gear-tips .table tbody td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .gear-tips .table td.wrap {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .gear-tips .table td:last-child {
+    max-width: 180px;
+  }
+}
+
+@container page (min-width: 1000px) {
+  .gear {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+  }
+
+  .gear__answer,
+  .gear__tips {
+    grid-column: 1 / -1;
+  }
+
+  /* heading, drawing, sentence and fields of the two on the same lines */
+  .gear__half {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+
+  .gear__half .gear__note {
+    min-height: 44px;
+  }
+}
+
+/* a line down between the answer and the setup while they stand side by side */
+@container page (min-width: 1240px) and (max-width: 1499px) {
+  .gear__verdict {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 20px var(--s-7);
+  }
+
+  .gear__verdict .numbers {
+    padding: var(--s-4) 0 var(--s-4) var(--s-7);
+    border-top: 0;
+    border-left: 2px solid var(--btn-grey);
+  }
+}
+
+/* the drawing's own text is large enough here: the size the design gives it */
+@container page (min-width: 1512px) {
+  .gear .tablet-drawing > svg {
+    font-size: var(--t-xl);
+  }
+}
+
+@container page (min-width: 1500px) {
+  .gear__answer,
+  .gear__tips {
+    grid-column: auto;
+  }
+
+  .gear__verdict {
+    gap: 28px;
+  }
+
+  .gear__verdict .numbers {
+    padding-top: 28px;
   }
 }

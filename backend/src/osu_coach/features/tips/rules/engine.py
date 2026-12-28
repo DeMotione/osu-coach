@@ -49,12 +49,12 @@ def practice_plan(p: Profile) -> list[str]:
     lvl = f"{comfort:.1f}★" if comfort and not math.isnan(comfort) else "your comfort level"
     if p.weaknesses:
         focus = (
-            f"Focus block (20-30 min): the '{SKILL_LABELS[p.weaknesses[0]]}' playlist from Goals & Training — "
+            f"Focus block (20-30 min): the '{SKILL_LABELS[p.weaknesses[0]]}' playlist from Practice — "
             "repeat each map until the target in the playlist note is met."
         )
     else:  # no skill is rated yet: nothing to name
         focus = (
-            f"Focus block (20-30 min): maps around {lvl} from Goals & Training — repeat each map until you pass it "
+            f"Focus block (20-30 min): maps around {lvl} from Practice — repeat each map until you pass it "
             "cleanly; your skill scores (and a playlist for the weakest) come with a few more passes."
         )
     return [

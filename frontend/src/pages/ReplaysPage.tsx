@@ -17,7 +17,7 @@ import {
 } from "../api/queries";
 import { formatDuration } from "../lib/eta";
 import { fmt, int, isoDay, localTime, pct } from "../lib/format";
-import { Alert, Button, Card, type Column, DataTable, DateRangePicker, Dropzone, EmptyState, Field, FileChips, IconMagnify, IconPlay, IconSearch, JobStatus, Meter, type Option, Page, Row, Segmented, Select, Skeleton, Switch, TextArea } from "../shared";
+import { Alert, Button, Card, type Column, DataTable, DateRangePicker, Dropzone, EmptyState, Field, FileChips, IconPlay, IconSearch, JobStatus, Meter, type Option, Page, Row, Segmented, Select, Skeleton, Switch, TextArea } from "../shared";
 
 type Settings = Schemas["AppSettings"];
 type Latest = Schemas["Latest"];
@@ -178,7 +178,6 @@ function FindCard({ settings }: { settings: Settings }) {
       />
       <Button
         variant={library.data?.scanned ? undefined : "primary"}
-        block
         disabled={busy || (filesMode && added.length === 0)}
         onClick={() => void startScan()}
       >
@@ -383,7 +382,7 @@ function AnalyseCard({ settings }: { settings: Settings }) {
         }
       />
       <Button
-        variant="primary" block
+        variant="primary"
         disabled={busy || !sel || sel.replays === 0}
         onClick={() => void analyse()}
       >
@@ -440,16 +439,13 @@ function AnalysedCard() {
       }
       actions={
         <div className="controls">
-          <Button
-            variant="primary" size="sm"
-            disabled={!selected}
-            onClick={() => selected && navigate(`/check?path=${encodeURIComponent(selected.path)}`)}
-          >
-            <IconMagnify /> Detailed map analysis
-          </Button>
-          <Button size="sm" disabled={!selected}
-            onClick={() => selected && navigate(`/play-goals?tab=fc&path=${encodeURIComponent(selected.path)}`)}>
+          <Button disabled={!selected}
+            onClick={() => selected && navigate(`/practice?tab=fc&path=${encodeURIComponent(selected.path)}`)}>
             I want to FC this
+          </Button>
+          <Button variant="white" disabled={!selected}
+            onClick={() => selected && navigate(`/check?path=${encodeURIComponent(selected.path)}`)}>
+            Detailed map analysis
           </Button>
         </div>
       }

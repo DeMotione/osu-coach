@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { prefetchPage } from "./prefetch";
@@ -10,28 +10,23 @@ import { AnalysisLock } from "../components/AnalysisLock";
 import { NewPlayNotice } from "../components/NewPlayNotice";
 import { Onboarding } from "../components/onboarding/Onboarding";
 import { closeWindow, isDesktop, minimizeWindow, toggleMaximizeWindow, useWindowMaximized } from "../lib/desktop";
-import { localTime, stars } from "../lib/format";
+import { useHasAnalysis } from "../lib/analysed";
+import { localTime } from "../lib/format";
 import { useSidebarCollapsed } from "../lib/sidebar";
 import { useTheme, type ThemeChoice } from "../lib/theme";
+import { Background } from "./Background";
 import { NAV, PAGES, SETTINGS, currentPage } from "./nav";
 import { BrandMark, Button, ButtonAnchor, IconBook, IconCompass, IconMenu, IconMonitor, IconMoon, IconSidebar, IconSun, IconWarn, IconWinMaximize, IconWinMinimize, IconWinRestore, IconX } from "../shared";
 
 function Brand({ onClick }: { onClick?: () => void }) {
   return (
-    <Link className="brand" to="/replays" onClick={onClick} aria-label="osu! coach">
+    <Link className="brand" to="/" onClick={onClick} aria-label="osu! coach">
       <BrandMark />
       <span className="brand__name">
         osu!<b>coach</b>
       </span>
     </Link>
   );
-}
-
-/** Whether replays were analysed: until then the analysis pages have nothing to show. At start-up the last
- * analysis counts while it is shown from its snapshot (#97). */
-function useHasAnalysis() {
-  const status = useAnalysisStatus();
-  return !!status.data && (status.data.profile_replays !== null || !!status.data.snapshot_at);
 }
 
 /** The osu! version chosen in Settings, whose replays every page shows (#189); null until it is chosen. */
@@ -50,26 +45,6 @@ export function VersionBadge() {
       title={version ? `Every page shows your ${version} replays only. Change the osu! version in Settings.` : "The replays of both osu! versions are shown. Choose the one you play in Settings."}
     >
       {version ?? "osu!stable + osu!lazer"}
-    </Link>
-  );
-}
-
-function PlayerCard({ onClick }: { onClick?: () => void }) {
-  const has = useHasAnalysis();
-  const summary = useProfileSummary(has);
-  const version = useVersionName();
-  const s = has ? summary.data : undefined;
-  const name = s ? s.player_label || "(no name)" : "No player yet";
-  const level = s ? `Level ${stars(s.level_stars)}` : "Scan your replays";
-  return (
-    <Link className="player" to="/replays" onClick={onClick} title={[s ? `${name} · level ${stars(s.level_stars)}` : "Start on the Replays page", version].filter(Boolean).join(" · ")}>
-      <span className="player__avatar" aria-hidden="true">
-        {s ? (name.trim()[0] ?? "?").toUpperCase() : "?"}
-      </span>
-      <span className="player__text">
-        <strong>{name}</strong>
-        <span>{version ? `${level} · ${version}` : level}</span>
-      </span>
     </Link>
   );
 }
@@ -132,10 +107,8 @@ const THEMES: { value: ThemeChoice; label: string; icon: ReactNode }[] = [
 /** All three theme choices at once as icons (named for screen readers and on hover), the current one marked. */
 function ThemeSwitch() {
   const { choice, setChoice } = useTheme();
-  const index = THEMES.findIndex((t) => t.value === choice);
   return (
-    <div className="themeswitch" role="radiogroup" aria-label="Theme" style={{ "--i": index } as CSSProperties}>
-      <span className="themeswitch__thumb" aria-hidden="true" />
+    <div className="themeswitch" role="radiogroup" aria-label="Theme">
       {THEMES.map((t) => (
         <label key={t.value} className={`themeswitch__option${t.value === choice ? " checked" : ""}`} title={`${t.label} theme`}>
           <input type="radio" name="theme" checked={t.value === choice} onChange={() => setChoice(t.value)} />
@@ -201,11 +174,6 @@ function Toolbar({
       >
         {drawerOpen ? <IconX /> : <IconMenu />}
       </Button>
-      {isDesktop && (
-        <div className="toolbar__brand">
-          <Brand />
-        </div>
-      )}
       <Button
         variant="ghost" icon className="toolbar__fold"
         aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
@@ -353,16 +321,14 @@ function Shell() {
   const cls = ["app", open ? "nav-open" : "", collapsed ? "is-rail" : ""].filter(Boolean).join(" ");
   return (
     <div className={cls}>
+      <Background />
       <aside id="sidebar" className="sidebar" inert={guide}>
-        {!isDesktop && (
-          <div className="sidebar__head">
-            <Brand onClick={close} />
-          </div>
-        )}
+        <div className="sidebar__head" data-tauri-drag-region>
+          <Brand onClick={close} />
+        </div>
         <SidebarNav onNavigate={close} />
         <div className="sidebar__foot">
           <SettingsLink onNavigate={close} />
-          <PlayerCard onClick={close} />
         </div>
       </aside>
       <div className="scrim" onClick={close} />
@@ -379,7 +345,6 @@ function Shell() {
         <div className="workspace__scroll" ref={scrollRef} inert={guide}>
           <main className="main">
             <Suspense fallback={<div className="page" />}>
-              {/* no opacity/filter/mask animation here: it would make this the backdrop root and the cards' frost would pop in after it */}
               <div className="route" key={pathname}>
                 <Outlet />
               </div>

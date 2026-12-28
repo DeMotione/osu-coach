@@ -117,6 +117,13 @@ def _pool(ws: Workspace) -> pd.DataFrame:
     return pool
 
 
+def _shown_pool(ws: Workspace) -> pd.DataFrame:
+    """The pool without the maps the player removed from the suggestions."""
+    pool = _pool(ws)
+    hidden = ws.settings().hidden_maps
+    return pool[~pool["md5"].isin(hidden)] if hidden else pool
+
+
 def offered(p: Profile | None) -> tuple[str, ...]:
     """The skills a playlist for a skill is made for: the rating engine's (Star Levels: the skills on the star scale,
     not consistency, #166)."""
@@ -332,7 +339,7 @@ def playlist(
     except ValueError as exc:
         raise Invalid(str(exc), "invalid_focus") from exc
     chosen = _ar_choice(ar)
-    pool = _pool(ws)
+    pool = _shown_pool(ws)
     p = ws.profile()
     target, checked, abilities, theta, source, kappa = _options(
         p, skill, assessed, ratings, comfort, kappa, min_relevance
@@ -590,7 +597,7 @@ def search(ws: Workspace, req: PlaylistSearchRequest, report) -> Playlist:
     chosen = _ar_choice(req.ar)
     # the AR of a map changes with its mods and speed: no range around the level fits them all, so any AR unless chosen
     ar_range = None if chosen == "level" else chosen
-    pool = _pool(ws)
+    pool = _shown_pool(ws)
     p = ws.profile()
     target, checked, abilities, theta, source, kappa = _options(
         p, req.skill, req.assessed, req.ratings, req.comfort, req.kappa, req.min_relevance

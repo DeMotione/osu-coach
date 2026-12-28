@@ -67,12 +67,12 @@ beforeEach(() => {
 });
 
 describe("The Aim page's heat map", () => {
-  it("shows where on my tablet I miss, above my aim weak spots, instead of the quadrant and playfield grids (#199)", () => {
+  it("shows where on my tablet I miss, below the jump charts, instead of the quadrant and playfield grids (#199)", () => {
     show();
     const headings = screen.getAllByRole("heading").map((h) => h.textContent ?? "");
     const at = (title: string) => headings.findIndex((h) => h.startsWith(title));
-    expect(at("Where you miss on your tablet")).toBeGreaterThanOrEqual(0);
-    expect(at("Where you miss on your tablet")).toBeLessThan(at("Aim weak spots"));
+    expect(at("By jump distance")).toBeGreaterThanOrEqual(0);
+    expect(at("By jump distance")).toBeLessThan(at("Where you miss on your tablet"));
     expect(at("Miss rate by screen quadrant")).toBe(-1);
     expect(at("Where on the playfield you miss")).toBe(-1);
     expect(screen.getByRole("img", { name: /on your tablet area/ })).toBeInTheDocument();
@@ -103,8 +103,9 @@ describe("The Aim page's heat map", () => {
 
   it("shows under it the area I use and where it sits on my tablet (#199)", () => {
     show();
-    expect(screen.getByText("Area").closest(".stat")).toHaveTextContent("58 × 45.2 mm");
-    expect(screen.getByText("Position").closest(".stat")).toHaveTextContent("76, 47.5 mm");
+    expect(screen.getByText("Width").closest(".stat")).toHaveTextContent("58 mm");
+    expect(screen.getByText("Height").closest(".stat")).toHaveTextContent("45.2 mm");
+    expect(screen.getByText("Centre").closest(".stat")).toHaveTextContent("76, 47.5 mm");
     expect(screen.getByText("Covers").closest(".stat")).toHaveTextContent("of 152 × 95 mm");
   });
 
@@ -112,7 +113,7 @@ describe("The Aim page's heat map", () => {
     q.setup = { ...SETUP, area_x_mm: null, area_y_mm: null };
     show();
     expect(screen.getByText(/drawn in the middle of the tablet/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Setup Settings" })).toHaveAttribute("href", "/setup");
+    expect(screen.getByRole("link", { name: "Open Gear" })).toHaveAttribute("href", "/gear");
   });
 
   it("colours only the spots I miss clearly more often than usual, and says so when none stands out (#199)", () => {

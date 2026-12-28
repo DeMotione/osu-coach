@@ -6,11 +6,9 @@ const loaders: Record<string, () => Promise<unknown>> = {
   "/aim": () => import("../pages/AimPage"),
   "/tapping": () => import("../pages/TappingPage"),
   "/sliders-reading": () => import("../pages/SlidersReadingPage"),
-  "/tips": () => import("../pages/TipsPage"),
-  "/setup": () => import("../pages/SetupTipsPage"),
-  "/maps": () => import("../pages/MapsPage"),
-  "/skills": () => import("../pages/SkillsPage"),
-  "/play-goals": () => import("../pages/PlayGoalsPage"),
+  "/practice": () => import("../pages/PracticePage"),
+  "/goals": () => import("../pages/GoalsPage"),
+  "/gear": () => import("../pages/SetupTipsPage"),
   "/settings": () => import("../pages/SettingsPage"),
 };
 

@@ -14,6 +14,23 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   );
 }
 
+/** A section's head: its heading, the "?" that explains it, and what can be done with it on the right. Card has one. */
+export function SectionHead({ title, hint, actions }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="card__head">
+      <div>
+        {title && (
+          <h2 className="card__title">
+            {title}
+            {hint && <Hint text={hint} />}
+          </h2>
+        )}
+      </div>
+      {actions && <div className="card__actions">{actions}</div>}
+    </div>
+  );
+}
+
 interface CardProps {
   title?: ReactNode;
   /** What the card shows and how it is calculated: a "?" next to the title that shows it on hover / focus. */
@@ -28,19 +45,7 @@ interface CardProps {
 export function Card({ title, hint, actions, foot, children, className, style }: CardProps) {
   return (
     <section className={className ? `card ${className}` : "card"} style={style}>
-      {(title || actions) && (
-        <div className="card__head">
-          <div>
-            {title && (
-              <h2 className="card__title">
-                {title}
-                {hint && <Hint text={hint} />}
-              </h2>
-            )}
-          </div>
-          {actions && <div className="card__actions">{actions}</div>}
-        </div>
-      )}
+      {(title || actions) && <SectionHead title={title} hint={hint} actions={actions} />}
       <div className="card__body">{children}</div>
       {foot && <div className="card__foot">{foot}</div>}
     </section>

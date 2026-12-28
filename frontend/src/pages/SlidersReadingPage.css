@@ -1,0 +1,184 @@
+/* pages/SlidersReadingPage.css: the styles of SlidersReadingPage.tsx */
+
+.sliders-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap) var(--column-gap);
+}
+
+.sliders-page .card {
+  gap: var(--s-3);
+}
+
+.sliders-page .card__head {
+  align-items: center;
+  min-height: 40px;
+}
+
+.sliders-page .sliders-answer {
+  gap: var(--s-2-5);
+}
+
+.sliders-answer .card__head {
+  min-height: 32px;
+}
+
+/* what a chart says: the answer white, the rest grey */
+.sliders-text {
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.sliders-text > span {
+  color: var(--text);
+}
+
+.slider-breaks > .sliders-text {
+  margin-top: calc(-1 * var(--s-2));
+}
+
+.slider-breaks__panel {
+  padding: var(--s-3-5) 20px var(--s-3);
+}
+
+.slider-breaks__panel ul {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  height: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.slider-breaks__panel li {
+  margin: 0;
+}
+
+.slider-breaks__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.slider-breaks__name b {
+  min-width: 56px;
+  font-size: var(--t-stat);
+  font-weight: 600;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-breaks__bar {
+  height: 14px;
+  margin: var(--s-1) 0 var(--s-1-5);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.slider-breaks__bar i {
+  display: block;
+  width: var(--at);
+  height: 100%;
+  border-radius: var(--radius);
+  background: var(--pink-quiet);
+}
+
+.slider-breaks__panel li:first-child i {
+  background: var(--accent);
+}
+
+.slider-breaks__fix {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+.by-ar__panel {
+  display: flex;
+  padding: 0 20px var(--s-3-5) var(--s-1);
+}
+
+.by-ar__more {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.ar-hits {
+  display: grid;
+  min-width: 0;
+  margin-top: var(--s-0-5);
+}
+
+.ar-hits > .btn {
+  justify-self: start;
+  margin-bottom: var(--s-3);
+  gap: var(--s-3);
+  font-weight: 600;
+}
+
+.ar-hits > .btn svg {
+  width: 22px;
+  height: 22px;
+  margin: 0 calc(-1 * var(--s-1));
+  rotate: 90deg;
+  transition: rotate var(--dur-fast);
+}
+
+.ar-hits > .btn[aria-expanded="true"] svg {
+  rotate: -90deg;
+}
+
+.ar-hits .table {
+  table-layout: fixed;
+}
+
+.ar-hits .table tbody td {
+  height: 45px;
+}
+
+.ar-hits .table td.strong {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+
+.ar-hits .table .hint {
+  text-decoration: none;
+}
+
+@container page (min-width: 1000px) {
+  .sliders-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sliders-answer,
+  .slider-misses {
+    grid-column: 1 / -1;
+  }
+
+  /* heading, numbers, chart and text of the two on the same lines */
+  .slider-breaks,
+  .by-ar {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+
+  .slider-breaks .chart-panel,
+  .by-ar .chart-panel {
+    height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-hits > .btn svg {
+    transition: none;
+  }
+}

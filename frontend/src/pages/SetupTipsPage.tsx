@@ -1,22 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useSaveSetup, useSetup, useSetupTips } from "../api/queries";
-import { AimDetails, ClientField, KeyDetails, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
-import { ApplyStatus, Card, Field, IconCheck, Page, QueryView, Row, Segmented } from "../shared";
+import { AimSpace } from "../components/AimSpace";
+import { KeyDepth } from "../components/KeyDepth";
+import { AimDetails, ClientField, KeyDetails, KeyNote, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
+import { keyDepth } from "../lib/keyDepth";
+import { mouseSpace, size } from "../lib/tablet";
+import { cx } from "../lib/cx";
+import { ApplyStatus, BigAnswer, type Column, DataTable, IconCheck, IconWarn, Numbers, Page, QueryView, SectionHead, Segmented, Skeleton, Stat } from "../shared";
 
 type Advice = Schemas["SetupAdvice"];
+type Tips = UseQueryResult<Schemas["SetupTipsPage"]>;
 
-/** Setup Settings: what the player plays with (their aim device, their keys), always at the top and saved as it is
- * changed, so every page (the tablet beside a replay, the tips) follows it at once; then what to change in it. */
+/** Gear: whether the setup fits and what to change in it, then what the player plays with (their aim device, their
+ * keys), always open and saved as it is changed, so every page (the tablet beside a replay, the tips) follows it. */
 export default function SetupTipsPage() {
-  const q = useSetupTips();
+  const tips = useSetupTips();
   const setup = useSetup();
   return (
-    <Page title="Setup Settings">
-      {/* the setup doesn't need analysed replays: what was entered (here or in the setup guide) is always shown */}
-      {setup.data && <SetupCards saved={setup.data} />}
-      <QueryView query={q}>{(page) => <AdviceCard advice={page.advice} />}</QueryView>
+    <Page title="Gear">
+      {setup.data ? <GearPage saved={setup.data} tips={tips} /> : <QueryView query={setup}>{() => null}</QueryView>}
     </Page>
   );
 }
@@ -25,8 +30,9 @@ const SAVE_AFTER_MS = 600; // a pause in typing: saved
 
 type Part = "aim" | "keys";
 
-/** The aim device and the keys, each in its own card, saved a moment after each change (and when leaving). */
-function SetupCards({ saved }: { saved: Setup }) {
+/** The setup as it is typed, saved a moment after each change (and when leaving the page); ``status``: how that went,
+ * for the part of the page changed last. */
+function useGear(saved: Setup) {
   const [s, setS] = useState<Setup>(saved);
   const [part, setPart] = useState<Part | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -85,87 +91,146 @@ function SetupCards({ saved }: { saved: Setup }) {
       <ApplyStatus state="good">Saved: every page uses it now.</ApplyStatus>
     );
 
+  return { setup: s, change, status };
+}
+
+function GearPage({ saved, tips }: { saved: Setup; tips: Tips }) {
+  const { setup: s, change, status } = useGear(saved);
   const aim = (patch: SetupPatch) => change("aim", patch);
   const keys = (patch: SetupPatch) => change("keys", patch);
   return (
-    <Row>
-      <Card className="setup-card" title="Aim" hint="Your tablet and its area, or your mouse: the Aim page and the replay player draw your area, and the tips give you an area or sensitivity to try." foot={status("aim")}>
-        <Field label="Aim with">
-          <Segmented label="Aim with" block value={s.device} onChange={(v) => aim({ device: v })} options={[{ value: "tablet", label: "Tablet" }, { value: "mouse", label: "Mouse" }]} />
-        </Field>
-        <AimDetails value={s} onChange={aim} />
-      </Card>
-      <Card className="setup-card" title="Tapping" hint="Your keys and their settings: the tips give you the values to change on a rapid-trigger keyboard or a SayoDevice." foot={status("keys")}>
-        <Field label="Keys">
-          <Segmented
-            label="Keys"
-            block
-            value={s.keyboard}
-            onChange={(v) => keys({ keyboard: v })}
-            options={[
-              { value: "standard", label: "Keyboard" },
-              { value: "rapid_trigger", label: "Rapid trigger" },
-              { value: "sayo", label: "SayoDevice" },
-            ]}
-          />
-        </Field>
-        <KeyDetails value={s} onChange={keys} />
-        <ClientField value={s} onChange={keys} />
-      </Card>
-    </Row>
+    <div className="gear">
+      <section className="card gear__answer">
+        <SectionHead title="Is your setup right?" hint="What your replays say about your tablet or mouse, your keys and your offset." />
+        <div className="gear__verdict">
+          {tips.data ? <Answer advice={tips.data.advice} /> : tips.isPending ? <Skeleton height={102} /> : <BigAnswer value="Not known yet" note="Your setup is checked against your replays." />}
+          <SetupNumbers setup={s} />
+        </div>
+      </section>
+      <section className="card gear__tips">
+        <SectionHead title="Setup tips" hint="Checked against your replays each time you analyse them." />
+        {tips.isPending && !tips.data ? (
+          <div className="later">
+            <Skeleton height={300} />
+          </div>
+        ) : (
+          <QueryView query={tips}>{(page) => <TipsTable advice={page.advice} />}</QueryView>
+        )}
+      </section>
+      <section className="card gear__half">
+        <SectionHead
+          title="Aim"
+          hint="What you aim with. Your tips and the Aim page use these values."
+          actions={<Segmented label="Aim with" size="sm" value={s.device} onChange={(v) => aim({ device: v })} options={[{ value: "tablet", label: "Tablet" }, { value: "mouse", label: "Mouse" }]} />}
+        />
+        <AimSpace setup={s} />
+        <div className="gear__fields">
+          <AimDetails key={s.device} value={s} onChange={aim} />
+          {status("aim")}
+        </div>
+      </section>
+      <section className="card gear__half">
+        <SectionHead
+          title="Tapping"
+          hint="Your keys and your osu! client. Your tips and the Tapping page use these values."
+          actions={<Segmented label="Keys" size="sm" value={s.keyboard} onChange={(v) => keys({ keyboard: v })} options={KEYBOARDS} />}
+        />
+        <KeyDepth setup={s} />
+        <p className="gear__note">{keyDepth(s)?.note ?? (s.keyboard === "rapid_trigger" ? "Leave empty what you don't know." : "")}</p>
+        <div className="gear__fields">
+          <KeyDetails value={s} onChange={keys} />
+          <ClientField value={s} onChange={keys} />
+          <KeyNote value={s} />
+          {status("keys")}
+        </div>
+      </section>
+    </div>
   );
 }
 
-/** What to change in the setup, with the exact values, and what to keep. */
-function AdviceCard({ advice }: { advice: Advice[] }) {
-  const changes = advice.filter((a) => a.verdict === "change");
-  const rest = advice.filter((a) => a.verdict !== "change");
+const KEYBOARDS: { value: Setup["keyboard"]; label: string }[] = [
+  { value: "standard", label: "Keyboard" },
+  { value: "rapid_trigger", label: "Rapid trigger" },
+  { value: "sayo", label: "SayoDevice" },
+];
+
+/** "5 of 5 settings fit you", and what is left to do. */
+function Answer({ advice }: { advice: Advice[] }) {
+  const count = (verdict: Advice["verdict"]) => advice.filter((a) => a.verdict === verdict).length;
+  const changes = count("change");
+  const left = [
+    changes > 0 && `${changes} ${changes === 1 ? "change" : "changes"} to try.`,
+    count("unknown") > 0 && "Play a few maps to check the rest.",
+  ].filter(Boolean).join(" ");
+  if (!advice.length) return <BigAnswer value="Not known yet" note="Play a few maps to check your setup." />;
+  return <BigAnswer value={`${count("keep")} of ${advice.length}`} words="settings fit you" note={left || "Nothing to change."} />;
+}
+
+/** What the player plays with, in a line. */
+function SetupNumbers({ setup: s }: { setup: Setup }) {
+  const space = s.device === "mouse" ? mouseSpace(s) : s.area_w_mm && s.area_h_mm ? { w: s.area_w_mm, h: s.area_h_mm } : null;
+  const mm = space && (s.device === "mouse" && space.w >= 10 ? size(Math.round(space.w), Math.round(space.h)) : size(space.w, space.h));
   return (
-    <Card
-      title="Setup tips"
-      hint="A change shows up only when it is big enough to feel and your misses show it costs you; then you get the exact new value. Everything else: keep it. After you change a setting in Aim or Tapping, it is checked again only on the plays you make with it."
-    >
-      <p className="setup-verdict">
-        {changes.length ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} to try` : "Your setup fits: nothing to change."}
-      </p>
-      {changes.map((a) => (
-        <ChangeItem key={a.key} advice={a} />
+    <Numbers>
+      <Stat label={s.device === "mouse" ? "Mouse space" : "Tablet area"} value={mm ? `${mm} mm` : "Not set"} />
+      <Stat label="Keys" value={KEYBOARDS.find((k) => k.value === s.keyboard)?.label} />
+      <Stat label="osu! client" value={s.client} />
+    </Numbers>
+  );
+}
+
+const RESULT = { change: 0, unknown: 1, keep: 2 };
+const COLUMNS: Column<Advice>[] = [
+  { key: "setting", header: "Setting", cell: (a) => <span className="gear-tip__setting">{a.title}</span>, value: (a) => a.title },
+  {
+    key: "why",
+    header: "What your replays show",
+    wrap: true,
+    cell: (a) => (
+      <>
+        {a.why}
+        {a.where && <span className="gear-tip__where">{a.where}</span>}
+      </>
+    ),
+    value: (a) => a.why,
+  },
+  { key: "result", header: "Result", align: "right", cell: (a) => <Result advice={a} />, value: (a) => RESULT[a.verdict] },
+];
+
+/** Every setting that was checked: it fits, what to change it to, or that there are too few plays to tell. */
+function TipsTable({ advice }: { advice: Advice[] }) {
+  return (
+    <div className={cx("gear-tips", advice.some((a) => a.changes.length) && "gear-tips--changes")}>
+      <DataTable label="Setup tips" rows={advice} columns={COLUMNS} rowKey={(a) => a.key} colgroup empty={<p className="gear__note">Not enough plays yet to check your setup.</p>} />
+    </div>
+  );
+}
+
+function Result({ advice: a }: { advice: Advice }): ReactNode {
+  if (a.verdict === "unknown") return <span className="gear-tip__unknown">Not enough plays yet</span>;
+  if (a.verdict === "keep")
+    return (
+      <span className="gear-tip__result gear-tip__result--fits">
+        <IconCheck /> Fits
+      </span>
+    );
+  return (
+    <>
+      <span className="gear-tip__result gear-tip__result--change">
+        <IconWarn /> Change
+      </span>
+      {a.changes.map((c) => (
+        <span key={c.setting} className="gear-tip__change">
+          <span>{c.setting}</span> <b>{fromTo(c.now, c.to)}</b>
+        </span>
       ))}
-      <ul className="setup-rows">
-        {rest.map((a) => (
-          <li key={a.key} className={`setup-row setup-row--${a.verdict}`}>
-            <span className="setup-row__mark" aria-label={a.verdict === "keep" ? "keep" : "not enough data yet"}>
-              {a.verdict === "keep" ? <IconCheck /> : "?"}
-            </span>
-            <span className="setup-row__title">{a.title}</span>
-            <span className="setup-row__why">{a.why}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    </>
   );
 }
 
-function ChangeItem({ advice: a }: { advice: Advice }) {
-  return (
-    <section className="setup-change">
-      <h3 className="setup-change__title">{a.title}</h3>
-      <p className="setup-change__why">{a.why}</p>
-      <ul className="setup-change__values">
-        {a.changes.map((c) => (
-          <li key={c.setting}>
-            <span className="setup-change__setting">{c.setting}</span>
-            {c.now && (
-              <>
-                <span className="setup-change__now">{c.now}</span>
-                <span aria-hidden="true">→</span>
-              </>
-            )}
-            <strong className="setup-change__to">{c.to}</strong>
-          </li>
-        ))}
-      </ul>
-      {a.where && <p className="small muted">{a.where}</p>}
-    </section>
-  );
+/** "58 to 62.1 mm": the unit once when both have the same. */
+function fromTo(now: string | null, to: string): string {
+  if (!now) return to;
+  const unit = / \S+$/.exec(to)?.[0];
+  return `${unit && now.endsWith(unit) ? now.slice(0, -unit.length) : now} to ${to}`;
 }

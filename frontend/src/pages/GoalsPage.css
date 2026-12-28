@@ -1,0 +1,494 @@
+/* pages/GoalsPage.css: the styles of GoalsPage.tsx (#165) */
+
+/* Goals: the answer, the goals, their chart and the 4-week plan */
+.goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+.goals .card {
+  gap: var(--s-3);
+}
+
+.goals .card__head {
+  align-items: center;
+}
+
+.goals .card__title {
+  display: flex;
+  align-items: center;
+}
+
+/* the first head is as tall as its heading: the button beside it is a little taller */
+.goals .card__head:has(.goals__add) {
+  min-height: 40px;
+}
+
+.goals .card__head .goals__add {
+  margin: calc(-1 * var(--s-1-5)) 0;
+}
+
+/* a star after a number in a line of text; the plan's are larger */
+.goals .star {
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+.goals__add {
+  gap: var(--s-2-5);
+  padding: 0 var(--s-5) 0 18px;
+}
+
+.btn.goals__add svg {
+  width: 20px;
+  height: 20px;
+}
+
+.goals__text {
+  color: var(--text-2);
+}
+
+/* ---- the answer */
+.goals .answer {
+  /* a long sentence breaks instead of pushing the counts below */
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 20px var(--s-7);
+}
+
+.goals .answer__line {
+  gap: 0 var(--s-3-5);
+}
+
+.goals .answer__value {
+  line-height: 80px;
+}
+
+.goals .answer__note {
+  margin-top: 0;
+}
+
+.goals .answer__side {
+  gap: var(--s-4) 56px;
+  align-items: center;
+  align-self: stretch;
+  flex-shrink: 0;
+  padding-left: var(--s-7);
+  border-left: 2px solid var(--line);
+}
+
+.goals .stat {
+  gap: 0;
+}
+
+.goals .stat__value {
+  font-size: var(--t-circle);
+  line-height: 36px;
+}
+
+.goals__none {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: var(--s-3) 0;
+  color: var(--text-2);
+}
+
+.goals__none .step__circle {
+  flex: none;
+}
+
+.goals__none svg {
+  width: 20px;
+  height: 20px;
+}
+
+.goals__none-title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.goals__removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  color: var(--text-2);
+}
+
+.goals__undo {
+  height: 36px;
+  padding: 0 var(--s-3-5);
+  font-size: var(--t-cell);
+}
+
+.goals__bad {
+  color: var(--bad-text);
+}
+
+/* ---- the goals */
+.goals__table {
+  table-layout: fixed;
+}
+
+.goals__table thead {
+  position: static;
+  background: none;
+}
+
+.goals .goals__table th {
+  padding: var(--s-1) 0;
+  line-height: 24px;
+}
+
+.goals .goals__table td {
+  padding: var(--s-1) 0;
+  white-space: normal;
+}
+
+.goals .goals__table :is(th, td):first-child {
+  padding-left: var(--s-3);
+  padding-right: var(--s-2);
+}
+
+.goals .goals__table :is(th, td):last-child {
+  padding-right: var(--s-1);
+}
+
+.goals__table th:nth-child(1) {
+  width: 18.9%;
+}
+
+.goals__table th:nth-child(2),
+.goals__table th:nth-child(3) {
+  width: 7.8%;
+}
+
+.goals__table th:nth-child(4) {
+  width: 24.5%;
+}
+
+.goals__table th:nth-child(5) {
+  width: 12.7%;
+}
+
+.goals__table th:nth-child(6) {
+  width: 9.8%;
+}
+
+/* the skill, a button that shows only its line in the chart */
+.goals__pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+
+button.goals__pick {
+  cursor: pointer;
+}
+
+/* a button centres what it holds by itself */
+div.goals__pick {
+  padding-top: 3px;
+}
+
+.goals__pick:focus-visible {
+  border-radius: var(--radius);
+  box-shadow: var(--focus);
+}
+
+.goal__title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.goals__dot {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--dot, var(--usual));
+  vertical-align: -1px;
+}
+
+.goals__pick .goals__sub {
+  padding-left: 20px;
+}
+
+.goals__sub {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  line-height: 17px;
+}
+
+.goals__target b {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+
+.goals .goals__table .goals__progress {
+  padding-right: 28px;
+}
+
+.goals__bar {
+  display: block;
+  height: 10px;
+  margin: var(--s-1) 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.goals__bar i {
+  display: block;
+  width: var(--way);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.goals__status--good {
+  color: var(--good-text);
+}
+
+.goals__status--bad {
+  color: var(--bad-text);
+}
+
+.goals__status--muted {
+  color: var(--muted);
+}
+
+.goals__do > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-1);
+}
+
+.goals__do .btn:not(.goals__bin) {
+  min-width: 0;
+}
+
+/* no bin on a goal reached: its link stands under the others' */
+.goals__do > div > .btn:last-child:not(.goals__bin) {
+  margin-right: 44px;
+}
+
+.goals__bin svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* reached, or not followed any more */
+.goal-row--quiet .goal__title,
+.goal-row--quiet .goals__now,
+.goal-row--quiet .goals__target,
+.goal-row--quiet .goals__by {
+  color: var(--text-2);
+}
+
+.goal-row--quiet .goals__bar i {
+  background: var(--usual);
+}
+
+/* ---- day by day */
+.goals__panel {
+  padding: 0;
+}
+
+.goals__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1-5) var(--s-5);
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+.goals__legend li {
+  margin: 0;
+}
+
+.goals__diamond {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 9px;
+  background: var(--text-2);
+  rotate: 45deg;
+}
+
+/* ---- the plan */
+.goals__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  padding: var(--s-3-5) var(--s-4);
+  background: var(--chart-ground);
+}
+
+.goals__plan ul {
+  padding: 0;
+  list-style: none;
+}
+
+.goals__plan li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-4);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.goals__plan li + li {
+  margin-top: var(--s-1-5);
+}
+
+.goals__plan small {
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--t-md);
+  font-weight: 400;
+}
+
+.goals .goals__plan .star {
+  width: 17px;
+  height: 17px;
+  margin-left: var(--s-1);
+}
+
+.goals__plan .btn {
+  height: 44px;
+  font-size: var(--t-lg);
+}
+
+/* narrower than the table needs: a goal is a block of its own, nothing scrolls sideways (#31) */
+@container page (max-width: 859px) {
+  .goals__table,
+  .goals__table tbody {
+    display: block;
+  }
+
+  .goals__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .goals__table tr.goal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas: "skill now target by status" "progress progress progress do do";
+    gap: var(--s-1) var(--s-2);
+    align-items: center;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--chart-ground);
+  }
+
+  .goals__table tr.goal-row:first-child {
+    border-top: 2px solid var(--text);
+  }
+
+  .goals__table tr.goal-row:hover {
+    background: var(--row-hover);
+  }
+
+  .goals__table tr.goal-row.selected {
+    background: var(--tile-on);
+  }
+
+  .goals .goals__table tr.goal-row td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none !important;
+  }
+
+  .goals__skill { grid-area: skill; }
+
+  .goals__now { grid-area: now; }
+
+  .goals__target { grid-area: target; }
+
+  .goals__progress { grid-area: progress; }
+
+  .goals__by { grid-area: by; }
+
+  .goals__status { grid-area: status; }
+
+  .goals__do { grid-area: do; }
+
+  /* the heads are gone: these two numbers name themselves */
+  .goals__table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-size: var(--t-sm);
+    line-height: 17px;
+  }
+}
+
+@container page (max-width: 760px) {
+  .goals .answer {
+    flex-wrap: wrap;
+  }
+
+  .goals .answer__value {
+    font-size: var(--t-skill);
+    line-height: 56px;
+  }
+
+  .goals .answer__side {
+    flex-basis: 100%;
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 2px solid var(--line);
+  }
+}
+
+@container page (max-width: 640px) {
+  .goals .answer__side {
+    gap: var(--s-4) var(--s-5);
+  }
+
+  .goals__table tr.goal-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "skill skill status" "now target by" "progress progress progress" "do do do";
+    gap: var(--s-2-5) var(--s-2);
+    padding: var(--s-3);
+  }
+
+  .goals .goals__table td.center {
+    text-align: left;
+  }
+}

@@ -1,9 +1,9 @@
 /* shared/ui/Hint.css: the styles of Hint.tsx (#165) */
 
 .card__title .hint {
-  margin-left: var(--s-1-5);
-  vertical-align: -2px;
-  font-size: var(--t-sm);
+  margin-left: var(--s-2);
+  vertical-align: middle;
+  font-family: var(--font);
   font-weight: 400;
 }
 
@@ -13,8 +13,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   color: var(--muted);
   cursor: help;
@@ -23,8 +23,19 @@
 }
 
 .hint svg {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
+}
+
+.hint:hover,
+.hint:focus-visible {
+  color: var(--text);
+}
+
+/* beside a heading: a target as large as a small button */
+.card__title .hint:not(.hint--inline) {
+  width: 32px;
+  height: 32px;
 }
 
 /* a value as the hover target (Hint with children): keeps the value's own look */
@@ -45,18 +56,27 @@
   overflow: visible;
   border: 0;
   width: max-content;
-  max-width: min(300px, calc(100vw - 16px));
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--radius-sm);
-  background: var(--grain), var(--sheen), var(--pane);
-  backdrop-filter: var(--blur-glass);
+  max-width: min(280px, calc(100vw - 16px));
+  padding: var(--s-2-5) var(--s-3-5);
+  border-radius: var(--radius);
+  background: var(--popup);
   color: var(--text);
-  font-size: var(--t-sm);
-  font-weight: 450;
-  line-height: 1.45;
+  font-size: var(--t-base);
+  font-weight: 400;
+  line-height: 20px;
   box-shadow: var(--elev-3);
   pointer-events: none;
   white-space: normal;
+}
+
+/* more than a sentence: what a chart's row says */
+.hint__bubble--wide {
+  max-width: min(420px, calc(100vw - 16px));
+}
+
+.hint__line {
+  display: block;
+  margin-top: var(--s-1-5);
 }
 
 /* no popover support: the old placement, shown on hover / focus */

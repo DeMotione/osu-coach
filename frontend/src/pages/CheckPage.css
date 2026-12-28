@@ -1,0 +1,18 @@
+/* pages/CheckPage.css: the styles of CheckPage.tsx */
+
+/* the page's controls: pick a replay, FC its map, which plays to list */
+.check-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.check-bar > .btn {
+  height: 44px;
+  font-size: var(--t-lg);
+}
+
+.check-bar > .btn--primary { padding: 0 var(--s-5); }
+
+.check-bar > .btn + :not(.btn) { margin-left: var(--s-3); }

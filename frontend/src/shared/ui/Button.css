@@ -7,24 +7,22 @@
   justify-content: center;
   gap: var(--s-2);
   height: var(--control-h);
-  padding: 0 var(--s-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-btn);
-  background: var(--btn-fill);
-  box-shadow: var(--btn-edge);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--btn-grey);
   color: var(--text);
+  font-family: var(--font-display);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background var(--dur-fast),
-    box-shadow var(--dur-fast),
-    color var(--dur-fast),
-    transform var(--dur-press);
+    color var(--dur-fast);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--btn-fill-hover);
+  background: var(--btn-grey-hover);
   text-decoration: none;
 }
 
@@ -33,29 +31,33 @@
   cursor: not-allowed;
 }
 
-.btn:active:not(:disabled) {
-  transform: translateY(0.5px);
-}
-
+/* the page's main action: one at a time */
 .btn--primary {
-  background: var(--gloss), var(--accent);
-  border-color: transparent;
+  height: 44px;
+  padding: 0 28px;
+  background: var(--accent);
   color: var(--on-accent);
-  box-shadow: var(--btn-shadow);
+  font-size: var(--t-lg);
+  font-weight: 600;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--gloss), var(--accent-hover);
+  background: var(--accent-hover);
 }
 
-.btn--primary:active:not(:disabled) {
-  background: var(--accent-press);
-  box-shadow: none;
+/* its second action, next to the pink one */
+.btn--white {
+  background: var(--btn-white);
+  color: var(--on-white);
+  font-weight: 600;
+}
+
+.btn--white:hover:not(:disabled) {
+  background: var(--btn-white-hover);
 }
 
 .btn--ghost {
   background: transparent;
-  box-shadow: none;
   color: var(--text-2);
 }
 
@@ -65,14 +67,13 @@
 }
 
 .btn--danger {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .btn--sm {
-  height: 28px;
+  height: 32px;
   padding: 0 var(--s-3);
-  font-size: var(--t-sm);
-  border-radius: var(--radius-sm);
+  font-size: var(--t-base);
 }
 
 .btn--icon {
@@ -81,7 +82,7 @@
 }
 
 .btn--sm.btn--icon {
-  width: 28px;
+  width: 32px;
 }
 
 .btn svg {
@@ -90,37 +91,32 @@
   flex: none;
 }
 
-.btn--block {
-  width: 100%;
+/* as wide as its words, also alone in a page's or a section's column */
+.page > .btn,
+.card__body > .btn {
+  align-self: flex-start;
+  justify-self: start;
 }
 
 .btn--lg {
-  height: 44px;
-  font-size: var(--t-md);
-}
-
-.btn-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2-5);
-}
-
-.btn-row > .btn {
-  flex: 1 1 0;
+  height: 48px;
+  font-size: var(--t-field);
 }
 
 /* toggles (Toggle): a button that is on or off. Every one shows "on" the same way; each kind sets only its size and
    what it holds (.pill, .modpicker__chip, .speed-button, .skill-pick) */
 .toggle {
-  border: 1px solid var(--control-stroke);
-  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tile);
   color: var(--text-2);
   font: inherit;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 500;
   cursor: pointer;
   transition:
     background var(--dur-fast),
-    border-color var(--dur-fast),
+    box-shadow var(--dur-fast),
     color var(--dur-fast);
 }
 
@@ -130,8 +126,8 @@
 }
 
 .toggle[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--btn-grey);
+  box-shadow: inset 0 -4px 0 var(--accent);
   color: var(--text);
 }
 

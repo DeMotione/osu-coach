@@ -14,45 +14,47 @@ const nav = (rounds: Rounds) => {
   return {
     onMove,
     back: screen.getByRole("button", { name: "Back" }),
-    forward: screen.getByRole("button", { name: "Forward" }),
     other: screen.getByRole("button", { name: /Other maps/ }),
   };
 };
 
 describe("going through a stage's maps", () => {
-  it("shows Back and Forward always, in the same place, so the buttons never shift under the pointer", () => {
+  it("shows Back and Other maps always, in the same place, so the buttons never shift under the pointer", () => {
     for (const r of [FIRST_ROUND, { at: 1, latest: 2 }, { at: 2, latest: 2 }]) {
-      const { back, forward } = nav(r);
+      const { back, other } = nav(r);
       expect(back).toBeInTheDocument();
-      expect(forward).toBeInTheDocument();
+      expect(other).toBeInTheDocument();
       document.body.innerHTML = "";
     }
   });
 
-  it("turns Forward off on the newest group of maps: there is nothing ahead of it (#150)", () => {
-    const { forward, other, onMove } = nav({ at: 2, latest: 2 });
-    expect(forward).toBeDisabled();
-    fireEvent.click(forward);
-    expect(onMove).not.toHaveBeenCalled(); // it never loads new maps: that's what Other maps is for
-    fireEvent.click(other);
-    expect(onMove).toHaveBeenCalledWith("other");
+  it("has no Forward button: Other maps is the way on, also after Back (#150)", () => {
+    for (const r of [FIRST_ROUND, { at: 1, latest: 2 }, { at: 2, latest: 2 }]) {
+      const { other, onMove } = nav(r);
+      expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
+      expect(other).toBeEnabled();
+      fireEvent.click(other);
+      expect(onMove).toHaveBeenCalledWith("other");
+      document.body.innerHTML = "";
+    }
   });
 
-  it("turns Back off on the first group, and both on in between", () => {
+  it("turns Back off on the first group only", () => {
     expect(nav(FIRST_ROUND).back).toBeDisabled();
     document.body.innerHTML = "";
-    const { back, forward, onMove } = nav({ at: 1, latest: 2 });
+    const { back, onMove } = nav({ at: 1, latest: 2 });
     expect(back).toBeEnabled();
-    expect(forward).toBeEnabled();
-    fireEvent.click(forward);
-    expect(onMove).toHaveBeenCalledWith("forward");
+    fireEvent.click(back);
+    expect(onMove).toHaveBeenCalledWith("back");
   });
 
-  it("Other maps always brings a new group, and Back goes through the last 20", () => {
+  it("Other maps goes through the groups already seen, then to a new one, and Back goes through the last 20", () => {
     let r = FIRST_ROUND;
     for (let i = 0; i < 30; i++) r = moveRound(r, "other");
     expect(r).toEqual({ at: 30, latest: 30 });
-    r = moveRound({ ...r, at: 12 }, "other"); // from an older group: still a new one after the newest
+    r = moveRound({ ...r, at: 12 }, "other"); // from an older group: the next one seen before
+    expect(r).toEqual({ at: 13, latest: 30 });
+    r = moveRound({ ...r, at: 30 }, "other"); // from the newest: a new one
     expect(r).toEqual({ at: 31, latest: 31 });
     for (let i = 0; i < 40; i++) r = moveRound(r, "back");
     expect(r.at).toBe(r.latest - HISTORY + 1);

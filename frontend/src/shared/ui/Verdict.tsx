@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 
 import { type Practise, practiseUrl } from "../../lib/practise";
-import { IconArrowRight } from "../icons";
+import { IconPractice } from "../icons";
 import { ButtonLink } from "./Button";
 
 export type VerdictTone = "bad" | "good" | "info" | "muted";
 
-/** A playlist of maps for the weak spot, made at once on Goals & Training. */
+/** A playlist of maps for the weak spot, made at once on Practice: in the head of the chart that shows it. */
 export function PractiseLink({ practise, children = "Practise this" }: { practise: Practise; children?: ReactNode }) {
   return (
-    <ButtonLink size="sm" className="verdict__practise" to={practiseUrl(practise)}>
-      {children} <IconArrowRight width={14} height={14} />
+    <ButtonLink className="verdict__practise" to={practiseUrl(practise)}>
+      <IconPractice /> {children}
     </ButtonLink>
   );
 }

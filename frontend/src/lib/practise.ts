@@ -4,7 +4,7 @@
  * the screen, sliders of the weak length, … A weak spot no map statistic can tell (a jump direction) has none.
  */
 
-/** The skills a playlist can be made for (Goals & Training → Playlist for a skill). */
+/** The skills a playlist can be made for (Practice). */
 export type PractiseSkill = "aim" | "flow_aim" | "speed" | "stamina" | "accuracy" | "sliders" | "reading" | "consistency";
 
 export const PRACTISABLE: ReadonlySet<string> = new Set<PractiseSkill>(
@@ -17,7 +17,7 @@ export interface Practise {
   focus?: string;
 }
 
-/** The link that opens it on Goals & Training, where it is made at once. */
+/** The link that opens it on Practice, where it is made at once (its old address, which leads there). */
 export function practiseUrl({ skill, focus }: Practise): string {
   const q = new URLSearchParams({ tab: "playlist", skill });
   if (focus) q.set("focus", focus);

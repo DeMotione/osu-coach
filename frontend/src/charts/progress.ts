@@ -1,48 +1,78 @@
 import type { Schemas } from "../api/client";
-import { esc } from "../lib/format";
-import { type Period, periodStart, timeline } from "../lib/progressTime";
-import { base, grid, legend, refLine, timeAxis, tooltip, valueAxis } from "./base";
+import { esc, isoDay } from "../lib/format";
+import { goalNumber } from "../lib/goals";
+import { dayLabel, lineParts, type Period, periodDays, periodStart, periodTicks, shiftPeriod, startLabel, timeline } from "../lib/progressTime";
+import { base, DISPLAY_FONT, grid, timeAxis, tooltip, valueAxis } from "./base";
 import type { Option } from "./echarts";
-import { C, SERIES, type ChartTheme } from "./palette";
+import { C, type ChartTheme } from "./palette";
 import { params } from "./types";
 
 type Row = Schemas["PeriodRow"];
 
-/** Your comfort level and your hardest clean pass on a real timeline: periods without plays are gaps, not joined. */
-export function starsChart(all: Row[], period: Period, t: ChartTheme): Option {
-  const lines: [keyof Row, string, string, number][] = [
-    ["comfort_stars", "comfort", C.accent, 3],
-    ["max_stars_passed", "hardest clean pass", C.info, 1.5],
+/** Your comfort level and your hardest clean pass on a real timeline: solid between neighbouring periods, dashed over
+ * the ones without plays. */
+export function starsChart(all: Row[], period: Period, t: ChartTheme, today = new Date()): Option {
+  const lines: [keyof Row, string, string][] = [
+    ["max_stars_passed", "hardest clean pass", C.info],
+    ["comfort_stars", "comfort level", C.accent],
   ];
   const byStart = new Map(all.map((r) => [periodStart(r.key)?.getTime(), r]));
-  return base(t, {
-    grid: grid({}, true),
-    legend: legend(t),
+  const points = lines.map(([key]) => timeline(all, period, (r) => r[key] as number | null));
+  const times = points.flat().map((p) => p[0]);
+  const values = points.flat().flatMap((p) => (p[1] === null ? [] : [p[1]]));
+  const [first, last, low, high] = [Math.min(...times), Math.max(...times), Math.min(...values), Math.max(...values)];
+  const side = (last - first) * 0.032 || 86_400_000; // room for the first and the last dot
+  const interval = high - low > 6 ? 2 : high - low > 1.5 ? 1 : 0.5;
+  const top = Math.ceil((high + interval * 0.1) / interval) * interval;
+  const marks: number[] = [];
+  for (let v = top; v > low - interval * 0.3; v -= interval) marks.unshift(v); // round numbers, though the axis starts just below the lowest value
+  const baseOption = base(t, {
+    grid: grid({ top: 8, right: 4 }),
     tooltip: tooltip(t, {
       trigger: "axis",
       formatter: (p: unknown) => {
-        const ps = params(p).filter((x) => Array.isArray(x.value) && (x.value as unknown[])[1] !== null);
+        const ps = params(p).filter((x) => lines.some(([, name]) => name === x.seriesName) && Array.isArray(x.value) && (x.value as unknown[])[1] !== null);
         const r = ps.length ? byStart.get((ps[0].value as [number])[0]) : undefined;
         if (!r) return "";
-        const head = `<b>${esc(r.key)}</b> · ${r.plays} plays${r.few_plays ? " (few: rough numbers)" : ""}`;
+        const head = `<b>${esc(periodDays(r.key, today))}</b>, ${r.plays} ${r.plays === 1 ? "play" : "plays"}${r.few_plays ? " (few: rough numbers)" : ""}`;
         return [head, ...ps.map((x) => `${x.marker ?? ""}${esc(x.seriesName ?? "")}: ${((x.value as [number, number])[1]).toFixed(2)}★`)].join("<br>");
       },
     }),
-    xAxis: timeAxis(t),
-    yAxis: valueAxis(t, { name: "star rating ★", nameGap: 40, nameRotate: 90, scale: true }),
-    series: lines.map(([key, name, color, width]) => ({
-      name,
-      type: "line",
-      connectNulls: false,
-      data: timeline(all, period, (r) => r[key] as number | null).map(([time, v]) => ({
-        value: [time, v],
-        symbol: byStart.get(time)?.few_plays ? "emptyCircle" : "circle",
-      })),
-      symbolSize: 7,
-      lineStyle: { color, width },
-      itemStyle: { color },
-    })),
+    xAxis: timeAxis(t, {
+      min: first - side,
+      max: last + side,
+      axisLine: { show: false },
+      axisLabel: { customValues: periodTicks(first, last, period, 5), formatter: (v: number) => startLabel(new Date(v), period, today), hideOverlap: true, margin: 12 },
+    }),
+    yAxis: valueAxis(t, {
+      min: low - interval * 0.3,
+      max: top,
+      axisTick: { customValues: marks },
+      axisLabel: { customValues: marks, margin: 14 },
+    }),
+    series: lines.flatMap(([, name, color], i) => [
+      {
+        name: `${name}, no plays`,
+        type: "line",
+        silent: true,
+        symbol: "none",
+        data: lineParts(points[i]).dashed.flatMap(([a, b]) => [a, b, [b[0], null]]),
+        lineStyle: { color, width: 2, type: [2, 6], cap: "round", opacity: 0.75 },
+      },
+      {
+        name,
+        type: "line",
+        symbol: "circle", // a hollow one: few plays, a rough number
+        connectNulls: false,
+        data: points[i].map(([time, v]) => ({ value: [time, v], ...(byStart.get(time)?.few_plays ? { itemStyle: { color: t.surface, borderColor: color, borderWidth: 2 } } : {}) })),
+        symbolSize: 9,
+        lineStyle: { color, width: 3 },
+        itemStyle: { color },
+      },
+    ]),
   });
+  // narrow (a phone): only the first, the middle and the last date fit
+  return { baseOption, media: [{ query: { maxWidth: 380 }, option: { xAxis: { axisLabel: { customValues: periodTicks(first, last, period, 2) } } } }] } as Option;
 }
 
 type Goal = Schemas["GoalHistory"];
@@ -50,7 +80,7 @@ type Goal = Schemas["GoalHistory"];
 /** Where a goal is to be: its target at its deadline (the end of its path). */
 const goalPoint = (h: Goal) => h.target.at(-1);
 
-const DOT_GAP = 14; // px between goal dots side by side
+const DOT_GAP = 24; // px between goal diamonds side by side
 
 /** Goal labels that would overlap move apart up or down (a line leads to the dot). Pinned where they are first: a label
  * left at its place beside the dot is put back there on the next redraw, losing the move. */
@@ -93,94 +123,213 @@ export function goalOffsets(history: Goal[], near: (unit: string) => number): Ma
   return out;
 }
 
-/** The goal skills on a real timeline (a time axis: two weeks are twice as wide as one): one line per skill (the plays
- * so far) and a labelled dot for each goal at its target and deadline, with today marked. Dots that would sit on each
- * other go side by side and labels that would overlap move apart; hovering a skill brings it forward.
- * ``today``: YYYY-MM-DD. */
-export function goalsChart(history: Goal[], t: ChartTheme, today = localDay()): Option {
-  const pairs = (pts: Schemas["HistoryPoint"][]) => pts.filter((p) => p.score !== null).map((p) => [p.day, p.score]);
-  // goals in stars (Star Levels, #129) on a star axis; scores (and consistency there) on the 0–100 one
+/** Each skill's colour on the Goals page, the same in the table and the chart whichever goals there are. */
+const SKILL_COLORS: Record<string, string> = {
+  aim: C.accent,
+  flow_aim: C.good,
+  speed: C.yellow,
+  stamina: "#b99bff",
+  accuracy: C.info,
+  reading: "#4fd6c0",
+  consistency: C.brown,
+};
+
+export const goalColor = (skill: string, t: ChartTheme): string => SKILL_COLORS[skill] ?? t.text; // sliders: white
+
+const at = (day: string): number => periodStart(day)?.getTime() ?? NaN;
+/** ``time`` moved by whole days (the clocks may change between them). */
+const shift = (time: number, days: number): number => shiftPeriod(new Date(time), "day", days).getTime();
+
+/** Days to mark from ``first`` to ``last`` (times): every 2, 4, 7, … days, so there are at most 11 steps. */
+export function dayTicks(first: number, last: number): number[] {
+  const count = Math.round((last - first) / 86_400_000);
+  const step = [2, 4, 7, 14, 28, 56, 112].find((k) => count / k <= 11) ?? 224 * Math.ceil(count / (224 * 11));
+  const out: number[] = [];
+  for (let n = 2; n <= count; n += step) out.push(shift(first, n));
+  return out;
+}
+
+/** The star axis: half stars (whole ones over a wide range) around everything it shows. */
+export function starRange(values: number[]): { min: number; max: number; interval: number } {
+  const [low, high] = values.length ? [Math.min(...values), Math.max(...values)] : [5, 6];
+  const min = Math.max(0, Math.floor((low - 0.2) * 2) / 2);
+  const max = Math.ceil((Math.max(high, low + 1) + 0.2) * 2) / 2;
+  if (max - min <= 4) return { min, max, interval: 0.5 };
+  const interval = max - min <= 10 ? 1 : 2;
+  return { min: Math.floor(min / interval) * interval, max: Math.ceil(max / interval) * interval, interval };
+}
+
+const starImage = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="48" height="48"><path fill="${color}" d="M10 1.2L12.7 7L19 7.8L14.3 12.1L15.6 18.4L10 15.2L4.4 18.4L5.7 12.1L1 7.8L7.3 7Z"/></svg>`)}`;
+
+interface GoalsChartOptions {
+  /** the goal picked in the table: the other lines and goals fade */
+  chosen?: string | null;
+  /** the goals reached: nothing left to go, so no line from today to them */
+  reached?: ReadonlySet<string>;
+  /** YYYY-MM-DD */
+  today?: string;
+}
+
+/** The goal skills on a real timeline (two weeks are twice as wide as one): a line per skill (a dot per day played) and
+ * a labelled diamond for each goal at its target and deadline, with a dotted line to it from today. Diamonds that would
+ * sit on each other go side by side and labels that would overlap move apart. */
+export function goalsChart(history: Goal[], t: ChartTheme, { chosen = null, reached, today = isoDay() }: GoalsChartOptions = {}): Option {
+  // goals in stars (Star Levels, #129) on a star axis; scores on the 0–100 one
   const units = [...new Set(history.map((h) => h.unit ?? "score"))].sort((a, b) => (a === "stars" ? -1 : b === "stars" ? 1 : 0));
+  const stars = starRange(history.filter((h) => h.unit === "stars").flatMap((h) => [...h.points, ...h.target.slice(-1)].flatMap((p) => (p.score === null ? [] : [p.score]))));
   const axis = (unit: string, i: number) =>
-    unit === "stars"
-      ? valueAxis(t, { name: "★", nameGap: 32, nameRotate: 90, scale: true, position: i ? "right" : "left", axisLabel: { formatter: (v: number) => `${v}★` } })
-      : valueAxis(t, { name: "score", nameGap: 32, nameRotate: 90, min: 0, max: 100, position: i ? "right" : "left", ...(i ? { splitLine: { show: false } } : {}) });
-  const shown = (unit: string) => (v: number | null) => (v === null || v === undefined ? "–" : unit === "stars" ? `${v.toFixed(2)}★` : v.toFixed(0));
+    valueAxis(t, {
+      nameRotate: 90,
+      nameGap: 62,
+      position: i ? "right" : "left",
+      axisLine: { show: false },
+      ...(i ? { splitLine: { show: false } } : {}),
+      ...(unit === "stars"
+        ? {
+            name: "SR (star rating)",
+            ...stars,
+            axisLabel: { margin: 12, formatter: (v: number) => `${v} {star|}`, rich: { star: { width: 12, height: 12, backgroundColor: { image: starImage(t.muted) } } } },
+          }
+        : { name: "Score (0 to 100)", min: 0, max: 100, interval: 20, axisLabel: { margin: 12 } }),
+    });
   // one line per skill: a reached goal and the next one for the same skill share it
   const bySkill = new Map<string, Goal[]>();
   for (const h of history) bySkill.set(h.skill, [...(bySkill.get(h.skill) ?? []), h]);
-  // "close" dots: 5 points on the score axis, 5% of the stars shown on the star axis
-  const stars = history.filter((h) => h.unit === "stars").flatMap((h) => [...h.points, ...h.target].flatMap((p) => (p.score === null ? [] : [p.score])));
-  const starSpan = stars.length ? Math.max(Math.max(...stars) - Math.min(...stars), 0.5) : 1;
-  const offsets = goalOffsets(history, (unit) => (unit === "stars" ? starSpan * 0.05 : 5));
-  // a label goes on the side of its dot with more room
-  const days = history.flatMap((h) => [...h.points, ...h.target].map((p) => Date.parse(p.day)));
-  const middle = days.length ? (Math.min(...days) + Math.max(...days)) / 2 : 0;
-  return base(t, {
-    grid: grid(units.length > 1 ? { right: 56 } : {}, true),
-    legend: legend(t),
-    tooltip: tooltip(t, { trigger: "axis" }),
-    // a little room before the first day and after the last deadline, for their dots
-    xAxis: valueAxis(t, {
-      type: "time",
-      min: (e: { min: number; max: number }) => e.min - (e.max - e.min) * 0.03,
-      max: (e: { min: number; max: number }) => e.max + (e.max - e.min) * 0.03,
-      splitLine: { show: false },
-      axisLabel: { formatter: "{MMM} {d}", hideOverlap: true },
-    }),
-    yAxis: units.length > 1 ? units.map(axis) : axis(units[0] ?? "score", 0),
-    series: [...bySkill.values()].map((goals, i) => {
-      const color = SERIES[i % SERIES.length];
-      const unit = goals[0].unit ?? "score";
-      const line = pairs(goals[0].points);
-      const dots = goals.flatMap((g) => {
-        const at = goalPoint(g);
-        if (at === undefined || at.score === null) return [];
-        const { offset, spread } = offsets.get(g.goal_id) ?? { offset: 0, spread: 0 };
-        const right = Date.parse(at.day) < middle;
-        // a gap first ([null, null]: on no day, so never in the tooltip), so the line doesn't run on to the dot
-        return [
-          [null, null],
+  const picked = history.find((h) => h.goal_id === chosen);
+  const shade = (on: boolean) => (!picked || on ? 1 : 0.2);
+  // "close" diamonds: 5 points on the score axis, 5% of the stars shown on the star axis
+  const offsets = goalOffsets(history, (unit) => (unit === "stars" ? (stars.max - stars.min) * 0.05 : 5));
+  const days = history.flatMap((h) => [...h.points.filter((p) => p.score !== null), ...h.target.slice(-1)].map((p) => at(p.day)));
+  const now = at(today);
+  const first = shift(Math.min(now, ...days), -1);
+  const last = Math.max(shift(now, 14), shift(Math.max(now, ...days), 1));
+  const ticks = dayTicks(first, last);
+  const every = (n: number) => ticks.filter((_, i) => i % n === 0);
+  const label = (v: number, unit: string) => `${goalNumber(v, unit === "stars" ? "stars" : "score", 2)}${unit === "stars" ? "★" : ""}`;
+  const yAxisIndex = (unit: string) => (units.length > 1 ? { yAxisIndex: units.indexOf(unit === "stars" ? "stars" : "score") } : {});
+  const unitOf = new Map(history.map((h) => [h.label, h.unit ?? "score"]));
+
+  const lines = [...bySkill.values()].map((goals) => {
+    const g = goals[0];
+    const color = goalColor(g.skill, t);
+    const opacity = shade(g.skill === picked?.skill);
+    return {
+      name: g.label,
+      type: "line",
+      z: opacity === 1 ? 4 : 3,
+      data: g.points.filter((p) => p.score !== null).map((p) => [at(p.day), p.score]),
+      symbol: "circle",
+      symbolSize: 12,
+      showAllSymbol: true,
+      lineStyle: { color, width: 4, opacity },
+      itemStyle: { color, opacity },
+      ...yAxisIndex(g.unit ?? "score"),
+    };
+  });
+  const goals = history.flatMap((g) => {
+    const point = goalPoint(g);
+    if (point === undefined || point.score === null) return [];
+    const unit = g.unit ?? "score";
+    const color = goalColor(g.skill, t);
+    const opacity = shade(g.goal_id === picked?.goal_id);
+    const { offset, spread } = offsets.get(g.goal_id) ?? { offset: 0, spread: 0 };
+    const when = at(point.day);
+    // names closer than this may be moved apart: a line leads back from each
+    const near = unit === "stars" ? (stars.max - stars.min) * 0.12 : 12;
+    const crowded = history.some((h) => h !== g && (h.unit ?? "score") === unit && Math.abs((goalPoint(h)?.score ?? Infinity) - point.score!) < near);
+    const right = when < now; // over: its name goes where there is room, away from the axis
+    return [
+      {
+        name: `${g.label} goal`,
+        type: "line",
+        z: 5,
+        data: [
           {
-            value: [at.day, at.score],
-            symbol: "diamond",
-            symbolSize: 15,
+            value: [when, point.score],
             symbolOffset: [offset, 0],
-            itemStyle: { color, borderColor: t.surface, borderWidth: 1.5 },
             label: {
               show: true,
               position: right ? "right" : "left",
-              distance: 8 + spread + (right ? -offset : offset), // past the whole row of dots, not over one of them
-              formatter: `${g.label} goal`,
+              distance: 9 + spread + (right ? -offset : offset), // past the whole row of diamonds, not over one of them
+              formatter: `${g.label}, ${goalNumber(point.score, unit)}`,
               color,
-              fontSize: 11.5,
+              opacity,
+              fontFamily: DISPLAY_FONT,
+              fontSize: 16,
               fontWeight: 600,
-              backgroundColor: t.surface,
-              padding: [2, 5],
+              backgroundColor: opacity === 1 ? (t.dark ? "#1a1b1e" : t.surface) : "transparent",
+              padding: [3, 8],
               borderRadius: 4,
             },
           },
-        ];
-      });
-      return {
-        name: goals[0].label,
-        type: "line",
-        data: [...line, ...dots],
-        symbolSize: 7,
-        lineStyle: { color, width: 2 },
-        itemStyle: { color },
-        emphasis: { focus: "series" },
+        ],
+        symbol: "diamond",
+        symbolSize: 22,
+        itemStyle: { color, opacity },
+        lineStyle: { color, opacity },
         labelLayout: goalLabelLayout,
-        labelLine: { show: true, lineStyle: { color, width: 1, opacity: 0.7 } },
-        tooltip: { valueFormatter: (v: number | null, index: number) => (index >= line.length ? `goal ${shown(unit)(v)}` : shown(unit)(v)) },
-        ...(units.length > 1 ? { yAxisIndex: units.indexOf(unit) } : {}),
-        ...(i === 0 ? { markLine: refLine(t, { xAxis: today }, t.muted, { label: { show: true, formatter: "today", color: t.muted } }) } : {}),
-      };
-    }),
+        labelLine: { show: crowded, lineStyle: { color, width: 1, opacity: 0.7 * opacity } },
+        ...(when > now && !reached?.has(g.goal_id)
+          ? {
+              markLine: {
+                silent: true,
+                symbol: "none",
+                z: 1,
+                label: { show: false },
+                lineStyle: { color, width: 2, type: [1, 7], cap: "round", opacity },
+                data: [[{ coord: [now, point.score] }, { coord: [when, point.score] }]],
+              },
+            }
+          : {}),
+        ...yAxisIndex(unit),
+      },
+    ];
   });
-}
-
-function localDay(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayLine = {
+    name: "Today",
+    type: "line",
+    data: [],
+    markLine: {
+      silent: true,
+      symbol: "none",
+      z: 2,
+      label: { show: true, position: "end", distance: 8, formatter: "Today", color: t.text, fontFamily: DISPLAY_FONT, fontSize: 15, fontWeight: 600 },
+      lineStyle: { color: t.text, width: 2, type: [6, 4] },
+      data: [{ xAxis: now }],
+    },
+  };
+  const right = units.length > 1 ? 92 : 36;
+  return {
+    baseOption: base(t, {
+      grid: { left: 92, right, top: 44, bottom: 78, outerBoundsMode: "none" },
+      tooltip: tooltip(t, {
+        trigger: "axis",
+        axisPointer: { lineStyle: { color: t.line } },
+        formatter: (p: unknown) => {
+          const ps = params(p).filter((x) => Array.isArray(x.value) && (x.value as unknown[])[1] !== null);
+          if (!ps.length) return "";
+          const day = new Date((ps[0].value as [number])[0]);
+          return [
+            `<b>${dayLabel(day)} ${day.getFullYear()}</b>`,
+            ...ps.map((x) => `${x.marker ?? ""}${esc(x.seriesName ?? "")}: ${label((x.value as [number, number])[1], unitOf.get((x.seriesName ?? "").replace(/ goal$/, "")) ?? "score")}`),
+          ].join("<br>");
+        },
+      }),
+      xAxis: timeAxis(t, {
+        name: "Day",
+        nameGap: 48,
+        min: first,
+        max: last,
+        axisLine: { show: false },
+        axisLabel: { customValues: ticks, margin: 16, formatter: (v: number) => startLabel(new Date(v), "day", new Date(now)) },
+      }),
+      yAxis: units.length > 1 ? units.map(axis) : axis(units[0] ?? "score", 0),
+      series: [...lines, ...goals, todayLine],
+    }),
+    media: [
+      { query: { maxWidth: 900 }, option: { xAxis: { axisLabel: { customValues: every(2) } } } },
+      { query: { maxWidth: 480 }, option: { grid: { left: 78, right: units.length > 1 ? 78 : 16 }, xAxis: { axisLabel: { customValues: every(5) } } } },
+    ],
+  } as Option;
 }

@@ -1,0 +1,92 @@
+/* shared/ui/BigAnswer.css: the styles of BigAnswer.tsx */
+
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-5) 56px;
+}
+
+.answer__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-3);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.answer__value {
+  font-size: var(--t-answer);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer__value--bad {
+  color: var(--bad);
+}
+
+.answer__words {
+  font-size: var(--t-stat);
+  line-height: 32px;
+}
+
+.answer__note {
+  margin-top: var(--s-1-5);
+  max-width: 900px;
+  color: var(--text-2);
+}
+
+.answer__side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 52px;
+  padding-left: 56px;
+  border-left: 2px solid var(--line);
+}
+
+.side-number__value {
+  font-family: var(--font-display);
+  font-size: var(--t-side);
+  font-weight: 600;
+  line-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.side-number__label {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 26px;
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.side-number__label .hint {
+  width: 32px;
+  margin: calc(-1 * var(--s-1)) 0;
+}
+
+.side-number__note {
+  color: var(--text-2);
+}
+
+/* narrow: the numbers go under the answer, so the line between them goes */
+@container page (max-width: 1239px) {
+  .answer__side {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@container page (max-width: 640px) {
+  .answer__value {
+    font-size: var(--t-skill);
+  }
+
+  .answer__side {
+    gap: 20px var(--s-6);
+  }
+}

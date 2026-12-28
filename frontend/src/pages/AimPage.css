@@ -1,37 +1,204 @@
 /* pages/AimPage.css: the styles of AimPage.tsx (#165) */
 
-/* the filters of a card (clicks, heat): equal columns (one when the card is narrow); one filter takes the whole row */
-.aim-filters {
+.aim {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--s-3) var(--s-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
 }
 
-/* the groups a verdict is about, worst first (Aim weak spots) */
-.weak-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1-5); container-type: inline-size; }
-
-.weak-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: baseline;
+.aim .card {
   gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--radius-btn);
-  background: var(--surface-2);
 }
 
-.weak-list__what { font-weight: 600; }
-
-.weak-list__rate { color: var(--bad); font-weight: 700; font-variant-numeric: tabular-nums; }
-
-.weak-list li .verdict__practise { align-self: center; }
-
-.weak-list__more { color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
-
-@container (max-width: 520px) {
-  .weak-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .weak-list__more { grid-column: 1 / -1; grid-row: 2; }
+.aim .card__head {
+  align-items: center;
+  min-height: 40px;
 }
 
-/* the link to the setup a heat map lacks: its own width, under the caption */
-.tablet-heat-card__setup { align-self: flex-start; }
+.aim .card__actions {
+  gap: var(--s-4);
+}
+
+/* the choice beside a heading goes under it rather than breaking the heading */
+.aim .card__head > div:first-child {
+  flex-basis: max-content;
+}
+
+/* what a sentence says first is white, not heavier */
+.aim .verdict__text strong {
+  font-weight: inherit;
+}
+
+.aim__wide.card > .card__head {
+  min-height: 0;
+}
+
+/* ---- by distance, direction and angle: the wheel and the bars on grounds of one height */
+.aim__jumps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap) var(--column-gap);
+}
+
+.aim-jump__chart {
+  display: flex;
+  height: 360px;
+  padding: 0 var(--s-4) var(--s-3) var(--s-1); /* the chart keeps its own room for its numbers */
+}
+
+.aim-jump__chart:has(.wheel) {
+  padding: var(--s-2-5);
+}
+
+.wheel {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.wheel__part path {
+  fill: var(--usual);
+}
+
+.wheel__part--worse path {
+  fill: var(--bad);
+}
+
+.wheel__part--better path {
+  fill: var(--good);
+}
+
+/* too few jumps to tell */
+.wheel__part--few path {
+  fill: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.wheel__part:hover path {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.wheel__part text {
+  fill: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+
+.wheel__part--few text {
+  fill: var(--muted);
+}
+
+.wheel__part tspan {
+  fill: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+
+.wheel__average {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  pointer-events: none;
+}
+
+/* ---- the tablet and the clicks */
+.aim__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  min-height: 70px;
+}
+
+.aim__controls .range-slider {
+  flex: 0 1 220px;
+  min-width: 150px;
+}
+
+/* the stars chosen stand in the line of numbers above the chart */
+.aim__controls .labelled__value {
+  display: none;
+}
+
+.aim .facts {
+  align-content: end;
+  margin-bottom: calc(-1 * var(--s-1-5));
+}
+
+.aim__loading {
+  aspect-ratio: 1000 / 620;
+}
+
+.aim__text {
+  color: var(--text-2);
+}
+
+.aim__text > * + * {
+  margin-top: var(--s-3);
+}
+
+.aim__text > .aim__small + .aim__small {
+  margin-top: var(--s-1);
+}
+
+.aim__small {
+  font-size: var(--t-base);
+  line-height: 21px;
+}
+
+.aim__small a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@container page (min-width: 740px) {
+  .aim__jumps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aim-jump:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container page (min-width: 1000px) {
+  .aim {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--column-gap);
+  }
+
+  .aim__wide,
+  .aim__jumps {
+    grid-column: 1 / -1;
+  }
+
+  /* heading, dates, numbers, drawing and text of the two on the same lines */
+  .aim__half {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+}
+
+@container page (min-width: 1240px) {
+  .aim__jumps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3) 40px;
+  }
+
+  .aim-jump:first-child {
+    grid-column: auto;
+  }
+
+  .aim-jump {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+}

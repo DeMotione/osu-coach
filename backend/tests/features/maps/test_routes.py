@@ -8,7 +8,7 @@ from osu_coach.domain.maps.skillset import recommend
 from osu_coach.domain.maps.suggestions import SKILLS
 from osu_coach.features.maps import service as svc
 from osu_coach.infra.map_pool import POOL_PATH, load_pool
-from tests.conftest import INDEX, analyse, plays_folder, scan
+from tests.conftest import INDEX, analyse, plays_folder, scan, wait
 
 pytestmark = [
     pytest.mark.usefixtures("_isolated"),
@@ -50,6 +50,31 @@ def test_playlist_without_replays_uses_the_level_given(client):
     assert client.get("/api/playlists", params={"skill": "quadrant"}).json()["code"] == "unknown_skill"
     assert client.get("/api/playlists", params={"skill": "juggling"}).json()["code"] == "unknown_skill"
     assert client.get("/api/playlists", params={"kappa": -1}).status_code == 422
+
+
+def test_playlists_and_searches_leave_removed_maps_out(client):
+    """A map removed from the suggestions is not offered again, also when played maps are allowed."""
+    asked = {"skill": "speed", "comfort": 4.0, "ratings": '{"speed":70}', "assessed": "speed", "exclude_played": False}
+
+    def playlist():
+        return client.get("/api/playlists", params=asked).json()
+
+    def search():
+        job = client.post("/api/playlists/search", json={**asked, "allow_hr": True})
+        assert job.status_code == 202
+        done = wait(client, job.json())
+        assert done["status"] == "succeeded", done
+        return done["result"]
+
+    for ask in (playlist, search):
+        before = [m["md5"] for stage in ask()["stages"] for m in stage["maps"]]
+        assert before
+        removed = before[0]
+        client.post("/api/maps/hidden", json={"md5s": [removed]})
+        after = [m["md5"] for stage in ask()["stages"] for m in stage["maps"]]
+        assert after and removed not in after
+        client.delete("/api/maps/hidden")
+        assert [m["md5"] for stage in ask()["stages"] for m in stage["maps"]] == before
 
 
 def test_playlist_follows_the_profile(analysed):

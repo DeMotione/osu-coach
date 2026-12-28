@@ -1,16 +1,22 @@
 /* Every stylesheet of the app, in cascade order (#165): the tokens and base, the page layout and what several parts
  * share (src/shared/styles) with the app's shell, the shared building blocks' styles (next to them in src/shared/ui), then
  * each feature's styles next to its component or page. A new stylesheet is added here (styleRules.test.ts checks). */
-@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/fredoka/wght.css";
+@import "@fontsource-variable/open-sans/wght.css";
+@import "@fontsource/noto-sans-jp/400.css"; /* Japanese map names */
 @import "./shared/styles/tokens.css";
 @import "./shared/styles/base.css";
 @import "./shared/styles/layout.css";
 @import "./app/Layout.css"; /* the shell: before the shared rules, which override some of it (.dot) */
+@import "./app/Background.css";
 @import "./shared/styles/common.css";
 @import "./components/CompletedMaps.css"; /* before the shared table rules, as its narrow cards expect */
 @import "./shared/ui/Hint.css";
 @import "./shared/ui/fields.css";
 @import "./shared/ui/Button.css";
+@import "./shared/ui/BigAnswer.css";
+@import "./shared/ui/ChartPanel.css";
+@import "./shared/ui/Steps.css";
 @import "./shared/ui/Verdict.css";
 @import "./shared/ui/values.css";
 @import "./shared/ui/states.css";
@@ -35,13 +41,20 @@
 @import "./pages/TappingPage.css";
 @import "./charts/Chart.css";
 @import "./pages/AimPage.css";
+@import "./pages/SlidersReadingPage.css";
 @import "./components/TabletHeat.css";
+@import "./pages/CheckPage.css";
 @import "./components/TabletArea.css";
 @import "./components/onboarding/DoneStep.css";
 @import "./pages/SetupTipsPage.css";
 @import "./components/AddGoalDialog.css";
 @import "./pages/TipsPage.css";
 @import "./pages/SkillsPage.css";
+@import "./pages/PracticePage.css";
+@import "./pages/GoalsPage.css";
+@import "./components/SkillBars.css";
+@import "./components/LevelHill.css";
+@import "./components/LevelByHand.css";
 @import "./pages/OverviewPage.css";
 @import "./components/SetupForm.css";
 @import "./components/ChartNote.css";

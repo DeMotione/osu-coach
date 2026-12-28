@@ -1,33 +1,35 @@
 /** The left card of the replay player (#199): the player's tablet with its rulers, the active area and the area in
  * use, measured, the pen moving in it while the replay plays (a canvas over the drawing, drawn by the player), and
- * the area's numbers under it. A mouse player sees the screen and the cursor on it. */
-import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+ * the area's numbers above it. A mouse player sees the screen and the cursor on it. */
+import { memo, useEffect, useRef, useState, type Ref } from "react";
 
-import { pct } from "../lib/format";
+import { NONE, pct } from "../lib/format";
 import { mm, onDrawing, ratio, tabletOf, ticks, type Rect, type TabletView } from "../lib/tablet";
-import { Card, EmptyState, IconPen, Stat, Tiles } from "../shared";
+import { Card, EmptyState, IconPen } from "../shared";
+import { Fact, Facts } from "./Facts";
 import { tabletDrawing, type TabletDrawing } from "./replayTablet";
 
 const MINOR_MM = 10; // the rulers' ticks, and the dots of the active area
 const MAJOR_MM = 50; // numbered ticks
 const BRACKET_MM = 5; // the active area's corners
-const LABEL_W = 64; // the area's size is written in it when it is this wide (px)
+const LABEL_W = 100; // the area's size is written in it when it is this wide (px)
 
 const HINT =
-  "Your tablet as it is set in Setup Settings: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
+  "Your tablet as it is set in Gear: the active area (dashed), the area you play on (pink) and, while the replay plays, where your pen goes in it. A mouse player sees the screen and the cursor.";
 
 /** ``view``: the player's tablet and area (null: not set up yet); ``pen``: the canvas the player draws the pen on;
- * ``note``: what the drawing assumes for want of a setting; ``children``: under the numbers (picking a replay).
+ * ``note``: what the drawing assumes for want of a setting.
  * Memoised: the player updates several times a second while it plays, and nothing here changes then. */
-export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note, children }: { view: TabletView | null; pen?: Ref<HTMLCanvasElement>; note?: string; children?: ReactNode }) {
+export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note }: { view: TabletView | null; pen?: Ref<HTMLCanvasElement>; note?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [[width, height], setSize] = useState([0, 0]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    setWidth(el.clientWidth);
+    const measure = () => setSize((s) => (s[0] === el.clientWidth && s[1] === el.clientHeight ? s : [el.clientWidth, el.clientHeight]));
+    measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [view]);
@@ -37,21 +39,20 @@ export const TabletAreaCard = memo(function TabletAreaCard({ view, pen, note, ch
     <Card className="tablet-area" title={view && !onTablet ? "Your screen" : "Tablet area"} hint={HINT}>
       {view ? (
         <>
-          <div className="tablet-area__drawing" ref={box}>
-            {width > 0 && <Drawing view={view} d={tabletDrawing(view, width)} width={width} />}
+          <Numbers view={view} />
+          <div className="tablet-area__drawing chart-panel chart-panel--dark" ref={box}>
+            {width > 0 && <Drawing view={view} d={tabletDrawing(view, width, height)} width={width} />}
             {pen && (
               <canvas ref={pen} className="tablet-area__pen" role="img" aria-label={onTablet ? "Your pen on the tablet" : "Your cursor on the screen"} />
             )}
           </div>
           {note && <p className="small muted">{note}</p>}
-          <Facts view={view} />
         </>
       ) : (
         <EmptyState icon={<IconPen />} title="No tablet set up yet">
-          Set your tablet and its area in Setup Settings to see your pen on it while the replay plays.
+          Set your tablet and its area in Gear to see your pen on it while the replay plays.
         </EmptyState>
       )}
-      {children && <div className="tablet-area__pick">{children}</div>}
     </Card>
   );
 });
@@ -130,7 +131,7 @@ function Drawing({ view, d, width }: { view: TabletView; d: TabletDrawing; width
         <>
           <rect className="tablet-area__area" {...a} />
           {a.width >= LABEL_W && (
-            <text className="tablet-area__size" x={a.x + 4} y={a.y + 4} dominantBaseline="hanging">
+            <text className="tablet-area__size" x={a.x + 10} y={a.y + 8} dominantBaseline="hanging">
               {mm(area.w)} × {mm(area.h)}
             </text>
           )}
@@ -140,10 +141,10 @@ function Drawing({ view, d, width }: { view: TabletView; d: TabletDrawing; width
           </g>
           <g className="tablet-area__dimension">
             <path d={`M${a.x} ${bottom}H${a.x + a.width}M${right} ${a.y}V${a.y + a.height}`} />
-            <text x={a.x + a.width / 2} y={bottom + 8} textAnchor="middle" dominantBaseline="hanging">
+            <text x={a.x + a.width / 2} y={bottom + 10} textAnchor="middle" dominantBaseline="hanging">
               {mm(area.w)} mm
             </text>
-            <text x={right + 8} y={a.y + a.height / 2} textAnchor="middle" transform={`rotate(90 ${right + 8} ${a.y + a.height / 2})`}>
+            <text x={right + 10} y={a.y + a.height / 2} dominantBaseline="middle">
               {mm(area.h)} mm
             </text>
           </g>
@@ -153,36 +154,40 @@ function Drawing({ view, d, width }: { view: TabletView; d: TabletDrawing; width
   );
 }
 
-/** The area's numbers: its size, centre, shape, how much of the tablet it is and how fast the cursor goes. */
-function Facts({ view }: { view: TabletView }) {
+/** The area's numbers in one line: its size, shape, centre, how much of the tablet it is and how fast the cursor goes. */
+function Numbers({ view }: { view: TabletView }) {
   const { area, surface, screen } = view;
-  const fix = "not set in Setup";
+  const fix = "Not set in Gear yet.";
   if (!area) {
     const pf = view.playfield;
     return (
-      <Tiles n={2}>
-        <Stat label="Screen" value={`${screen.w} × ${screen.h}`} note="px" />
-        <Stat label="Playfield" value={`${Math.round(pf.w)} × ${Math.round(pf.h)}`} note="px: where the notes are" />
-      </Tiles>
+      <Facts>
+        <Fact label="Screen" value={`${screen.w} × ${screen.h}`} more="In px." />
+        <Fact label="Playfield" value={`${Math.round(pf.w)} × ${Math.round(pf.h)}`} more="In px. This is where the notes are." />
+      </Facts>
     );
   }
   const same = Math.abs(area.w / area.h - screen.w / screen.h) < 0.02;
   return (
-    <Tiles n={3}>
-      <Stat label="Width" value={`${mm(area.w)} mm`} note={`the playfield ${mm(view.playfield.w)} mm of it`} />
-      <Stat label="Height" value={`${mm(area.h)} mm`} note={`the playfield ${mm(view.playfield.h)} mm of it`} />
-      <Stat
-        label="Centre"
-        value={view.tablet ? `${mm(area.x + area.w / 2)}, ${mm(area.y + area.h / 2)} mm` : "–"}
-        note={!view.tablet ? fix : view.assumed ? "Assumed centred" : "from the tablet's top-left corner"}
-      />
-      <Stat
+    <Facts>
+      <Fact label="Width" value={`${mm(area.w)} mm`} more={`The playfield is ${mm(view.playfield.w)} mm of it.`} />
+      <Fact label="Height" value={`${mm(area.h)} mm`} more={`The playfield is ${mm(view.playfield.h)} mm of it.`} />
+      <Fact
         label="Aspect"
         value={ratio(area.w, area.h)}
-        note={same ? "Matches your screen" : `Your screen is ${ratio(screen.w, screen.h)}: aim is stretched`}
+        more={same ? "It matches your screen." : `Your screen is ${ratio(screen.w, screen.h)}, so your aim is stretched.`}
       />
-      <Stat label="Covers" value={view.tablet ? pct((area.w * area.h) / (surface.w * surface.h), 1) : "–"} note={view.tablet ? `of ${mm(surface.w)} × ${mm(surface.h)} mm` : fix} />
-      <Stat label="Speed" value={`${(screen.w / area.w).toFixed(1)} px/mm`} note={`on a ${screen.w} × ${screen.h} screen`} />
-    </Tiles>
+      <Fact
+        label="Centre"
+        value={view.tablet ? `${mm(area.x + area.w / 2)}, ${mm(area.y + area.h / 2)} mm` : NONE}
+        more={!view.tablet ? fix : view.assumed ? "Assumed to be in the middle of the tablet." : "From the tablet's top left corner."}
+      />
+      <Fact
+        label="Covers"
+        value={view.tablet ? pct((area.w * area.h) / (surface.w * surface.h), 1) : NONE}
+        more={view.tablet ? `This much of ${mm(surface.w)} × ${mm(surface.h)} mm.` : fix}
+      />
+      <Fact label="Speed" value={`${(screen.w / area.w).toFixed(1)} px/mm`} more={`On a ${screen.w} × ${screen.h} screen.`} />
+    </Facts>
   );
 }

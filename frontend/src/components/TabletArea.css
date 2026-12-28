@@ -1,7 +1,7 @@
 /* components/TabletArea.css: the styles of TabletArea.tsx (#199) */
 
-/* the drawing; the pen's canvas over it */
-.tablet-area__drawing { position: relative; min-width: 0; }
+/* the drawing on its dark ground, as high as the replay beside it (its field and timeline); the pen's canvas over it */
+.tablet-area__drawing { position: relative; min-width: 0; aspect-ratio: 1000 / 620; padding: 0; overflow: hidden; color-scheme: dark; }
 
 .tablet-area__svg { display: block; max-width: 100%; }
 
@@ -32,15 +32,12 @@
 .tablet-area__model { fill: var(--muted); font-size: var(--t-2xs); font-weight: 600; }
 
 /* the area in use, its size, and its width and height measured */
-.tablet-area__area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.tablet-area__area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
 
-.tablet-area__size { fill: var(--accent-text); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 600; }
+.tablet-area__size { fill: var(--accent-text); font-size: var(--t-lg); }
 
 .tablet-area__measure path { fill: none; stroke: var(--text-2); stroke-dasharray: 2 2; opacity: 0.6; }
 
-.tablet-area__dimension path { fill: none; stroke: var(--text-2); }
+.tablet-area__dimension path { fill: none; stroke: var(--text-2); stroke-width: 1.5; }
 
-.tablet-area__dimension text { fill: var(--text); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 700; }
-
-/* picking a replay, under the numbers */
-.tablet-area__pick { display: grid; gap: var(--s-2); }
+.tablet-area__dimension text { fill: var(--text); font-size: var(--t-lg); }

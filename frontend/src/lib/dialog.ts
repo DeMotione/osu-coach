@@ -16,6 +16,13 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, open = true) 
   }, [ref, open]);
   useEffect(() => {
     const d = ref.current;
-    return () => d?.close?.();
+    if (!d) return;
+    // StrictMode takes the dialog down and opens it again: the first closing's event comes when it is open, so it is none
+    const late = (e: Event) => { if (d.open) e.stopImmediatePropagation(); };
+    d.addEventListener("close", late, true);
+    return () => {
+      d.close?.();
+      d.removeEventListener("close", late, true);
+    };
   }, [ref]);
 }

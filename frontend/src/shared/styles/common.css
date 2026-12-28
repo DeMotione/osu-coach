@@ -14,28 +14,6 @@ input[type="range"] {
   }
 }
 
-/* the blur doesn't render on the transparent WebView, so rows fade out before they pass under the header */
-@supports (animation-timeline: view()) {
-  .is-mica-desktop .table-wrap:not(.table-wrap--fill) .table tbody tr {
-    animation: table-row-under-header linear both;
-    animation-timeline: view(block 42px 0px); /* 42px = header height */
-    animation-range: exit 0% exit 55%;
-  }
-
-  /* the stacked layouts have no header and no inner scroll, so the timeline would follow the page */
-  @container (max-width: 879px) {
-    .is-mica-desktop .map-table:not(.map-table--compact) .table-wrap tbody tr { animation: none; }
-  }
-
-  @container (max-width: 760px) {
-    .is-mica-desktop .map-table--compact .table-wrap tbody tr { animation: none; }
-  }
-}
-
-@keyframes table-row-under-header {
-  to { opacity: 0; }
-}
-
 @keyframes shimmer {
   from {
     background-position: 200% 0;

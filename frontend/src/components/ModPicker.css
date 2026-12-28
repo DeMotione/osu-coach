@@ -1,6 +1,6 @@
 /* components/ModPicker.css: the styles of ModPicker.tsx (#165) */
 
-/* value pickers: toggle chips that build a mod combination */
+/* value pickers: a tile per mod that builds a combination */
 .modpicker {
   display: flex;
   flex-wrap: wrap;
@@ -8,30 +8,27 @@
   gap: var(--s-2);
 }
 
+.modpicker > span { display: flex; }
+
 .modpicker__chip {
-  min-width: 52px;
-  height: var(--control-h);
-  padding: 0 var(--s-3);
-  border-radius: var(--radius-btn);
-}
-
-.modpicker__result {
-  margin-left: var(--s-2);
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
-/* the action on the combination built (Farm PP's Add): in the chips' row, as tall as they are */
-.modpicker__action { height: var(--control-h); }
-
-/* DT's speed next to the mod chips: a short number field */
-.modpicker__speed {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--s-1);
-  font-size: var(--t-sm);
+  min-width: 56px;
+  height: 44px;
+  padding: 0 var(--s-2-5);
+  color: var(--muted);
+  font-size: var(--t-md);
+  font-weight: 600;
 }
 
-.modpicker__speed .input {
-  width: 6.5em;
-}
+.modpicker__chip:not([aria-pressed="true"]) .map-mods { opacity: 0.55; }
+
+.modpicker__chip .map-mods img { width: 30px; }
+
+/* the action on the combination built (Farm PP's Add): in the chips' row, as tall as they are */
+.modpicker__action { height: 44px; padding: 0 var(--s-4) 0 var(--s-3); font-size: var(--t-md); }
+
+/* DT's speed next to the mods: a short number field */
+.modpicker__speed { width: 120px; }

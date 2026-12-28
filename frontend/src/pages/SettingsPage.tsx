@@ -214,7 +214,7 @@ function DownloadsCard({ settings }: { settings: Settings }) {
         hint="Looks the map up by its MD5 on osu.direct and downloads the .osu from osu.ppy.sh (checked against the replay)."
       />
       <p className="small muted">
-        For analysing your replays, Detailed Map Analysis and Play Goals. Off: a replay whose map isn't on this computer
+        For analysing your replays, Detailed Map Analysis and Practice. Off: a replay whose map isn't on this computer
         can't be analysed.
       </p>
       {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}

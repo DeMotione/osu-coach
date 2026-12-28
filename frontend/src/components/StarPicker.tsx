@@ -1,10 +1,10 @@
 import { useId, type CSSProperties } from "react";
 
 import type { TargetOption } from "../lib/starCompare";
-import { starColor, starGlow, starTextColor } from "../lib/starColors";
-import { IconLock } from "../shared";
+import { starColor, starTextColor } from "../lib/starColors";
+import { IconLock, IconStar } from "../shared";
 
-/** Star ratings to pick from, each in osu!'s colour for it; from 9★ they glow gold, locked ones are greyed out. */
+/** Star ratings to pick from, each in osu!'s colour for it; locked ones are grey with a lock. */
 export function StarPicker({
   options,
   value,
@@ -20,14 +20,11 @@ export function StarPicker({
   return (
     <div className="star-picker" role="radiogroup" aria-label={label}>
       {options.map((o) => {
-        const glow = starGlow(o.value);
-        const style = { "--star": starColor(o.value), "--star-text": starTextColor(o.value), "--glow": glow } as CSSProperties;
+        const style = { "--star": starColor(o.value), "--star-text": starTextColor(o.value) } as CSSProperties;
         const cls = [
           "star-picker__option",
           o.value === value && "checked",
           o.disabled && "locked",
-          o.comfort && "comfort",
-          glow > 0 && "milestone",
         ]
           .filter(Boolean)
           .join(" ");
@@ -43,7 +40,9 @@ export function StarPicker({
               onChange={() => onChange(o.value)}
             />
             {o.disabled && <IconLock />}
-            {o.label}
+            {Number(o.value.toFixed(1))}
+            <IconStar />
+            {o.comfort && <span className="star-picker__yours">your comfort</span>}
           </label>
         );
       })}

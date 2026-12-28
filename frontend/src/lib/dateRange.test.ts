@@ -32,9 +32,9 @@ describe("pickDay", () => {
 describe("labels and months", () => {
   it("names days, ranges and months", () => {
     expect(dayLabel("2022-06-08")).toBe("Wed, 08 Jun");
-    expect(rangeLabel({ from: "2022-06-08", to: "2022-06-23" })).toBe("08 Jun 2022 – 23 Jun 2022");
+    expect(rangeLabel({ from: "2022-06-08", to: "2022-06-23" })).toBe("08 Jun 2022 to 23 Jun 2022");
     expect(rangeLabel({ from: "2022-06-08", to: "2022-06-08" })).toBe("08 Jun 2022");
-    expect(monthLabel(2022, 5)).toBe("June, 2022");
+    expect(monthLabel(2022, 5)).toBe("June 2022");
   });
 
   it("moves across years", () => {

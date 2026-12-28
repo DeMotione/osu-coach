@@ -1,0 +1,27 @@
+/* components/LevelHill.css: the styles of LevelHill.tsx */
+
+.level-hill {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: auto 0;
+}
+
+.level-hill__area { fill: var(--good); opacity: 0.22; }
+
+.level-hill__line { fill: none; stroke: var(--good); stroke-width: 4; stroke-linejoin: round; }
+
+.level-hill__foot { stroke: var(--line-strong); stroke-width: 2; }
+
+.level-hill__dot { fill: var(--text); }
+
+/* drawn 1000 wide and scaled to its place, the text with it: larger where the place is small */
+.level-hill__share { fill: var(--text); font-family: var(--font-display); font-size: var(--t-field); font-weight: 600; }
+
+.level-hill__sr { fill: var(--text-2); font-size: var(--t-cell); }
+
+@container page (max-width: 1511px) {
+  .level-hill__share { font-size: var(--t-stat); }
+
+  .level-hill__sr { font-size: var(--t-brand); }
+}

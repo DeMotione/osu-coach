@@ -1,50 +1,75 @@
 /* shared/ui/values.css: the styles of values.tsx (#165) */
 
 /* ------------------------------------------------------------------ stat tile */
+/* a number with its label above it, on the background */
 .stat {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--s-2);
+  gap: var(--s-0-5);
   min-width: 0;
-  padding: var(--s-4) var(--s-5);
-  background: var(--sheen-soft), var(--glass);
-  border-radius: var(--radius);
-  box-shadow: var(--glass-edge), var(--elev-glass);
-}
-
-.card .stat {
-  padding: var(--s-3) var(--s-4);
-  background: var(--glass-2);
-  box-shadow: var(--lift);
-  border-radius: var(--radius-btn);
 }
 
 .stat__label {
   display: flex;
   align-items: center;
-  gap: var(--s-1-5);
-  font-size: var(--t-sm);
-  font-weight: 520;
-  color: var(--muted);
+  gap: var(--s-1);
+  min-height: 20px;
+  font-size: var(--t-base);
+  line-height: 20px;
+  color: var(--text-2);
 }
 
 .stat__value {
-  font-size: var(--t-2xl);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-size: var(--t-stat);
+  font-weight: 600;
+  line-height: 32px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.card .stat__value {
-  font-size: var(--t-xl);
+.stat__note {
+  font-size: var(--t-base);
+  color: var(--muted);
 }
 
-.stat__note {
-  font-size: var(--t-xs);
-  color: var(--muted);
+/* the numbers a section starts with */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) 56px;
+}
+
+.numbers--spread {
+  justify-content: space-between;
+  gap: var(--s-3) 28px;
+}
+
+.numbers .stat {
+  gap: 0;
+}
+
+.numbers .stat__value {
+  font-size: var(--t-circle);
+  line-height: 36px;
+}
+
+.numbers .stat__label .hint {
+  margin: calc(-1 * var(--s-1)) 0;
+}
+
+@container page (max-width: 1511px) {
+  .numbers {
+    gap: var(--s-3) var(--s-5);
+  }
+
+  .numbers--spread {
+    gap: var(--s-3) var(--s-3-5);
+  }
+
+  .numbers .stat__value {
+    font-size: var(--t-brand);
+  }
 }
 
 .delta {
@@ -153,7 +178,7 @@
 
 .badge--bad {
   background: var(--bad-soft);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .badge--warn {
@@ -180,7 +205,7 @@
 .progress {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--s-2);
 }
 
 .progress__bar {
@@ -208,8 +233,8 @@
   display: flex;
   justify-content: space-between;
   gap: var(--s-3);
-  font-size: var(--t-sm);
-  color: var(--muted);
+  font-size: var(--t-base);
+  color: var(--text-2);
 }
 
 .progress__text span:first-child {
@@ -246,8 +271,8 @@
   align-items: center;
   gap: var(--s-2);
   min-height: 20px;
-  color: var(--muted);
-  font-size: var(--t-sm);
+  color: var(--text-2);
+  font-size: var(--t-base);
 }
 
 .apply-status svg,
@@ -258,11 +283,11 @@
 }
 
 .apply-status--good {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .apply-status--bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .spinner {
@@ -281,8 +306,8 @@
   gap: var(--s-1-5);
   min-width: 0;
   padding: var(--s-4);
-  border-radius: var(--radius-btn);
-  background: var(--row);
+  border-radius: var(--radius);
+  background: var(--chart-ground);
 }
 
 .mini__title {

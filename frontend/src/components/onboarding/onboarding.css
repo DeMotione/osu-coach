@@ -12,16 +12,12 @@
   padding: var(--s-5);
 }
 
-/* the scrim is a layer of its own: a backdrop-filter or an opacity animation on .onboarding would make it the root its
- * dialog's glass blurs, and the frost would pop in once the animation ended. Its blur is on from the first frame and
- * only the tint fades in: fading opacity would cross-fade the blurred page with the sharp one (a smeared double
- * image), and animating the blur radius re-renders the backdrop every frame, which shows as uneven smearing */
+/* the scrim is a layer of its own, so its tint can fade in without the dialog */
 .onboarding::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--overlay);
-  backdrop-filter: blur(6px);
   animation: onboarding-in var(--dur) ease-out;
 }
 
@@ -43,10 +39,9 @@
   width: min(100%, 780px);
   height: min(100%, 780px);
   overflow: hidden;
-  background: var(--grain), var(--sheen), var(--pane-dense);
-  backdrop-filter: var(--blur-glass);
+  background: var(--ground);
   border-radius: var(--radius);
-  box-shadow: var(--glass-edge), var(--elev-4);
+  box-shadow: var(--shadow-window);
   animation: onboarding-rise var(--dur-slow) cubic-bezier(0.2, 0.9, 0.3, 1.05);
 }
 

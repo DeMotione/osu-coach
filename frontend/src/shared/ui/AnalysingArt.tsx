@@ -30,7 +30,7 @@ export function AnalysingArt() {
         <ellipse cx="82" cy="86" rx="5.5" ry="4.2" fill="#ff8cc6" />
       </g>
 
-      <g className="analysing-art__circles" fontFamily="Inter, system-ui, sans-serif" fontWeight="800" fontSize="17" textAnchor="middle" fill="#fff">
+      <g className="analysing-art__circles" fontFamily="Fredoka Variable, system-ui, sans-serif" fontWeight="800" fontSize="17" textAnchor="middle" fill="#fff">
         <circle className="analysing-art__approach" cx="262" cy="80" r="31" fill="none" stroke="#ff8cc6" strokeWidth="2.5" />
         <g className="analysing-art__circle"><circle cx="262" cy="80" r="18" fill="url(#aa-pink)" stroke="#fff" strokeWidth="3" /><text x="262" y="86">1</text></g>
         <g className="analysing-art__circle"><circle cx="288" cy="136" r="18" fill="url(#aa-violet)" stroke="#fff" strokeWidth="3" /><text x="288" y="142">2</text></g>

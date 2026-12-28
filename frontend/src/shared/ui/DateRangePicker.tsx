@@ -6,7 +6,10 @@ import { isoDay } from "../../lib/format";
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconX } from "../icons";
 import { Button } from "./Button";
 
-/** A button naming the days chosen ("All dates" when none) that opens a calendar to pick the first and the last
+/** "26 Dec 2026" */
+const oneDay = (day: Day) => rangeLabel({ from: day, to: null });
+
+/** A button naming the days chosen ("All dates" when none) that opens a calendar under it to pick the first and the last
  * day. Only the days in ``played`` (the days with plays) can be picked, or every day in ``span`` when those aren't
  * known; the calendar starts with the last of them. */
 export function DateRangePicker({ value, onChange, played, span, label = "Dates" }: {
@@ -73,7 +76,7 @@ function RangeDialog({ value, played, span, onApply, onClose }: {
   const [first, last] = [sorted[0] ?? isoDay(), sorted.at(-1) ?? isoDay()];
   return (
     <CalendarDialog title="Pick the first and the last day"
-      ends={(r) => [["From", r ? dayLabel(r.from) : "–"], ["To", r?.to ? dayLabel(r.to) : "–"]]}
+      ends={(r) => [["From", r ? oneDay(r.from) : "–"], ["To", r?.to ? oneDay(r.to) : "–"]]}
       // nothing picked yet: from the last day with plays, so one more click picks how far back to go
       start={value ?? (sorted.length ? { from: last, to: null } : null)}
       month={monthOf(value?.to ?? value?.from ?? last)}
@@ -119,54 +122,55 @@ function CalendarDialog({ title, ends, start, month: startMonth, can, played, ea
     // its close stays its own: it may open from another dialog (Add a goal), which closes on its own close event
     <dialog ref={ref} className="dialog calendar" aria-label={title} onClose={(e) => { e.stopPropagation(); onClose(); }}
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
-      <div className={header.length === 1 ? "calendar__ends calendar__ends--one" : "calendar__ends"}>
-        {header.map(([name, day]) => (
-          <div key={name}>
-            <span>{name}</span>
-            <strong>{day}</strong>
-          </div>
-        ))}
-      </div>
-      <div className="calendar__month">
-        <button type="button" className="calendar__step" aria-label="Previous month" disabled={!earlier}
-          onClick={() => setMonth(shiftMonth(year, month, -1))}>
-          <IconChevronLeft />
-        </button>
-        <span aria-live="polite">{monthLabel(year, month)}</span>
-        <button type="button" className="calendar__step" aria-label="Next month" disabled={!later}
-          onClick={() => setMonth(shiftMonth(year, month, 1))}>
-          <IconChevronRight />
-        </button>
-      </div>
-      <div className="calendar__grid" onPointerLeave={() => setHover(null)}>
-        {WEEK.map((w) => (
-          <span key={w} className="calendar__weekday">{w}</span>
-        ))}
-        {days.map((day) => {
-          const ends = day === lo || day === hi;
-          const cls = [
-            "calendar__day",
-            inMonth(day) ? "" : "is-outside",
-            lo && hi && lo !== hi && day >= lo && day <= hi ? "is-in" : "",
-            lo !== hi && day === lo ? "is-first" : "",
-            lo !== hi && day === hi ? "is-last" : "",
-            ends ? "is-end" : "",
-            played?.has(day) ? "has-plays" : "",
-          ].filter(Boolean).join(" ");
-          return (
-            <button key={day} type="button" className={cls} disabled={!can(day)}
-              aria-label={`${dayLabel(day)}${can(day) ? "" : played ? ", no plays" : ", out of range"}`} aria-pressed={day === range?.from || day === range?.to}
-              onPointerEnter={() => setHover(day)} onClick={() => setRange(pick(range, day))}>
-              <span>{Number(day.slice(8))}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="calendar__foot">
-        <Button className="calendar__action" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" className="calendar__action" disabled={!range} onClick={() => range && onApply(range)}>
-          Apply
-        </Button>
+      {/* a click on the dialog itself is one beside this */}
+      <div className="calendar__body">
+        <div className={header.length === 1 ? "calendar__ends calendar__ends--one" : "calendar__ends"}>
+          {header.map(([name, day]) => (
+            <div key={name}>
+              <span>{name}</span>
+              <strong>{day}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="calendar__month">
+          <button type="button" className="calendar__step" aria-label="Previous month" disabled={!earlier}
+            onClick={() => setMonth(shiftMonth(year, month, -1))}>
+            <IconChevronLeft />
+          </button>
+          <span aria-live="polite">{monthLabel(year, month)}</span>
+          <button type="button" className="calendar__step" aria-label="Next month" disabled={!later}
+            onClick={() => setMonth(shiftMonth(year, month, 1))}>
+            <IconChevronRight />
+          </button>
+        </div>
+        <div className="calendar__grid" onPointerLeave={() => setHover(null)}>
+          {WEEK.map((w) => (
+            <span key={w} className="calendar__weekday">{w}</span>
+          ))}
+          {days.map((day) => {
+            const ends = day === lo || day === hi;
+            const cls = [
+              "calendar__day",
+              inMonth(day) ? "" : "is-outside",
+              lo && hi && lo !== hi && day >= lo && day <= hi ? "is-in" : "",
+              ends ? "is-end" : "",
+              played?.has(day) ? "has-plays" : "",
+            ].filter(Boolean).join(" ");
+            return (
+              <button key={day} type="button" className={cls} disabled={!can(day)}
+                aria-label={`${dayLabel(day)}${can(day) ? "" : played ? ", no plays" : ", out of range"}`} aria-pressed={day === range?.from || day === range?.to}
+                onPointerEnter={() => setHover(day)} onClick={() => setRange(pick(range, day))}>
+                <span>{Number(day.slice(8))}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="calendar__foot">
+          <Button className="calendar__cancel" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!range} onClick={() => range && onApply(range)}>
+            Apply
+          </Button>
+        </div>
       </div>
     </dialog>
   );

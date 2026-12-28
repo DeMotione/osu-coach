@@ -11,21 +11,23 @@ const MAX_H = 320; // the drawing's height at most (px)
 /** The tablet's body around its active area, of the active area's width (a Wacom CTL-472 is about this). */
 const BODY = 0.18;
 const MARGINS = {
-  mm: { left: 34, top: 30, right: 40, bottom: 30 }, // the rulers left and above, the area's height right, its width below
-  px: { left: 6, top: 6, right: 6, bottom: 6 },
+  mm: { left: 40, top: 36, right: 84, bottom: 48 }, // the rulers left and above, the area's height right, its width below
+  px: { left: 16, top: 16, right: 16, bottom: 16 },
 };
 
-/** The drawing of ``view`` ``width`` px wide: its layout, the tablet's ``body`` (null: no tablet known, or a screen). */
+/** The drawing of ``view`` in a box ``width`` × ``height`` px (centred in it; without a height at most MAX_H high): its layout, the tablet's ``body`` (null: no tablet known, or a screen). */
 export interface TabletDrawing extends Layout {
   body: Rect | null;
 }
 
-export function tabletDrawing(view: TabletView, width: number): TabletDrawing {
+export function tabletDrawing(view: TabletView, width: number, height?: number): TabletDrawing {
   const { frame, surface } = view;
   const pad = surface.w * BODY;
   const body = view.tablet ? { x: surface.x - pad, y: surface.y - pad, w: surface.w + 2 * pad, h: surface.h + 2 * pad } : null;
   const box = body ? union(body, frame) : frame;
-  return { ...layout(box, width, MAX_H, MARGINS[view.unit]), body };
+  const l = layout(box, width, height || MAX_H, MARGINS[view.unit]);
+  if (!height) return { ...l, body };
+  return { ...l, oy: l.oy + Math.max(0, (height - l.height) / 2), height, body };
 }
 
 function union(a: Rect, b: Rect): Rect {
@@ -50,7 +52,7 @@ export function drawPen(
   ctx.save();
   ctx.strokeStyle = theme.text;
   ctx.lineCap = "round";
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 3;
   let p = penAt(frames.x[from], frames.y[from], playfield);
   for (let i = from + 1; i <= to; i++) {
     const q = penAt(frames.x[i], frames.y[i], playfield);
@@ -64,7 +66,7 @@ export function drawPen(
   ctx.globalAlpha = 1;
   const pressed = (frames.keys[to] & 15) !== 0;
   ctx.beginPath();
-  ctx.arc(X(p.x), Y(p.y), pressed ? 3.5 : 3, 0, Math.PI * 2);
+  ctx.arc(X(p.x), Y(p.y), pressed ? 7 : 6, 0, Math.PI * 2);
   ctx.fillStyle = pressed ? C.accent : theme.text;
   ctx.fill();
   ctx.restore();

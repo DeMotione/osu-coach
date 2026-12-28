@@ -1,188 +1,42 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { api, unwrap, type Schemas } from "../api/client";
 import { useJob } from "../api/jobs";
-import { useAddPlan, useCompletedMaps, useGoals, usePlaylist, useRemoveGoal } from "../api/queries";
-import { Chart } from "../charts/Chart";
-import type { ChartTheme } from "../charts/palette";
-import { goalsChart } from "../charts/progress";
-import { AddGoal } from "../components/AddGoalDialog";
+import { useCompletedMaps, useHideMaps, usePlaylist, useSettings } from "../api/queries";
 import { CompletedMaps } from "../components/CompletedMaps";
 import { ExportPanel } from "../components/ExportPanel";
 import { MapTable } from "../components/MapTable";
+import { ComeBack } from "../components/PlanPlays";
 import { PlaylistLock } from "../components/PlaylistLock";
+import { PlanStep, PracticeFrame } from "../components/PracticeFrame";
 import { RecommendationControls, type RecommendationOptions } from "../components/RecommendationControls";
 import { StageNav } from "../components/StageNav";
-import { goalLeft, goalValue } from "../lib/goals";
-import { loadPlaylist, playlistKey, practised, savePlaylist, STAGE_SIZE, stageMaps, useRounds, type PlaylistControls } from "../lib/playlist";
+import { StaminaText, StreamLengths } from "../components/StreamLengths";
+import { cx } from "../lib/cx";
+import { int } from "../lib/format";
+import { leaves, searchOf, searchWords } from "../lib/planPreview";
+import {
+  loadPlaylist, playlistKey, practised, savePlaylist, STAGE_SIZE, stageMaps, useRounds, withoutMaps, type PlaylistControls,
+} from "../lib/playlist";
+import { PRACTISABLE } from "../lib/practise";
 import { speedFitNotice } from "../lib/recommendationFit";
-import { Alert, Badge, Button, Card, EmptyState, ErrorCard, IconTrash, JobStatus, LoadingPage, Page, Progress, Stat, Tabs, Tiles } from "../shared";
+import { useWeakestSkill } from "../lib/weakest";
+import { Alert, Button, ButtonLink, ErrorCard, IconFlag, JobStatus, Skeleton, Step, Steps } from "../shared";
 
-type Tab = "goals" | "playlist";
+type MapRow = Schemas["MapRow"];
+type Stage = Schemas["PlaylistStage"];
 
-export default function SkillsPage() {
-  const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "playlist" ? "playlist" : "goals";
-  return (
-    <Page title="Goals & Training">
-      <Tabs
-        tabs={[
-          { value: "goals", label: "Training plan & goals" },
-          { value: "playlist", label: "Playlist for a skill" },
-        ]}
-        value={tab}
-        onChange={(t) => setParams(t === "goals" ? {} : { tab: t })}
-      />
-      {tab === "goals" ? <GoalsTab /> : <PlaylistTab />}
-    </Page>
-  );
-}
+/** The skills whose maps go by another word: "jump maps". */
+const KIND: Record<string, string> = { aim: "jump", flow_aim: "spaced stream", sliders: "slider" };
 
-// ------------------------------------------------------------------ goals
-const STATE: Record<Schemas["GoalOut"]["state"], ["good" | "info" | "warn" | "bad" | "muted", string]> = {
-  done: ["good", "reached"],
-  "on track": ["good", "on track"],
-  behind: ["warn", "behind"],
-  overdue: ["bad", "overdue"],
-  "no data": ["muted", "no data"],
-  paused: ["muted", "paused"],
+/** What each step of the plan is: its help, and what to do in it (``maps``: the skill's kind of map). */
+const STEPS: Record<string, { hint: string; text: (maps: string) => string }> = {
+  "Warm-up": { hint: "Easy maps to get your hands moving.", text: () => "10 minutes. 2 or 3 maps about 1 star below your level. Go for full combos." },
+  Comfort: { hint: "Maps for this skill that you can play well.", text: (maps) => `20 to 30 minutes of ${maps} maps. Repeat each map until you play it the way you want.` },
+  Push: { hint: "A little above what you can do now.", text: () => "10 minutes. One or two maps that are a bit harder." },
 };
 
-/** Why a paused goal isn't followed: its badge and what to do about it. */
-function pausedWhy(goal: Schemas["GoalOut"]): [string, string] {
-  switch (goal.paused_reason) {
-    case "old_scale":
-      return ["paused · previous rating scale", "Set on the previous rating scale, which no longer matches your scores. Add a new goal to follow this skill."];
-    case "accuracy":
-      return ["paused · previous accuracy scale", "Create a new goal to track the recalibrated score."];
-    case "unit":
-      return ["paused · set as a score", "Set as a 0–100 score; Star Levels now counts this skill in stars. Add a new goal in stars."];
-    default:
-      return ["paused", ""];
-  }
-}
-
-function GoalsTab() {
-  const q = useGoals();
-  if (q.isPending) return <LoadingPage tiles={3} />;
-  if (q.error) return <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
-  const g = q.data;
-  return (
-    <>
-      <Tiles n={3}>
-        <Stat label="Open goals" value={g.open.length} />
-        <Stat label="Reached" value={g.done.length} />
-        <Stat label="Behind or overdue" value={g.behind} />
-      </Tiles>
-      <Card
-        title="Your goals"
-        hint="Each goal: a skill score (with Star Levels: a star level) to reach by a date. On track = you are at least as far as the time that has passed. Goals belong to the rating engine they were set with (Settings): the other engine's goals are kept and show again when you switch back."
-        foot={g.history.length ? undefined : <AddGoal goals={g} />}
-      >
-        {g.open.length ? (
-          <div className="stack">{g.open.map((x) => <GoalRow key={x.id} goal={x} />)}</div>
-        ) : (
-          <EmptyState title="No open goals yet">Add one below or make a plan from your weakest skills.</EmptyState>
-        )}
-      </Card>
-      {g.history.length > 0 && <HistoryCard history={g.history} foot={<AddGoal goals={g} />} />}
-      <PlanCard goals={g} />
-      {g.done.length > 0 && (
-        <Card title="Reached goals">
-          <ul className="list list--bullets">
-            {g.done.map((x) => (
-              <li key={x.id}>
-                <strong>{x.label}</strong> {goalValue(x.start, x.unit)} → {goalValue(x.target, x.unit)}, reached {x.done} (set {x.created})
-                {x.score_source === "legacy" && " · previous rating scale"}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </>
-  );
-}
-
-function GoalRow({ goal }: { goal: Schemas["GoalOut"] }) {
-  const remove = useRemoveGoal();
-  const [tone, stateWord] = STATE[goal.state];
-  // set before 0.10: those scores can't be compared with today's, so the goal isn't followed any more (#70)
-  const oldScale = goal.score_source === "legacy";
-  const paused = goal.state === "paused";
-  const [pausedWord, pausedText] = pausedWhy(goal);
-  const word = paused ? pausedWord : stateWord;
-  return (
-    <div className="goal">
-      <div className="stack stack--1">
-        <span className="goal__title">
-          {goal.label}: {goalValue(goal.start, goal.unit)} → {goalValue(goal.target, goal.unit)} by {goal.deadline}
-          {!paused && ` · now ${goalValue(goal.current, goal.unit)}`} {" "}
-          <Badge tone={tone}>{word}</Badge>
-        </span>
-        <span className="goal__meta">
-          <span>{goal.state === "paused" ? `Original deadline ${goal.deadline}` : goal.days_left >= 0 ? `${goal.days_left} days left` : `${-goal.days_left} days overdue`}</span>
-          {goal.left !== null && goal.left > 0 && <span>{goalLeft(goal.left, goal.unit)} to go</span>}
-          {paused && pausedText && <span>{pausedText}</span>}
-          {oldScale && goal.state !== "paused" && <span>Previous rating scale</span>}
-        </span>
-      </div>
-      <Button variant="ghost" size="sm" danger onClick={() => remove.mutate(goal.id)} disabled={remove.isPending}>
-        <IconTrash /> Remove
-      </Button>
-      {goal.progress !== null && <Progress value={goal.progress} text={`${Math.round(goal.progress * 100)}% of the way`} />}
-    </div>
-  );
-}
-
-function HistoryCard({ history, foot }: { history: Schemas["GoalHistory"][]; foot: ReactNode }) {
-  const build = useCallback((t: ChartTheme) => goalsChart(history, t), [history]);
-  return (
-    <Card
-      title="Goal skills day by day"
-      hint="Goals on the current rating scale. Lines: your score over the plays of the last 7 days, on each day you played (a skill in stars, with Star Levels: where you are today). ◆ each goal: its target, at its deadline. Hover a skill to bring it forward; click its name below the chart to hide it."
-      foot={foot}
-    >
-      <Chart build={build} height={320} label="Goal skills day by day" />
-    </Card>
-  );
-}
-
-function PlanCard({ goals }: { goals: Schemas["GoalsOut"] }) {
-  const plan = useAddPlan();
-  return (
-    <Card
-      title="A 4-week plan"
-      hint="Up to 3 measured skills below your comfort level, each with a target 10 points higher (with Star Levels: half a star higher)."
-    >
-      {goals.suggested.length ? (
-        <ul className="list">
-          {goals.suggested.map((s) => (
-            <li key={s.skill} className="mini">
-              <span className="mini__title">
-                {s.label}: {goalValue(s.current, s.unit)} → {goalValue(s.target, s.unit)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState title={goals.skills.length ? "No measured weak skills without a goal" : "No measured skill ratings yet"} />
-      )}
-      {goals.weak_without_goal.length > 0 && (
-        <p className="small muted">
-          Still below your level and without a goal: {goals.weak_without_goal.map((s) => `${s.label} (${goalValue(s.value, s.unit)})`).join(", ")}.
-        </p>
-      )}
-      {plan.isError && <Alert tone="bad">{plan.error.message}</Alert>}
-      <div className="grow" />
-      <Button disabled={!goals.suggested.length || plan.isPending} onClick={() => plan.mutate()}>
-        Make this plan
-      </Button>
-    </Card>
-  );
-}
-
-// ------------------------------------------------------------------ playlist
 const isModified = (o: RecommendationOptions) => !!(o.allow_hr || o.allow_hd || o.adjustable_dt);
 const controlsOf = (p: Schemas["Playlist"] | null | undefined): PlaylistControls | null =>
   p ? { skill: p.skill, measured: p.measured_abilities ?? {}, comfort: p.comfort, levels: p.engine === "irt" ? (p.skill_levels ?? {}) : undefined } : null;
@@ -201,16 +55,31 @@ const levelAr = (p: Schemas["Playlist"] | null | undefined): [number, number] | 
 const unrated = (pl: Schemas["Playlist"]) =>
   pl.stages.length > 0 && pl.stages.every((st) => !st.maps.length && (st.excluded ?? {})["Target player rating unknown"]);
 
-function PlaylistTab() {
+/** Why the pool's maps don't fit a step, the most common reason first. */
+function leftOut(st: Stage): string {
+  const reasons = Object.entries(st.excluded ?? {}).sort((a, b) => b[1] - a[1]);
+  return reasons.length ? ` Left out: ${reasons.map(([reason, count]) => `${/^[A-Z][a-z]/.test(reason) ? reason.charAt(0).toLowerCase() + reason.slice(1) : reason} (${int(count)})`).join(", ")}.` : "";
+}
+
+/** Practice for a skill: its plan in steps, kept as it was left. */
+export function PlaylistTab({ tabs }: { tabs: ReactNode }) {
   // the playlist as it was left on another tab or page (#107); a "Practise this" link asks for another skill's
   const [params, setParams] = useSearchParams();
   const [saved] = useState(() => practised(loadPlaylist(), params.get("skill"), params.get("focus")));
+  // the skill a Practise button asked for (its page's, or a tip's)
+  const [asked, setAsked] = useState(() => [params.get("skill")].find((key) => key && PRACTISABLE.has(key)) ?? null);
   useEffect(() => {
-    if (params.has("skill") || params.has("focus")) setParams({ tab: "playlist" }, { replace: true });
+    if (!params.has("skill") && !params.has("focus")) return;
+    const rest = new URLSearchParams(params);
+    rest.delete("skill");
+    rest.delete("focus");
+    setParams(rest, { replace: true });
   }, [params, setParams]);
   const [options, setOptions] = useState<RecommendationOptions>(saved.options);
   const modified = isModified(options);
-  const q = usePlaylist(options, !modified);
+  // until a skill is chosen the playlist is for the weakest one, the one suggested above it
+  const weakest = useWeakestSkill();
+  const q = usePlaylist(options.skill || !weakest.skill ? options : { ...options, skill: weakest.skill }, !modified && (!!options.skill || !weakest.pending));
   const search = useJob("playlist");
   // the search that makes the playlist with mods applied last (not one another window started)
   const [jobId, setJobId] = useState<string | null>(saved.job);
@@ -220,22 +89,52 @@ function PlaylistTab() {
   // the playlist on screen keeps its maps until Show maps asks for new ones, also when a new play is analysed (#107)
   const [kept, setKept] = useState<Schemas["Playlist"] | null>(saved.playlist);
   const [waiting, setWaiting] = useState(!saved.playlist);
+  const [made, setMade] = useState(saved.made);
+  // the maps removed from the suggestions since: they leave the playlist, the rest keeps its place
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const [notRemoved, setNotRemoved] = useState<{ stage: string; why: string } | null>(null);
+  // the server's playlist after a map was removed: no news, though its maps aren't the ones on screen
+  const [known, setKnown] = useState<string | null>(saved.known ?? null);
   if (waiting && fresh) {
     setKept(fresh);
     setWaiting(false);
+    setMade(new Date().toISOString());
+    setKnown(null);
   }
   const pl = waiting ? (fresh ?? (modified ? null : kept)) : kept;
+  const view = useMemo(() => pl && withoutMaps(pl, removed), [pl, removed]);
   const [controls, setControls] = useState<PlaylistControls | null>(saved.controls);
   const controlData = controls ?? controlsOf(q.data ?? pl);
+  // the choices made and not searched for yet, and those the controls started from: apart, the maps say what changes
+  const [draft, setDraft] = useState<RecommendationOptions | null>(null);
+  const [base, setBase] = useState<RecommendationOptions | null>(null);
+  const onDraft = useCallback((choice: RecommendationOptions) => {
+    setDraft(choice);
+    setBase((b) => b ?? choice);
+  }, []);
+  const [form, setForm] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
   const apply = (choice: RecommendationOptions) => {
     // the weak spot stays for the same skill without mods (the controls don't show it); Whole skill drops it
     const keep = !isModified(choice) && choice.skill === options.skill && !("focus" in choice) ? options.focus : choice.focus;
     const next: RecommendationOptions = { ...choice, focus: isModified(choice) ? undefined : keep };
     if (!controls && q.data) setControls(controlsOf(q.data));
     setOptions(next);
+    setNotRemoved(null);
+    if (next.skill !== asked) setAsked(null);
     setWaiting(true);
     setJobId(null);
     if (isModified(next)) void search.run(() => searchPlaylist(next)).then((job) => setJobId(job?.id ?? null));
+  };
+  // a tip's Practise button: the whole skill, its skills to check from the start, and the controls show it
+  const practise = (skill: string) => {
+    const { assessed: _assessed, ...choices } = options;
+    apply({ ...choices, skill, focus: undefined });
+    setAsked(skill);
+    setDraft(null);
+    setBase(null);
+    setForm((n) => n + 1);
+    top.current?.scrollIntoView?.({ behavior: "smooth" });
   };
   // a playlist with mods still being made when this window lost its search (a reload, or another window's search in
   // its place): follow that search again, and run it again if the server no longer has it
@@ -252,28 +151,39 @@ function PlaylistTab() {
   const key = playlistKey(pl);
   const { rounds, move, by } = useRounds(key, { of: saved.maps, by: saved.rounds });
   // plays analysed since it was made would change it: say so, Show maps makes it again
-  const newer = !waiting && !modified && !!fresh && playlistKey(fresh) !== key;
+  const newer = !waiting && !modified && !!fresh && ![key, known].includes(playlistKey(fresh));
+  const hide = useHideMaps();
+  const remove = (stage: string, m: MapRow) =>
+    hide.mutate([m.md5], {
+      onSuccess: () => {
+        setNotRemoved(null);
+        setRemoved((all) => new Set([...all, m.md5]));
+        if (!modified && !newer) void q.refetch().then((r) => r.data && setKnown(playlistKey(r.data)));
+      },
+      onError: (e) => setNotRemoved({ stage, why: e.message }),
+    });
   // maps finished since it was made keep their place with a check; making it again leaves them out (unless played
   // maps are asked for) and they are listed under Completed maps
   const completed = useCompletedMaps();
   const done = useMemo(() => new Set((completed.data ?? []).map((m) => m.md5)), [completed.data]);
   const checked = useMemo(
-    () => [...new Set((pl?.stages ?? []).flatMap((st) => st.maps.map((m) => m.md5)).filter((md5) => done.has(md5)))],
-    [pl, done],
+    () => [...new Set((view?.stages ?? []).flatMap((st) => st.maps.map((m) => m.md5)).filter((md5) => done.has(md5)))],
+    [view, done],
   );
   const finished = checked.length;
   useEffect(() => {
     // while a new playlist loads (no key yet), the groups of the one left stay kept; the checked maps leave it when
     // osu! coach is started again
     savePlaylist({
-      options, controls, job: modified ? jobId : null, playlist: waiting ? null : kept, maps: key ?? saved.maps, rounds: key ? by : saved.rounds,
-      done: waiting ? [] : checked,
+      options, controls, job: modified ? jobId : null, playlist: waiting ? null : view,
+      maps: key ? playlistKey(view) : saved.maps, rounds: key ? by : saved.rounds, done: waiting ? [] : checked,
+      ...(made ? { made } : {}), ...(known ? { known } : {}),
     });
-  }, [options, controls, modified, jobId, waiting, kept, key, by, saved, checked]);
+  }, [options, controls, modified, jobId, waiting, view, key, by, saved, checked, made, known]);
   const leavesOut = options.exclude_played !== false;
   const shown = useMemo(
-    () => new Map((pl?.stages ?? []).map((st) => [st.stage, stageMaps(st.maps, rounds(st.stage).at)])),
-    [pl, rounds],
+    () => new Map((view?.stages ?? []).map((st) => [st.stage, stageMaps(st.maps, rounds(st.stage).at)])),
+    [view, rounds],
   );
   // the export takes the maps on screen: five per stage
   const all = useMemo(
@@ -281,101 +191,132 @@ function PlaylistTab() {
     [shown],
   );
 
+  // what Show maps would search for, and what that changes about the maps on screen
+  const settings = useSettings().data;
+  const latest = q.data ?? pl;
+  const from = controlsOf(latest) ?? controlData;
+  const now = from && searchOf(options, from, levelAr(latest));
+  const next = from && now && draft ? searchOf(draft, from, levelAr(latest)) : now;
+  const changed = !!draft && !!base && JSON.stringify(draft) !== JSON.stringify(base);
+  const why = (st: Stage) => (m: MapRow) => (changed && next && now ? leaves(m, st.target_stars, next, now) : null);
+  const leaving = view ? new Set(view.stages.flatMap((st) => (shown.get(st.stage)?.maps ?? []).filter(why(st)).map((m) => m.configuration_id ?? m.md5))).size : 0;
+  const words = next && now ? searchWords(next, now) : [];
+  const status = words.length > 0 && (
+    <div className="search-words" role="status">
+      <p>Maps around {words.map((w, i) => <span key={i}>{i > 0 && ", "}<b className={cx(changed && w.changed && "is-changed")}>{w.text}</b></span>)}.</p>
+      {changed && all.length > 0 && (
+        <p className="search-words__effect">
+          {leaving ? `${leaving} of the ${all.length} maps below will change.`
+            : words.some((w) => w.changed) ? `The ${all.length} maps below still fit.` : "Show maps searches again with your changes."}
+        </p>
+      )}
+    </div>
+  );
+
   // the playlist being made: a cover over the page until it is there (#144)
   const making = waiting && (modified ? search.running || (jobId === null && !search.error) : !q.error);
   const lock = <PlaylistLock open={making} focused={!!options.focus} job={modified ? search.job : null} onCancel={search.cancel} />;
-  if (!pl && q.isPending && !modified) return <>{lock}<LoadingPage tiles={2} /></>;
-  if (q.error && !pl) return <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
-  return (
+  const skill = draft?.skill ?? controlData?.skill;
+  const label = (key: string) => latest?.skills?.find((s) => s.key === key)?.label ?? key;
+  const formParts = (
     <>
-      {lock}
-      {controlData && <RecommendationControls current={controlData.skill} skills={(q.data ?? pl)?.skills?.map((s) => s.key)}
-        measured={controlData.measured} comfort={controlData.comfort}
-        levels={(controlsOf(q.data ?? pl) ?? controlData).levels} levelAr={levelAr(q.data ?? pl)} initial={options} onApply={apply} />}
+      {controlData ? (
+        <RecommendationControls key={form} current={controlData.skill} skills={latest?.skills?.map((s) => s.key)}
+          measured={controlData.measured} comfort={controlData.comfort}
+          levels={(controlsOf(latest) ?? controlData).levels} levelAr={levelAr(latest)} initial={options} onApply={(choice) => {
+            setBase(choice);
+            apply(choice);
+          }} onDraft={onDraft}
+          after={<><ButtonLink to={`/goals?add=${encodeURIComponent(skill ?? "")}`}><IconFlag /> Make this a goal</ButtonLink>{status}</>} />
+      ) : q.isPending && !modified && <Skeleton height={76} />}
       {modified && <><JobStatus job={search.job} error={search.error} onCancel={search.cancel} />
-        {pl ? <p className="small muted">Searched {pl.coverage_maps ?? 0} maps with verified data; {pl.unavailable_maps ?? 0} missing files; {pl.calculator_unavailable_maps ?? 0} without any supported calculation; {pl.unavailable_configurations ?? 0} individual configurations could not be calculated. Showing up to {pl.result_limit ?? 0} distinct maps per stage.</p>
-          : <Alert tone="info">Searching exact map configurations. Available maps and exclusions will be shown when the search finishes.</Alert>}</>}
-      {pl && <>
-      {finished > 0 && leavesOut ? (
+        {pl ? <p className="practice__note">Searched {int(pl.coverage_maps ?? 0)} maps with their mods. {int(pl.unavailable_maps ?? 0)} have no file, {int(pl.calculator_unavailable_maps ?? 0)} could
+          not be calculated at all and {int(pl.unavailable_configurations ?? 0)} not with some mods. Each step has {int(pl.result_limit ?? 0)} maps at most.</p>
+          : !search.error && <Alert tone="info">Every map is worked out with the mods you allow. Your maps are here when the search is done.</Alert>}</>}
+      {pl && !pl.has_profile && <Alert tone="info">No replays are analysed yet. {pl.engine === "irt" ? "Analyse some to get maps for your own level." : "Analyse some, or enter your comfort stars and skill ratings, to get maps for your own level."}</Alert>}
+      {pl && finished > 0 && leavesOut ? (
         <Alert tone="info">
           You completed {finished} {finished === 1 ? "map" : "maps"} of this playlist (✓). {finished === 1 ? "It leaves" : "They leave"} the
-          playlist when osu! coach is started again or Show maps makes a new one; completed maps are listed under Completed maps.
+          playlist when osu! coach is started again or Show maps makes a new one. All of them are under completed maps, below the plan.
         </Alert>
       ) : newer && <Alert tone="info">This playlist was made before your latest plays were analysed. Press Show maps to make it again with them.</Alert>}
-      {options.focus && pl.focus && (
+      {options.focus && pl?.focus && (
         <Alert tone="info">
           <span className="playlist-focus">
-            <span>
-              This playlist practises <strong>{pl.focus}</strong>: the weak spot your analysis found. Every map is about it; maps without
-              mods.
-            </span>
-            <Button size="sm" onClick={() => apply({ ...options, focus: undefined })}>
-              Whole skill instead
-            </Button>
+            <span>These maps practise <strong>{pl.focus}</strong>, the weak spot your analysis found. They are maps without mods.</span>
+            <Button size="sm" onClick={() => apply({ ...options, focus: undefined })}>Whole skill instead</Button>
           </span>
         </Alert>
       )}
-      <Card>
-        {!pl.has_profile && <Alert tone="info">No replays analysed yet — enter comfort stars and player ratings to get a personal playlist.</Alert>}
-        <p className="muted">
-          {(pl.skill === "speed" || pl.skill === "stamina") && pl.stream_bpm && !pl.focus ? (
-            <>
-              Stream target ≈ <strong>{pl.stream_bpm.toFixed(0)} BPM</strong> ·{" "}
-            </>
-          ) : null}
-          {pl.ar_range?.length === 2 ? (
-            <>
-              AR {pl.ar_range[0].toFixed(1)}–{pl.ar_range[1].toFixed(1)}
-              {options.ar === undefined ? " (around your level)" : ""} ·{" "}
-            </>
-          ) : null}
-          Collection name: <code>{pl.collection_name}</code>
-        </p>
-        {pl.skill_adjusted_stars !== null && pl.skill_adjusted_stars !== undefined ? (
-          <p className="small muted">Skill-adjusted target: {pl.skill_adjusted_stars.toFixed(2)}★.</p>
-        ) : pl.has_profile && unrated(pl) ? (
-          <Alert tone="warn">
-            Your <strong>{pl.skills.find((s) => s.key === pl.skill)?.label ?? pl.skill}</strong> has no rating yet, so there is nothing to rank
-            maps against. Give it one under <strong>Try other skill ratings</strong> above (50 = your level), or play more maps with it so it
-            gets measured.
-          </Alert>
-        ) : null}
-      </Card>
-      {pl.stages.length ? (
-        pl.stages.map((st) => {
-          const { maps, first } = shown.get(st.stage) ?? { maps: [], first: 0 };
-          const fitNotice = pl.skill === "speed" ? speedFitNotice(maps, st.target_demand) : null;
-          return (
-            <Card
-              key={st.stage}
-              title={st.stage}
-              hint={`${st.eligible} eligible · target ${st.target_stars?.toFixed(2) ?? "unknown"}★ · target demand ${st.target_demand?.toFixed(1) ?? "unknown"}`}
-              actions={
-                st.maps.length > STAGE_SIZE && (
-                  <StageNav rounds={rounds(st.stage)} first={first} count={maps.length} total={st.maps.length} onMove={(to) => move(st.stage, to)} />
-                )
-              }
-            >
-              {fitNotice && <Alert tone="warn">{fitNotice}</Alert>}
-              <MapTable key={`${st.stage}:${st.eligible}:${maps[0]?.configuration_id ?? maps[0]?.md5 ?? ""}:${pl.skill_adjusted_stars}`} maps={maps} done={done} />
-              {!st.eligible && <p className="small muted">{Object.entries(st.excluded ?? {}).map(([reason, count]) => `${reason}: ${count}`).join(" · ")}</p>}
-            </Card>
-          );
-        })
-      ) : (
-        <Alert tone="warn">No maps found for this skill at your level.</Alert>
+      {pl?.has_profile && unrated(pl) && (
+        <Alert tone="warn">
+          Your <strong>{label(pl.skill)}</strong> has no rating yet, so there is nothing to rank maps against.{" "}
+          {pl.engine === "irt" ? "Play more maps with it so it gets measured." : <>Give it one under <strong>Try other skill ratings</strong> above
+            (50 is your level), or play more maps with it so it gets measured.</>}
+        </Alert>
       )}
-      {!!completed.data?.length && <CompletedMaps maps={completed.data} />}
-      {all.length > 0 && (
-        <ExportPanel
-          maps={all}
-          name={pl.collection_name}
-          preferred={pl.preferred_client}
-          title="Get the playlist into osu!"
-          sub="lazer: one folder to import maps and collection; stable: add the collection and download the maps."
-        />
-      )}
-      </>}
     </>
+  );
+
+  return (
+    <div ref={top}>
+      {lock}
+      <PracticeFrame
+        tabs={tabs}
+        asked={asked || options.focus ? { skill: options.skill ?? asked ?? "", focus: (options.focus && pl?.focus) || null } : null}
+        form={formParts}
+        onPractise={practise}
+        send={<ExportPanel maps={all} name={pl?.collection_name ?? ""} preferred={pl?.preferred_client ?? settings?.client ?? "stable"}
+          title="Get the maps into osu!" sub="You get the maps only. Set the mods and speed shown in the list yourself before you play." />}
+      >
+        {view ? (
+          <>
+            {view.skill === "stamina" && <StreamLengths />}
+            {!view.stages.length && <Alert tone="warn">No maps found for this skill at your level.</Alert>}
+            <Steps>
+              {view.stages.map((st, i) => {
+                const { maps, first } = shown.get(st.stage) ?? { maps: [], first: 0 };
+                const fitNotice = view.skill === "speed" ? speedFitNotice(maps, st.target_demand) : null;
+                const text = STEPS[st.stage]?.text(KIND[view.skill] ?? label(view.skill).toLowerCase()) ?? "";
+                return (
+                  <Step key={st.stage} n={i + 1}>
+                    <PlanStep
+                      title={st.stage}
+                      hint={STEPS[st.stage]?.hint}
+                      text={
+                        <>
+                          {view.skill === "stamina" && !view.focus && (st.stage === "Warm-up" || st.stage === "Comfort") ? <StaminaText step={st.stage} otherwise={text} /> : text}
+                          {st.stage === "Comfort" && (view.skill === "speed" || view.skill === "stamina") && view.stream_bpm && !view.focus ? ` Look for streams at about ${view.stream_bpm.toFixed(0)} BPM.` : ""}
+                        </>
+                      }
+                      actions={
+                        st.maps.length > STAGE_SIZE && (
+                          <StageNav rounds={rounds(st.stage)} first={first} count={maps.length} total={st.maps.length} onMove={(to) => move(st.stage, to)}
+                            about={`${int(st.eligible)} maps fit. Picked around ${st.target_stars?.toFixed(2) ?? "unknown"} stars and a skill demand of ${st.target_demand?.toFixed(1) ?? "unknown"}.`} />
+                        )
+                      }
+                    >
+                      {fitNotice && <Alert tone="warn">{fitNotice}</Alert>}
+                      {notRemoved?.stage === st.stage && <Alert tone="bad">The map could not be removed and stays in the list. {notRemoved.why}</Alert>}
+                      {maps.length > 0 ? (
+                        <MapTable key={`${st.stage}:${maps[0].configuration_id ?? maps[0].md5}:${view.skill_adjusted_stars}`} maps={maps} done={done}
+                          leaving={why(st)} onHide={hide.isPending ? undefined : (m) => remove(st.stage, m)} />
+                      ) : (
+                        <p className="practice__note">No map fits this step.{leftOut(st)}</p>
+                      )}
+                    </PlanStep>
+                  </Step>
+                );
+              })}
+              <Step n={view.stages.length + 1}><PlanStep title="Cool down" text="Replay a favourite map, just for fun." /></Step>
+              <Step n={view.stages.length + 2} last><ComeBack stages={view.stages} shown={shown} made={made} /></Step>
+            </Steps>
+            {!!completed.data?.length && <CompletedMaps maps={completed.data} />}
+          </>
+        ) : q.error && !modified ? (
+          <ErrorCard error={q.error} onRetry={() => void q.refetch()} />
+        ) : !modified && <Skeleton height={420} />}
+      </PracticeFrame>
+    </div>
   );
 }

@@ -4,7 +4,9 @@
  * a new one that more than one place needs here, with its styles. AGENTS.md, "Shared UI", has the rules.
  */
 export * from "./icons";
+export * from "./ui/BigAnswer";
 export * from "./ui/Button";
+export * from "./ui/ChartPanel";
 export * from "./ui/Cover";
 export * from "./ui/DataTable";
 export * from "./ui/DateRangePicker";
@@ -15,5 +17,7 @@ export * from "./ui/layout";
 export * from "./ui/RangeSlider";
 export * from "./ui/Slider";
 export * from "./ui/states";
+export * from "./ui/Steps";
+export * from "./ui/useBubble";
 export * from "./ui/values";
 export * from "./ui/Verdict";

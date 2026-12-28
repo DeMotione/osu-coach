@@ -4,7 +4,7 @@
 .notice {
   position: fixed;
   right: var(--s-4);
-  bottom: calc(var(--status-h) + var(--s-3));
+  bottom: calc(var(--status-h) + var(--s-5));
   z-index: var(--z-notice);
   display: flex;
   align-items: flex-start;
@@ -12,9 +12,8 @@
   width: min(380px, calc(100% - 2 * var(--s-4)));
   padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   border-radius: var(--radius);
-  background: var(--grain), var(--sheen), var(--pane);
-  backdrop-filter: var(--blur-glass);
-  box-shadow: var(--glass-edge), var(--elev-3);
+  background: var(--popup);
+  box-shadow: var(--elev-3);
   animation: notice-in var(--dur) ease-out;
 }
 
@@ -30,13 +29,14 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--s-0-5);
+  align-items: flex-start;
+  gap: var(--s-2);
   min-width: 0;
 }
 
 .notice__text {
-  color: var(--muted);
-  font-size: var(--t-sm);
+  color: var(--text-2);
+  font-size: var(--t-base);
   overflow-wrap: anywhere;
 }
 

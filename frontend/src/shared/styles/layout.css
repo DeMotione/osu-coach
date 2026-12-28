@@ -17,14 +17,14 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
+  gap: var(--section-gap);
 }
 
 /* two equal columns; cards stretch to the taller one */
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
+  gap: var(--section-gap) var(--column-gap);
   align-items: stretch;
 }
 
@@ -34,23 +34,9 @@
   }
 }
 
-/* two cards as one panel: no gap, one shadow round both, square corners and a line where they meet */
+/* two sections that belong together stand closer */
 .row--joined {
-  gap: 0;
-  border-radius: var(--radius);
-  box-shadow: var(--elev-glass);
-}
-
-.row--joined > .card { box-shadow: var(--glass-edge); }
-
-.row--joined > .card:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-
-.row--joined > .card:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid var(--border); }
-
-@media (max-width: 1120px) {
-  .row--joined > .card:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-
-  .row--joined > .card:last-child { border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--border); border-left: 0; }
+  gap: var(--s-5);
 }
 
 /* equal tiles; the column count always divides the number of tiles */
@@ -109,54 +95,19 @@
 }
 
 /* ------------------------------------------------------------------ card */
-/* a card floats on the canvas: lighter than it, lifted by a soft shadow, with no border and no coloured edge */
+/* a section: a heading and its content on the background, without a box */
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
   min-width: 0;
-  padding: var(--pad);
-  background: var(--grain), var(--sheen-soft), var(--glass-card);
-  backdrop-filter: var(--blur-pane);
-  border-radius: var(--radius);
-  box-shadow: var(--glass-edge), var(--elev-glass);
-}
-
-.card {
-  position: relative;
 }
 
 /* an icon before a card's title */
 .card__title-icon {
   margin-right: var(--s-2);
   vertical-align: -3px;
-}
-
-/* specular rim: a 1px ring masked out of a pseudo-element */
-.card::before,
-.notice::before,
-.dialog::before,
-.onboarding__dialog::before,
-.hint__bubble::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-raised);
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--rim);
-  pointer-events: none;
-  -webkit-mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(black 0 0) content-box exclude,
-    linear-gradient(black 0 0);
-}
-
-.card::before {
-  background: var(--rim-soft);
 }
 
 .card__head {
@@ -172,10 +123,9 @@
   min-width: 0;
 }
 
-/* a card title is a label for its content, so it is small and bold, not big */
 .card__title {
-  font-size: var(--t-md);
-  line-height: 1.35;
+  font-size: var(--t-2xl);
+  line-height: 32px;
 }
 
 .card__actions {
@@ -195,14 +145,8 @@
 }
 
 .card__foot {
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-/* a quieter card: no lift, a tint of its own */
-.card--flat {
-  background: var(--surface-2);
-  box-shadow: none;
+  font-size: var(--t-base);
+  color: var(--text-2);
 }
 
 /* a section inside a card with its own small heading */
@@ -226,9 +170,9 @@
 }
 
 .section__title {
-  font-size: var(--t-sm);
-  font-weight: 650;
-  color: var(--text-2);
+  font-size: var(--t-lg);
+  line-height: 24px;
+  color: var(--text);
 }
 
 /* a horizontal group of controls that wraps evenly */

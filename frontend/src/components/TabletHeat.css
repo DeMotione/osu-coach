@@ -1,47 +1,174 @@
-/* components/TabletHeat.css: the styles of TabletHeat.tsx (#199) */
+/* components/TabletHeat.css: the styles of TabletHeat.tsx, TabletDrawing.tsx, Facts.tsx and Clicks.tsx (#199) */
 
-.tablet-heat { display: grid; gap: var(--s-3); min-width: 0; }
+/* the numbers above a drawing, in one line */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
 
-.tablet-heat__drawing { min-width: 0; }
+.facts__item {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 36px;
+  color: var(--text-2);
+  font-size: var(--t-base);
+  white-space: nowrap;
+}
 
-.tablet-heat__svg { display: block; max-width: 100%; }
+.facts__item b {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
 
-.tablet-heat__tick line { stroke: var(--border-strong); }
+.facts__item .stat__value {
+  font: inherit;
+  line-height: inherit;
+}
 
-.tablet-heat__tick text,
-.tablet-heat__origin { fill: var(--muted); font-size: var(--t-2xs); font-variant-numeric: tabular-nums; }
+.facts__item .hint {
+  text-decoration: none;
+}
 
-/* the tablet; a plain surface when it isn't known; the screen of a mouse player */
-.tablet-heat__tablet { fill: var(--surface-3); stroke: var(--border-strong); rx: var(--radius-btn); }
+.facts__item .star {
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
 
-.tablet-heat__surface { fill: var(--well); stroke: var(--border-strong); stroke-dasharray: 4 4; rx: var(--radius-btn); }
+/* a drawing on its dark ground, in one shape, so two side by side end on the same line; dark in both themes */
+.drawing.chart-panel {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 1000 / 620;
+  padding: 0;
+  overflow: hidden;
+  color-scheme: dark;
+  color: var(--text);
+}
 
-.tablet-heat__area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.drawing .chart {
+  align-self: stretch;
+}
 
-.tablet-heat__playfield { fill: none; stroke: var(--text-2); stroke-dasharray: 3 3; }
+/* ---- the tablet (TabletDrawing) */
+.tablet-drawing {
+  min-width: 0;
+}
 
-.tablet-heat__label { fill: var(--accent-text); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tablet-drawing > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
-/* the colour scale, then what the outlines are */
+.tablet-drawing__edge {
+  fill: color-mix(in srgb, var(--n-0) 4%, var(--drawing));
+  stroke: var(--usual);
+  stroke-width: 3;
+}
+
+.tablet-drawing__edge--unknown {
+  stroke-dasharray: 14 14;
+}
+
+.tablet-drawing__area {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.tablet-drawing__size {
+  fill: var(--p-300);
+}
+
+.tablet-drawing__lead {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-dasharray: 3 6;
+}
+
+.tablet-drawing__measure {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2.5;
+}
+
+.tablet-drawing__gap {
+  fill: var(--drawing);
+}
+
+.tablet-drawing__number {
+  fill: var(--text);
+}
+
+.tablet-drawing__size,
+.tablet-drawing__number {
+  font-variant-numeric: tabular-nums;
+}
+
+.tablet-drawing__ground {
+  fill: color-mix(in srgb, var(--n-0) 3%, var(--drawing));
+}
+
+.tablet-drawing__playfield {
+  fill: none;
+  stroke: var(--n-0);
+  stroke-width: 2;
+  stroke-dasharray: 7 6;
+}
+
+/* ---- the heat map in it (TabletHeat) */
+.tablet-heat__hot:hover {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
 .tablet-heat__legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-1-5) var(--s-3);
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-variant-numeric: tabular-nums;
+  gap: var(--s-1) var(--s-1-5);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
 }
 
-.tablet-heat__key { display: inline-flex; align-items: center; gap: var(--s-1-5); }
+.tablet-heat__legend > svg {
+  flex: none;
+}
 
-.tablet-heat__key::before { content: ""; width: var(--s-3); height: var(--s-2); border-radius: var(--radius-xs); }
+.tablet-heat__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1-5);
+  margin-left: var(--s-4);
+}
 
-.tablet-heat__key--area::before { border: 1.5px solid var(--accent); background: var(--accent-soft); }
+.tablet-heat__key::before {
+  content: "";
+  width: 18px;
+  height: 12px;
+}
 
-.tablet-heat__key--playfield::before { border: 1px dashed var(--text-2); }
+.tablet-heat__key--area::before {
+  border: 2px solid var(--accent);
+}
 
-/* the playfield under its hexagons: the gaps between them show the card */
-.tablet-heat__ground { fill: var(--surface); }
+.tablet-heat__key--playfield::before {
+  border: 2px dashed var(--text);
+}
 
-.tablet-heat__hot:hover { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+/* ---- the clicks (Clicks) */
+/* the average is a cross in the chart: so is its key */
+.legend__item:has(.clicks__average) > .legend__key {
+  clip-path: polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%);
+}

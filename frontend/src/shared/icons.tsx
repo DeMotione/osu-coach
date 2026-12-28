@@ -12,6 +12,16 @@ function I({ children, ...p }: P) {
   );
 }
 
+/** The sidebar's icons, drawn on a 20 x 20 grid. */
+function N({ children, ...p }: P) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true" {...p}>
+      {children}
+    </svg>
+  );
+}
+
 /** osu! coach's mark: a disc, a ring and a dot (the sidebar's brand, the setup guide's header). */
 export const BrandMark = (p: P) => (
   <svg className="brand__mark" viewBox="0 0 256 256" aria-hidden="true" {...p}>
@@ -21,8 +31,15 @@ export const BrandMark = (p: P) => (
   </svg>
 );
 
+/** A star rating's star, after its number: filled, in the text's colour. */
+export const IconStar = (p: P) => (
+  <svg className="star" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" {...p}>
+    <path d="M10 1.2L12.7 7L19 7.8L14.3 12.1L15.6 18.4L10 15.2L4.4 18.4L5.7 12.1L1 7.8L7.3 7Z" />
+  </svg>
+);
+
 export const IconFolder = (p: P) => (
-  <I {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></I>
+  <N {...p}><path d="M2.5 4.5H8L10 7h7.5v8.5h-15z" /></N>
 );
 export const IconGear = (p: P) => (
   <I {...p}>
@@ -34,22 +51,22 @@ export const IconSearch = (p: P) => (
   <I {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></I>
 );
 export const IconMagnify = (p: P) => (
-  <I {...p}><circle cx="10" cy="10" r="6" /><path d="m20 20-5.6-5.6M7.5 10h5M10 7.5v5" /></I>
+  <N {...p}><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.7 12.7 17 17M8.5 6.3v4.4M6.3 8.5h4.4" /></N>
 );
 export const IconGauge = (p: P) => (
-  <I {...p}><path d="M4 18a8 8 0 1 1 16 0" /><path d="m12 18 4-6" /><path d="M8 18h8" /></I>
+  <N {...p}><path d="M3.5 15a7.5 7.5 0 1 1 13 0M10 12l3-4" /></N>
 );
 export const IconTrend = (p: P) => (
-  <I {...p}><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></I>
+  <N {...p}><path d="M2.5 14 8 8.5l3 3L17.5 5M13 5h4.5v4.5" /></N>
 );
 export const IconTarget = (p: P) => (
-  <I {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></I>
+  <N {...p}><circle cx="10" cy="10" r="7.5" /><circle cx="10" cy="10" r="3.5" /></N>
 );
 export const IconKeys = (p: P) => (
-  <I {...p}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></I>
+  <N {...p}><rect x="2" y="5" width="16" height="10.5" rx="1.5" /><path d="M5.5 8.5h.1M8.5 8.5h.1M11.5 8.5h.1M14.5 8.5h.1M6.5 12h7" /></N>
 );
 export const IconWave = (p: P) => (
-  <I {...p}><path d="M3 12c2.5-5 5.5-5 8 0s5.5 5 8 0" /><circle cx="3" cy="12" r="1" /><circle cx="21" cy="12" r="1" /></I>
+  <N {...p}><path d="M2 10c2.5-6 5-6 8 0s5.5 6 8 0" /></N>
 );
 export const IconBulb = (p: P) => (
   <I {...p}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></I>
@@ -64,7 +81,7 @@ export const IconInfo = (p: P) => (
   <I {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></I>
 );
 export const IconHelp = (p: P) => (
-  <I {...p}><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17h.01" /></I>
+  <I strokeWidth={3} {...p}><path d="M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.1.6-1.8 1.2-1.8 2.6M12 19h.01" /></I>
 );
 export const IconWarn = (p: P) => (
   <I {...p}><path d="M12 4 2.5 20h19z" /><path d="M12 10v4M12 17h.01" /></I>
@@ -139,7 +156,7 @@ export const IconRefresh = (p: P) => (
   <I {...p}><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></I>
 );
 export const IconSliders = (p: P) => (
-  <I {...p}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></I>
+  <N {...p}><path d="M3 6h6.5M14.5 6H17M3 14h2.5M10.5 14H17" /><circle cx="12" cy="6" r="2.3" /><circle cx="8" cy="14" r="2.3" /></N>
 );
 export const IconSidebar = (p: P) => (
   <I {...p}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></I>
@@ -182,4 +199,13 @@ export const IconTriangles = (p: P) => (
 );
 export const IconLock = (p: P) => (
   <I {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></I>
+);
+export const IconPractice = (p: P) => (
+  <N {...p}><path d="M6 3.5 16 10 6 16.5z" /></N>
+);
+export const IconFlag = (p: P) => (
+  <N {...p}><path d="M5 17.5v-14h10.5L13 7l2.5 3.5H5" /></N>
+);
+export const IconTablet = (p: P) => (
+  <N {...p}><rect x="2" y="4" width="16" height="12" rx="1.5" /><path d="M5.5 7h7v6h-7zM15.3 10h.1" /></N>
 );

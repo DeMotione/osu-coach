@@ -1,6 +1,6 @@
 /**
  * osu!'s own star rating colours (lazer's difficulty spectrum): blue at the easy end, through green, yellow, red and
- * purple, to deep blue and black from 9★. Text on it is dark, and gold from 6.5★ like in the game.
+ * purple, to deep blue and black from 9★. Text on it is dark, white from 6★ and gold from 7★.
  */
 
 const STOPS: [number, string][] = [
@@ -36,10 +36,6 @@ export function starColor(stars: number): string {
 }
 
 export function starTextColor(stars: number): string {
-  return stars >= 6.5 ? "#ffd966" : "rgb(0 0 0 / 0.75)";
-}
-
-/** From 9★ (black in osu!) a step is a milestone: a gold glow that grows to 13★. */
-export function starGlow(stars: number): number {
-  return stars < 9 ? 0 : Math.min(1, (stars - 8) / 5);
+  if (stars >= 7) return "#ffd966";
+  return stars >= 5.8 ? "#fff" : "#141518";
 }

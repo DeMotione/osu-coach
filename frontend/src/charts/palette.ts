@@ -2,13 +2,13 @@
  * They are the `--chart-*` tokens of `styles/tokens.css` too (held equal by palette.test.ts), for the CSS of chart keys. */
 export const C = {
   accent: "#ff66aa",
-  good: "#88da20",
-  bad: "#ff5a6e",
-  muted: "#9a9a9a",
+  good: "#8fd14f",
+  bad: "#ff3d4a",
+  muted: "#6d717b",
   info: "#66ccff",
-  missRed: "#ff3b3b",
-  warn: "#ffa51f",
-  yellow: "#ffcc22",
+  missRed: "#ff3d4a",
+  warn: "#ffc83d",
+  yellow: "#ffc83d",
   purple: "#aa88ff",
   orange: "#ff8e5d",
   cyan: "#2fd3df",
@@ -41,13 +41,13 @@ export function chartTheme(dark: boolean): ChartTheme {
   return dark
     ? {
         dark,
-        text: "#ffffff",
-        muted: "#b0b0b0",
-        line: "rgba(255,255,255,0.26)",
-        split: "rgba(255,255,255,0.08)",
-        tooltipBg: "#2c2c2e",
-        tooltipBorder: "rgba(255,255,255,0.1)",
-        surface: "#141416",
+        text: "#f4f4f5",
+        muted: "#c3c5ca",
+        line: "#7d818b",
+        split: "#3a3d45",
+        tooltipBg: "#3a3e46",
+        tooltipBorder: "#3a3e46",
+        surface: "#222429",
         heatLow: "rgba(255,255,255,0.09)",
       }
     : {

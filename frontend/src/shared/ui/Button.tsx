@@ -6,28 +6,26 @@ import { cx } from "../../lib/cx";
 
 // ------------------------------------------------------------------ buttons
 export interface ButtonLook {
-  /** primary: the card's or the page's main action, one at a time; ghost: a quiet one (close, cancel, an action in a
-   * row); none: every other button */
-  variant?: "primary" | "ghost";
+  /** primary: the page's main action, one at a time; white: its second one, next to it; ghost: a quiet one (close, an
+   * icon in a row); none: every other button */
+  variant?: "primary" | "white" | "ghost";
   size?: "sm" | "lg";
   /** square, holding only an icon: give it an aria-label */
   icon?: boolean;
-  /** as wide as its container */
-  block?: boolean;
   /** it deletes or removes something */
   danger?: boolean;
 }
 
 /** The classes of a button that looks so (``className`` added). */
-function buttonClass({ variant, size, icon, block, danger }: ButtonLook = {}, className?: string): string {
-  return cx("btn", variant && `btn--${variant}`, size && `btn--${size}`, icon && "btn--icon", block && "btn--block", danger && "btn--danger", className);
+function buttonClass({ variant, size, icon, danger }: ButtonLook = {}, className?: string): string {
+  return cx("btn", variant && `btn--${variant}`, size && `btn--${size}`, icon && "btn--icon", danger && "btn--danger", className);
 }
 
 type ButtonProps = ButtonLook & ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> };
 
 /** A button: every one in the app (#165). ``type`` is "button" unless it submits a form. */
-export function Button({ variant, size, icon, block, danger, className, type = "button", ...rest }: ButtonProps) {
-  return <button type={type} className={buttonClass({ variant, size, icon, block, danger }, className)} {...rest} />;
+export function Button({ variant, size, icon, danger, className, type = "button", ...rest }: ButtonProps) {
+  return <button type={type} className={buttonClass({ variant, size, icon, danger }, className)} {...rest} />;
 }
 
 /** A button that opens the file picker and hands over the file picked (``accept``: its types, e.g. ".osk"). */
@@ -52,13 +50,13 @@ export function FileButton({ accept, onFile, ...rest }: Omit<ButtonProps, "onCli
 }
 
 /** A link to a page of the app that looks like a button. */
-export function ButtonLink({ variant, size, icon, block, danger, className, ...rest }: ButtonLook & LinkProps) {
-  return <Link className={buttonClass({ variant, size, icon, block, danger }, className)} {...rest} />;
+export function ButtonLink({ variant, size, icon, danger, className, ...rest }: ButtonLook & LinkProps) {
+  return <Link className={buttonClass({ variant, size, icon, danger }, className)} {...rest} />;
 }
 
 /** A link out of the app (a map's page, the API reference) that looks like a button: opens in a new tab. */
-export function ButtonAnchor({ variant, size, icon, block, danger, className, ...rest }: ButtonLook & AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a className={buttonClass({ variant, size, icon, block, danger }, className)} target="_blank" rel="noreferrer noopener" {...rest} />;
+export function ButtonAnchor({ variant, size, icon, danger, className, ...rest }: ButtonLook & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return <a className={buttonClass({ variant, size, icon, danger }, className)} target="_blank" rel="noreferrer noopener" {...rest} />;
 }
 
 /** A button that is on or off: one choice of several that can be on together (a mod, a speed, a skill, a deadline).

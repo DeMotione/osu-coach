@@ -1,10 +1,24 @@
 /* components/StageNav.css: the styles of StageNav.tsx (#165) */
 
-/* a playlist stage's "showing 1–5 of N", Back, Forward and Other maps: wraps on narrow cards */
+/* a stage's "showing 1–5 of N", Back and Other maps: wraps on narrow cards */
 .stage-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--s-2);
+  gap: var(--s-1);
 }
+
+.stage-nav__count {
+  margin-right: var(--s-2);
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.stage-nav__count .hint { text-decoration: none; }
+
+.stage-nav__back { margin-right: var(--s-2); }
+
+.stage-nav__back:disabled { opacity: 0.35; }
+
+.stage-nav svg { width: 20px; height: 20px; }

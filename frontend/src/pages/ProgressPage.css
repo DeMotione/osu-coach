@@ -1,6 +1,410 @@
-/* pages/ProgressPage.css: the styles of ProgressPage.tsx (#165) */
+/* pages/ProgressPage.css: the styles of ProgressPage.tsx and PeriodPlays.tsx (#165) */
 
-/* a note that belongs to the block above it: closer to it than the page's gap */
-.pull-up {
-  margin-top: calc(-1 * var(--s-2));
+/* one line of filters, each as wide as it needs */
+.progress-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-4) 56px;
+}
+
+.progress-filters > .field,
+.progress-plays .field {
+  gap: 1px;
+  max-width: 100%;
+}
+
+.progress-filters > .field:first-child {
+  flex: 0 1 320px;
+}
+
+.progress-filters .field__label,
+.progress-plays .field__label {
+  line-height: 24px;
+}
+
+.progress-filters .select {
+  min-height: 44px;
+}
+
+.progress-filters .segmented {
+  gap: 0 28px;
+}
+
+.progress-filters .segmented__option {
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: var(--t-field);
+}
+
+.progress-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+
+/* other numbers are on the way */
+.progress-page--stale {
+  opacity: 0.6;
+  transition: opacity var(--dur) var(--dur);
+}
+
+.progress-page .card {
+  gap: var(--s-3);
+}
+
+.progress-page .card__head {
+  align-items: center;
+  min-height: 40px;
+}
+
+/* a star after a number: as high as its digits */
+:where(.progress-page) .stat__value .star {
+  width: 21px;
+  height: 21px;
+  margin-left: 5px;
+  vertical-align: -1px;
+}
+
+.progress-now .card__head {
+  min-height: 0;
+}
+
+.progress-now__when {
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.progress-now__numbers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-4) 28px;
+  margin-top: var(--s-1);
+}
+
+.progress-now__numbers .stat {
+  gap: 0;
+}
+
+.progress-now__numbers .stat__label .hint {
+  margin: calc(-1 * var(--s-1)) 0;
+}
+
+.progress-now__numbers .stat__value {
+  font-size: var(--t-circle);
+  line-height: 36px;
+}
+
+.progress-now__numbers .hint--inline {
+  text-decoration: none;
+}
+
+.progress-now__numbers .stat__note {
+  line-height: 24px;
+}
+
+.progress-page__note,
+.progress-page__text {
+  color: var(--text-2);
+}
+
+.progress-page__note {
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+.progress-page__text {
+  line-height: 24px;
+}
+
+.progress-page__note > span,
+.progress-page__text > span {
+  color: var(--text);
+}
+
+/* the line each number belongs to: comfort level, hardest clean pass */
+.progress-stars .stat__label::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: var(--s-1);
+  border-radius: 50%;
+  background: var(--chart-accent);
+}
+
+.progress-stars .stat + .stat .stat__label::before {
+  background: var(--chart-info);
+}
+
+.progress-page__panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-3-5) 20px var(--s-3);
+}
+
+/* as high as the calendar beside it, at every width */
+.progress-page__panel .chart {
+  --chart-h: 164px !important;
+}
+
+.progress-page__panel h3 {
+  margin-bottom: var(--s-2);
+  font-size: var(--t-lg);
+  line-height: 24px;
+}
+
+/* ------------------------------------------------------------------ the plays of one period */
+.progress-page .progress-plays .card__head,
+.progress-plays .card__actions {
+  align-items: flex-end;
+}
+
+.progress-plays .card__actions {
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.progress-plays .field {
+  width: 250px;
+}
+
+.progress-plays .field .select {
+  min-height: 44px;
+}
+
+/* a button that is off says why on hover and focus */
+.period-plays__off .hint {
+  text-decoration: none;
+}
+
+.period-plays__off :disabled {
+  pointer-events: none;
+}
+
+/* holds the words only screen readers get: they would make the page longer than it is */
+.period-plays .table-wrap {
+  position: relative;
+}
+
+.period-plays .table {
+  min-width: 900px;
+  table-layout: fixed;
+}
+
+.period-plays .table td,
+.period-plays .table th {
+  padding: var(--s-1) 0;
+}
+
+.period-plays .table :is(td, th):first-child {
+  padding: var(--s-1) var(--s-2) var(--s-1) var(--s-3);
+}
+
+.period-plays .table :is(td, th):last-child {
+  padding-right: var(--s-3);
+}
+
+.period-plays .col-played { width: 12.2%; }
+
+.period-plays .col-map { width: 33.2%; }
+
+.period-plays .col-mods { width: 10.8%; }
+
+.period-plays .col-stars { width: 6.8%; }
+
+.period-plays .col-acc { width: 8.8%; }
+
+.period-plays .col-combo { width: 10.8%; }
+
+.period-plays .col-miss { width: 6.9%; }
+
+.period-plays .col-result { width: 10.5%; }
+
+.period-plays__played {
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.period-plays__played small {
+  display: block;
+  font-size: var(--t-sm);
+  line-height: 17px;
+}
+
+.period-plays__map {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.period-plays__map > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.period-plays__map > span {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.period-plays__map > small {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  line-height: 17px;
+}
+
+.period-plays .map-mods img {
+  width: 30px;
+}
+
+.period-plays__of {
+  color: var(--muted);
+}
+
+.period-plays__result--full-combo { color: var(--good-text); }
+
+.period-plays__result--failed { color: var(--bad-text); }
+
+@container page (max-width: 1511px) {
+  .progress-page .stat__value .star {
+    width: 17px;
+    height: 17px;
+    margin-left: var(--s-1);
+  }
+
+  .progress-page .numbers {
+    gap: var(--s-3) 28px;
+  }
+}
+
+@container page (max-width: 999px) {
+  .progress-now__numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container page (min-width: 1000px) {
+  .progress-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--column-gap);
+  }
+
+  .progress-page__panel .chart {
+    --chart-h: 132px !important;
+  }
+
+  .progress-page__wide {
+    grid-column: 1 / -1;
+  }
+
+  /* heading, numbers, chart and text of the two on the same lines */
+  .progress-page__half {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+
+  .progress-page__panel,
+  .progress-page .chart-block:has(> .progress-page__panel) {
+    height: 100%;
+  }
+}
+
+@container page (min-width: 1512px) {
+  .progress-page__panel .chart {
+    --chart-h: 184px !important;
+  }
+}
+
+@container page (min-width: 2000px) {
+  .progress-page__panel .chart {
+    --chart-h: 250px !important;
+  }
+}
+
+/* too narrow for the table: each play a block, its numbers under the map (#31) */
+@container page (max-width: 640px) {
+  .progress-filters {
+    column-gap: 28px;
+  }
+
+  .progress-now__numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progress-plays .card__actions,
+  .progress-plays .field {
+    width: 100%;
+  }
+
+  .period-plays .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .period-plays .table thead,
+  .period-plays .table colgroup { display: none; }
+
+  .period-plays .table tbody { display: block; }
+
+  .period-plays .table tr {
+    display: grid;
+    grid-template-areas: "map map map map" "played played mods result" "stars acc combo miss";
+    grid-template-columns: 0.8fr 1.1fr 1.5fr 1fr;
+    gap: var(--s-1) var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--chart-ground);
+  }
+
+  .period-plays .table tr.selected { background: var(--tile-on); }
+
+  .period-plays .table td,
+  .period-plays .table td:first-child,
+  .period-plays .table td:last-child {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none !important;
+    text-align: left;
+  }
+
+  .period-plays .table td:nth-child(4)::before,
+  .period-plays .table td:nth-child(5)::before,
+  .period-plays .table td:nth-child(6)::before,
+  .period-plays .table td:nth-child(7)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: var(--t-xs);
+  }
+
+  .period-plays .table td:nth-child(1) { grid-area: played; }
+
+  .period-plays .table td:nth-child(2) { grid-area: map; }
+
+  .period-plays .table td:nth-child(3) { grid-area: mods; }
+
+  .period-plays .table td:nth-child(4) { grid-area: stars; }
+
+  .period-plays .table td:nth-child(5) { grid-area: acc; }
+
+  .period-plays .table td:nth-child(6) { grid-area: combo; }
+
+  .period-plays .table td:nth-child(7) { grid-area: miss; }
+
+  .period-plays .table td:nth-child(8) { grid-area: result; }
 }

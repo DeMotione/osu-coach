@@ -84,11 +84,9 @@ const PAGES = [
   ["/aim", "Aim"],
   ["/tapping", "Tapping"],
   ["/sliders-reading", "Sliders & Reading"],
-  ["/tips", "Tips"],
-  ["/setup", "Setup Settings"],
-  ["/maps", "Skill Development"],
-  ["/skills", "Goals & Training"],
-  ["/skills?tab=playlist", "Goals & Training"],
+  ["/practice", "Practice"],
+  ["/goals", "Goals"],
+  ["/gear", "Gear"],
   ["/replays", "Your replays"],
   ["/settings", "Settings"],
 ] as const;
@@ -278,7 +276,7 @@ test.describe("after the setup", () => {
   });
 
   test("map tables are tables at the desktop app's opening size, tidy cards when narrower (#31)", async ({ page }) => {
-    for (const path of ["/maps", "/skills?tab=playlist"]) {
+    for (const path of ["/practice"]) {
       for (const [width, mode] of [[1280, "table"], [1100, "cards"], [390, "cards"]] as const) {
         await page.setViewportSize({ width, height: 820 });
         await page.goto(path);
@@ -302,8 +300,8 @@ test.describe("after the setup", () => {
     }
   });
 
-  test("Add goal opens a dialog with a button per skill; a skill with a goal can't get a second one", async ({ page }) => {
-    await page.goto("/skills");
+  test("Add goal opens a dialog with a button per skill; a skill with a goal has it changed, never a second one", async ({ page }) => {
+    await page.goto("/goals");
     await page.getByRole("button", { name: "Add goal" }).click();
     const dialog = page.getByRole("dialog", { name: "Add a goal" });
     await expect(dialog).toBeVisible();
@@ -315,16 +313,23 @@ test.describe("after the setup", () => {
     await dialog.getByRole("button", { name: "Add goal" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator(".goal__title").filter({ hasText: name })).toBeVisible();
-    // the dialog again: that skill is taken now, and listed under Your goals
+    // the dialog again: that skill can be chosen, and its goal is changed instead of getting a second one
     await page.getByRole("button", { name: "Add goal" }).click();
-    await expect(dialog.locator(".chip").filter({ hasText: name })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: new RegExp(`^${name}`) })).toBeDisabled();
+    const taken = dialog.getByRole("button", { name: new RegExp(`^${name}`) });
+    await expect(taken).toContainText("goal set");
+    await taken.click();
+    await dialog.getByRole("button", { name: "8 weeks" }).click();
+    await expect(dialog.getByRole("button", { name: "Add goal" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Change goal" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator(".goal__title").filter({ hasText: name })).toHaveCount(1);
+    await page.getByRole("button", { name: "Add goal" }).click();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
 
-  test("playlist stages show five maps each; Other maps shows the next five, Back and Forward go between them", async ({ page }) => {
-    for (const path of ["/skills?tab=playlist", "/maps"]) {
+  test("playlist stages show five maps each; Other maps shows the next five, Back returns to the ones before", async ({ page }) => {
+    for (const path of ["/practice"]) {
       await page.goto(path);
       const tables = page.locator(".map-table");
       await expect(tables.first()).toBeVisible({ timeout: 60_000 });
@@ -334,33 +339,30 @@ test.describe("after the setup", () => {
       if (await stage.count()) {
         const firstMap = () => stage.locator(".map-table tbody tr").first().locator("td").first().innerText();
         const back = stage.getByRole("button", { name: "Back" });
-        const forward = stage.getByRole("button", { name: "Forward" });
         const before = await firstMap();
         await expect(stage.getByText(/showing 1–5 of \d+/)).toBeVisible();
-        // both arrows stay in place (no buttons shifting under the pointer), off where there is nothing that way:
-        // Back at the first group, Forward at the newest one (#150)
+        // Back stays in place (no buttons shifting under the pointer), off at the first group; there is no Forward:
+        // after Back, Other maps goes to the group already seen (#150)
         await expect(back).toBeDisabled();
-        await expect(forward).toBeDisabled();
+        await expect(stage.getByRole("button", { name: "Forward" })).toHaveCount(0);
         await stage.getByRole("button", { name: "Other maps" }).click();
         await expect(stage.getByText(/showing 6–\d+ of \d+/)).toBeVisible();
         const second = await firstMap();
         expect(second).not.toBe(before);
-        await expect(forward).toBeDisabled(); // the newest group
         await back.click();
         await expect(stage.getByText(/showing 1–5 of \d+/)).toBeVisible();
         expect(await firstMap(), path).toBe(before);
         await expect(back).toBeDisabled();
-        await forward.click();
+        await stage.getByRole("button", { name: "Other maps" }).click();
         await expect(stage.getByText(/showing 6–\d+ of \d+/)).toBeVisible();
         expect(await firstMap(), path).toBe(second);
-        await expect(forward).toBeDisabled();
       }
       expect(await layoutProblems(page), path).toEqual([]);
     }
   });
 
   test("Get the playlist into osu!: lazer is one step, and no stray line tops a column beside another (#168)", async ({ page }) => {
-    for (const path of ["/skills?tab=playlist", "/maps"]) {
+    for (const path of ["/practice"]) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(path);
       const panel = page.locator(".card").filter({ has: page.getByRole("heading", { name: /^Get .* into osu!/ }) });
@@ -379,7 +381,7 @@ test.describe("after the setup", () => {
 
   test("F(m)'s calculation opens on top of everything, also below the last map of a stage (#167)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/skills?tab=playlist");
+    await page.goto("/practice");
     const stage = page.locator(".card").filter({ has: page.locator(".map-breakdown") }).first();
     await expect(stage).toBeVisible({ timeout: 60_000 });
     const last = stage.locator(".map-breakdown").last();
@@ -555,7 +557,7 @@ test("the setup guide: osu! folder, playstyle, replays, tour", async ({ page, re
     expect(await guideProblems(page)).toEqual([]);
     await guide.getByRole("button", { name: "Next", exact: true }).click();
   }
-  await expect(guide.getByText("Goals & Training")).toBeVisible();
+  await expect(guide.getByText("Goals", { exact: true })).toBeVisible();
   await guide.getByRole("button", { name: "Finish the tour" }).click();
 
   // 5 · done: on to the Overview, and the guide stays closed
@@ -566,8 +568,8 @@ test("the setup guide: osu! folder, playstyle, replays, tour", async ({ page, re
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await (await request.get("/api/settings")).json()).onboarded).toBe(true);
 
-  // what was entered is on Setup Settings, always shown (#199); the guide opens again from the toolbar
-  await page.goto("/setup");
+  // what was entered is on Gear, always shown (#199); the guide opens again from the toolbar
+  await page.goto("/gear");
   await expect(page.getByRole("spinbutton", { name: "Mouse DPI" })).toHaveValue("1600");
   await expect(page.getByRole("spinbutton", { name: "Actuation point (mm)" })).toHaveValue("0.4");
   await page.getByRole("button", { name: "Setup guide" }).click();

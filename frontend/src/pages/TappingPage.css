@@ -1,15 +1,308 @@
 /* pages/TappingPage.css: the styles of TappingPage.tsx (#165) */
 
-.stamina-chart-card .chart {
-  flex: none;
-  height: var(--chart-h, 320px);
+.tapping {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
 }
 
-/* the Keys card: a bar per key */
-.key-shares { display: grid; gap: var(--s-1-5); }
+.tapping .card {
+  gap: var(--s-3);
+}
 
-.key-shares li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) 3em; align-items: center; gap: var(--s-3); }
+.tapping .card__head {
+  align-items: center;
+  align-self: start;
+  width: 100%;
+  min-height: 40px;
+}
 
-.key-shares__key { font-weight: 600; }
+.tapping__timing .card__head > div:first-child {
+  flex-basis: 150px;
+}
 
-.key-shares .num { text-align: right; }
+.tapping .tapping__answer .card__head {
+  min-height: 0;
+}
+
+/* a judgement's colour before its name */
+.tapping__score .stat__label::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: var(--s-1);
+  border-radius: 50%;
+  background: var(--score);
+}
+
+.tapping__score--300 { --score: var(--chart-info); }
+
+.tapping__score--100 { --score: var(--chart-good); }
+
+.tapping__score--50 { --score: var(--chart-yellow); }
+
+/* ------------------------------------------------------------------ a chart's panel */
+.tapping__panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-3-5) 20px var(--s-3);
+}
+
+.tapping__panel h3 {
+  margin: 0;
+  font-size: var(--t-lg);
+  line-height: 24px;
+}
+
+.tapping__chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 20px;
+  min-height: 32px;
+}
+
+.tapping__chart-head p {
+  font-size: var(--t-base);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tapping__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-1) 0 0 82px;
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+.tapping__ends b {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-cell);
+  font-weight: 500;
+}
+
+/* as tall as they are wide, like a drawing, so a wide window shows more */
+.tapping__timing .chart,
+.tapping__stamina .chart {
+  flex: 1 0 auto;
+  min-height: var(--chart-h);
+  aspect-ratio: 1000 / 292;
+}
+
+.tapping__stamina .chart {
+  margin-top: var(--s-2);
+}
+
+.tapping__text {
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.tapping__text p > span {
+  color: var(--text);
+}
+
+.tapping__small {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 21px;
+}
+
+.tapping__text > * + .tapping__small {
+  margin-top: var(--s-1-5);
+}
+
+.tapping__keys .tapping__panel h3 {
+  margin-bottom: var(--s-2);
+}
+
+/* a line down the chart, not across it */
+.tapping__speed .legend__key--good,
+.tapping__upright {
+  transform: rotate(90deg);
+}
+
+.tapping__stamina .legend .hint {
+  display: inline;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ the keys: a bar per key, streams and the rest apart */
+.key-groups {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--s-4);
+}
+
+.key-groups > section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-2-5);
+}
+
+.key-groups h4,
+.key-groups p {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--t-base);
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.key-shares {
+  display: grid;
+  grid-template-columns: 38px minmax(52px, max-content) minmax(0, 1fr) 52px;
+  gap: var(--s-2-5);
+  padding: 0;
+  list-style: none;
+}
+
+.key-shares > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.key-shares__key {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--n-0);
+  border-radius: var(--radius);
+  background: var(--drawing);
+  color: var(--n-0);
+  font-size: var(--t-nav);
+  font-weight: 600;
+}
+
+.key-shares__name {
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.key-shares__track {
+  height: 20px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.key-shares__track i {
+  display: block;
+  width: var(--at);
+  height: 100%;
+  border-radius: var(--radius);
+  background: var(--accent);
+}
+
+.key-shares b {
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ the lengths to practise */
+.tapping .tapping__lengths.card {
+  gap: 20px;
+}
+
+.tapping__length h3 {
+  color: var(--text-2);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.tapping__length p {
+  color: var(--text-2);
+}
+
+.tapping__length h3 + p {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-length);
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.tapping__practise {
+  margin-top: var(--s-2);
+}
+
+/* the four numbers of the keys in one line */
+@container page (max-width: 1511px) {
+  .tapping__keys .numbers {
+    column-gap: var(--s-3-5);
+  }
+}
+
+@container page (min-width: 1000px) {
+  .tapping {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--column-gap);
+  }
+
+  .tapping__answer,
+  .tapping__speed,
+  .tapping__stamina,
+  .tapping__lengths {
+    grid-column: 1 / -1;
+  }
+
+  /* heading, numbers, chart and text of the two on the same lines */
+  .tapping__timing,
+  .tapping__keys {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-3);
+  }
+
+  .tapping__keys > .state {
+    grid-row: span 3;
+  }
+
+  .tapping__timing .tapping__panel,
+  .tapping__keys .tapping__panel {
+    height: 100%;
+  }
+}
+
+@container page (min-width: 1240px) {
+  .tapping {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+
+  .tapping__timing {
+    grid-column: 1 / 7;
+    padding-right: var(--s-3-5);
+  }
+
+  .tapping__keys {
+    grid-column: 7 / 13;
+    padding-left: var(--s-3-5);
+  }
+
+  .tapping__stamina {
+    grid-column: 1 / 9;
+  }
+
+  .tapping__lengths {
+    grid-column: 9 / 13;
+    padding-left: 28px;
+  }
+}

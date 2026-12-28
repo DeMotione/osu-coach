@@ -1,9 +1,24 @@
 /* components/CompletedMaps.css: the styles of CompletedMaps.tsx (#165) */
 
-/* Completed maps: a table, and on narrow cards a card per map (name, then difficulty · finished · link) */
+/* Completed maps: a button, and under it a table, on narrow cards a card per map (name, then difficulty · finished · link) */
 .completed-maps { container-type: inline-size; min-width: 0; }
 
+.completed-maps__table { margin-top: var(--s-3); }
+
+.completed-maps .btn .turns { rotate: 90deg; transition: rotate var(--dur-fast); }
+
+.completed-maps .btn[aria-expanded="true"] .turns { rotate: -90deg; }
+
+@container (min-width: 521px) {
+  .completed-maps .table { table-layout: fixed; }
+  .completed-maps .table .map-name { max-width: 100%; }
+  .completed-maps .col-sr { width: 10%; }
+  .completed-maps .col-played { width: 150px; }
+  .completed-maps .col-link { width: 100px; }
+}
+
 @container (max-width: 520px) {
+  .completed-maps .table colgroup { display: none; }
   .completed-maps .table,
   .completed-maps .table tbody { display: block; width: 100%; }
   .completed-maps .table thead { display: none; }
@@ -15,7 +30,7 @@
   }
   .completed-maps .table td { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; border: 0; }
   .completed-maps .table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--t-xs); margin-bottom: 3px; }
-  .completed-maps .table td:nth-child(1) { grid-area: map; }
+  .completed-maps .table td:nth-child(1) { grid-area: map; height: auto; }
   .completed-maps .table td:nth-child(1)::before { display: none; }
   .completed-maps .table td:nth-child(2) { grid-area: stars; }
   .completed-maps .table td:nth-child(3) { grid-area: played; }

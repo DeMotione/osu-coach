@@ -1,0 +1,201 @@
+/* components/SkillBars.css: the styles of SkillBars.tsx */
+
+.skill-bars {
+  --name: 134px; /* the skills' names */
+  --bar: 24px;
+  padding: var(--s-4) 40px var(--s-3-5) 20px;
+}
+
+.skill-bars__line,
+.skill-bars__row {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr);
+  align-items: center;
+  height: 44px;
+}
+
+.skill-bars__line > .skill-bars__track {
+  grid-column: 2;
+}
+
+.skill-bars__line--top {
+  height: 30px;
+}
+
+.skill-bars__line--axis {
+  height: 28px;
+}
+
+.skill-bars__track {
+  position: relative;
+  height: 100%;
+}
+
+.skill-bars__level {
+  position: absolute;
+  left: var(--at);
+  translate: -50%;
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.skill-bars__rows {
+  position: relative;
+}
+
+.skill-bars__grid {
+  position: absolute;
+  inset: 0;
+  padding-left: var(--name);
+  pointer-events: none;
+}
+
+.skill-bars__grid i {
+  position: absolute;
+  inset-block: 0;
+  left: var(--at);
+  width: 1px;
+  background: var(--line);
+}
+
+.skill-bars__grid .skill-bars__me {
+  z-index: var(--z-raised);
+  width: 3px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.skill-bars__row {
+  --fill: var(--good-quiet);
+  --fill-on: var(--good);
+  width: calc(100% + 24px);
+  margin: 0 calc(-1 * var(--s-3));
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-bars__row--below {
+  --fill: var(--below-quiet);
+  --fill-on: var(--below);
+}
+
+.skill-bars__row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.skill-bars__row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.skill-bars__name {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: var(--t-nav);
+  font-weight: 500;
+}
+
+.skill-bars__bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--at);
+  height: var(--bar);
+  translate: 0 -50%;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--fill);
+  transition: width var(--dur-slow) ease-out;
+}
+
+.skill-bars__row:hover .skill-bars__bar,
+.skill-bars__row[aria-pressed="true"] .skill-bars__bar {
+  background: var(--fill-on);
+}
+
+.skill-bars__value {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: var(--s-2-5);
+  translate: 0 -50%;
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  transition: left var(--dur-slow) ease-out;
+}
+
+.skill-bars__value--none {
+  color: var(--muted);
+  font-size: var(--t-cell);
+  font-weight: 500;
+}
+
+.skill-bars__value .star {
+  width: 15px;
+  height: 15px;
+  margin-left: 0;
+}
+
+.skill-bars__tick {
+  position: absolute;
+  top: var(--s-1);
+  left: var(--at);
+  translate: -50%;
+}
+
+.skill-bars__tick,
+.skill-bars__axis {
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.skill-bars__axis {
+  padding-left: var(--name);
+  line-height: 24px;
+  text-align: center;
+}
+
+@container page (min-width: 1512px) {
+  .skill-bars {
+    --bar: 26px;
+  }
+
+  .skill-bars__row {
+    height: 52px;
+  }
+}
+
+@container page (max-width: 640px) {
+  .skill-bars {
+    --name: 114px;
+    padding: var(--s-3-5) var(--s-5) var(--s-3-5) var(--s-3);
+  }
+
+  .skill-bars__name {
+    font-size: var(--t-cell);
+  }
+
+  /* the axis says what the numbers are */
+  .skill-bars__value .star {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-bars__bar,
+  .skill-bars__value {
+    transition: none;
+  }
+}

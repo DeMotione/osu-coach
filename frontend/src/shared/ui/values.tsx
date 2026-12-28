@@ -34,6 +34,11 @@ export function Stat({ label, value, hint, note, valueHint }: StatProps) {
   );
 }
 
+/** The few numbers a section starts with, in one line (Stat); ``spread``: over its whole width. */
+export function Numbers({ spread = false, children }: { spread?: boolean; children: ReactNode }) {
+  return <div className={spread ? "numbers numbers--spread" : "numbers"}>{children}</div>;
+}
+
 export function Badge({ tone, children }: { tone: "bad" | "warn" | "good" | "info" | "muted"; children: ReactNode }) {
   return <span className={`badge badge--${tone}`}>{children}</span>;
 }

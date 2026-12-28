@@ -14,13 +14,16 @@ export function merge<T extends Obj>(a: T, b: Obj = {}): T {
   return out as T;
 }
 
-const FONT = '"Inter Variable", Inter, system-ui, sans-serif';
+const FONT = '"Open Sans Variable", "Noto Sans JP", system-ui, sans-serif';
+
+/** What names things in a chart: bars' values, axis names. */
+export const DISPLAY_FONT = '"Fredoka Variable", "Noto Sans JP", system-ui, sans-serif';
 
 export function base(t: ChartTheme, extra: Obj = {}): Obj {
   return merge(
     {
       backgroundColor: "transparent",
-      textStyle: { fontFamily: FONT, color: t.text, fontSize: 12 },
+      textStyle: { fontFamily: FONT, color: t.text, fontSize: 14 },
       animationDuration: 250,
       animationDurationUpdate: 150,
       tooltip: tooltip(t),
@@ -37,8 +40,8 @@ export function tooltip(t: ChartTheme, extra: Obj = {}): Obj {
       borderColor: t.tooltipBorder,
       borderWidth: 1,
       padding: [8, 11],
-      textStyle: { color: t.text, fontSize: 12.5, fontFamily: FONT },
-      extraCssText: "border-radius:5px;box-shadow:0 10px 28px rgba(10,5,30,.28);max-width:440px;white-space:normal;",
+      textStyle: { color: t.text, fontSize: 14, fontFamily: FONT },
+      extraCssText: "border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:440px;white-space:normal;",
     },
     extra,
   );
@@ -54,7 +57,7 @@ export function legend(t: ChartTheme, extra: Obj = {}): Obj {
       itemWidth: 12,
       itemHeight: 8,
       itemGap: 14,
-      textStyle: { color: t.muted, fontSize: 12 },
+      textStyle: { color: t.muted, fontSize: 14 },
       inactiveColor: t.split,
     },
     extra,
@@ -80,9 +83,9 @@ function axisStyle(t: ChartTheme): Obj {
   return {
     axisLine: { lineStyle: { color: t.line } },
     axisTick: { show: false },
-    axisLabel: { color: t.muted, fontSize: 11 },
+    axisLabel: { color: t.muted, fontSize: 14 },
     splitLine: { lineStyle: { color: t.split } },
-    nameTextStyle: { color: t.muted, fontSize: 11 },
+    nameTextStyle: { color: t.text, fontSize: 15, fontWeight: 500, fontFamily: DISPLAY_FONT },
     nameLocation: "middle",
   };
 }
@@ -93,7 +96,7 @@ export function valueAxis(t: ChartTheme, extra: Obj = {}): Obj {
 
 /** A real timeline: periods sit as far apart as they are (gaps show as gaps). */
 export function timeAxis(t: ChartTheme, extra: Obj = {}): Obj {
-  return merge({ type: "time", ...axisStyle(t), splitLine: { show: false }, axisLabel: { color: t.muted, fontSize: 11, hideOverlap: true } }, extra);
+  return merge({ type: "time", ...axisStyle(t), splitLine: { show: false }, axisLabel: { color: t.muted, fontSize: 14, hideOverlap: true } }, extra);
 }
 
 export function categoryAxis(t: ChartTheme, data: (string | number)[], extra: Obj = {}): Obj {

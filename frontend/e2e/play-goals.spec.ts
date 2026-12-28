@@ -14,8 +14,8 @@ test.beforeEach(async ({ request }) => {
 });
 
 test("farming and HD/DT goals show concrete plays and fit small windows", async ({ page }) => {
-  await page.goto("/play-goals?tab=farm");
-  await expect(page.getByRole("heading", { level: 1, name: "Play Goals" })).toBeVisible();
+  await page.goto("/practice?tab=farm");
+  await expect(page.getByRole("heading", { level: 1, name: "Practice" })).toBeVisible();
   await page.getByRole("button", { name: "Find maps" }).click();
   const next = page.locator(".card").filter({ has: page.getByRole("heading", { name: /^Maps to / }) });
   await expect(next.locator("tbody tr").first()).toBeVisible();
@@ -27,7 +27,7 @@ test("farming and HD/DT goals show concrete plays and fit small windows", async 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(await page.locator(".card").evaluateAll((cards) => cards.some((card) => card.scrollWidth > card.clientWidth + 1))).toBe(false);
   }
-  await page.getByRole("tab", { name: "Improve a mod" }).click();
+  await page.getByRole("tab", { name: "A mod" }).click();
   await page.getByRole("button", { name: "Find training maps" }).click();
   await expect(next.locator("tbody tr").first()).toContainText("+HD");
   const training = page.getByRole("group", { name: "Training mods" });
@@ -58,7 +58,7 @@ test("a chosen replay gets an FC diagnosis and keeps a deep link to its details"
     const analysis = await request.post("/api/analysis", { data: { player: "Mot1one", online: false } });
     await finished(request, (await analysis.json()).id);
     // found by its map's name among your replays and picked from the list (#127)
-    await page.goto("/play-goals?tab=fc");
+    await page.goto("/practice?tab=fc");
     await page.getByRole("searchbox", { name: "Find the map you want to FC" }).fill("seven expert");
     const replays = page.getByRole("table", { name: "Your replays" });
     await expect(replays.locator("tbody tr")).toHaveCount(1);
@@ -69,7 +69,7 @@ test("a chosen replay gets an FC diagnosis and keeps a deep link to its details"
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       expect(await page.locator(".card").evaluateAll((cards) => cards.some((card) => card.scrollWidth > card.clientWidth + 1))).toBe(false);
     }
-    await page.goto(`/play-goals?tab=fc&path=${encodeURIComponent(path.join(folder, fixture.replay))}&client=lazer`);
+    await page.goto(`/practice?tab=fc&path=${encodeURIComponent(path.join(folder, fixture.replay))}&client=lazer`);
     await page.getByRole("button", { name: "Assess my FC goal" }).click();
     await expect(page.getByRole("heading", { name: "What to work on for this map" })).toBeVisible();
     await expect(page.getByText("Observed").first()).toBeVisible();
@@ -83,13 +83,13 @@ test("a chosen replay gets an FC diagnosis and keeps a deep link to its details"
 });
 
 test("a map URL without a chosen difficulty is an actionable error", async ({ page }) => {
-  await page.goto("/play-goals?tab=fc&beatmap=https%3A%2F%2Fosu.ppy.sh%2Fbeatmapsets%2F123");
+  await page.goto("/practice?tab=fc&beatmap=https%3A%2F%2Fosu.ppy.sh%2Fbeatmapsets%2F123");
   await page.getByRole("button", { name: "Assess my FC goal" }).click();
   await expect(page.getByText("Choose a specific osu!standard difficulty, not just a beatmapset.")).toBeVisible();
 });
 
 test("Farm PP: Add sits in the mods' row, as tall as the mod buttons, in the action colour (#169)", async ({ page }) => {
-  await page.goto("/play-goals?tab=farm");
+  await page.goto("/practice?tab=farm");
   const add = page.getByRole("button", { name: "Add", exact: true });
   const chip = page.getByRole("group", { name: "Build a combination" }).getByRole("button", { name: "HR", exact: true });
   await expect(add).toBeVisible({ timeout: 60_000 }); // the first page load starts the server's session

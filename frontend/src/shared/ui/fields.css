@@ -16,37 +16,41 @@
   display: flex;
   align-items: center;
   gap: var(--s-1-5);
-  font-size: var(--t-sm);
-  font-weight: 600;
+  font-size: var(--t-base);
+  line-height: 20px;
   color: var(--text-2);
 }
 
 .field__help {
-  font-size: var(--t-xs);
+  font-size: var(--t-base);
   color: var(--muted);
 }
 
+/* what a field holds stands on a line, without a box */
 .input,
 .select,
 .textarea {
   width: 100%;
   min-width: 0;
   height: var(--control-h);
-  padding: 0 var(--s-3);
-  border: 1px solid var(--control-stroke);
-  border-bottom-color: var(--control-base);
-  border-radius: var(--radius-btn);
-  background: var(--field);
-  transition:
-    border-color var(--dur-fast),
-    box-shadow var(--dur-fast);
+  padding: 0 var(--s-0-5);
+  border: 0;
+  border-bottom: 2px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--t-field);
+  font-weight: 500;
+  transition: border-color var(--dur-fast);
 }
 
 .textarea {
   height: auto;
   min-height: 74px;
-  padding: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-0-5);
   resize: vertical;
+  font-family: var(--font);
+  font-size: var(--t-md);
   line-height: 1.45;
 }
 
@@ -85,7 +89,7 @@
     gap: var(--s-2);
     height: auto;
     min-height: var(--control-h);
-    padding: 9px var(--s-3);
+    padding: var(--s-1) 0;
     background-image: none;
     line-height: 1.35;
   }
@@ -101,11 +105,11 @@
   .select::picker-icon {
     content: "";
     flex: none;
-    width: 6px;
-    height: 6px;
-    margin: -3px var(--s-0-5) 0 0;
-    border: solid var(--muted);
-    border-width: 0 1.5px 1.5px 0;
+    width: 9px;
+    height: 9px;
+    margin: -5px var(--s-1-5) 0 auto;
+    border: solid var(--text-2);
+    border-width: 0 2px 2px 0;
     rotate: 45deg;
   }
 
@@ -148,16 +152,11 @@
 
 .input:hover,
 .select:hover,
-.textarea:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--control-stroke));
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
+.textarea:hover,
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
+  border-color: var(--text);
 }
 
 .input:focus-visible,
@@ -171,33 +170,15 @@
   color: var(--muted);
 }
 
-/* segmented control (a radio group) */
+/* a choice of a few (a radio group): plain words, the chosen one white with a line under it */
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--s-0-5);
-  padding: 3px;
-  border-radius: var(--radius-btn);
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  gap: var(--s-1) var(--s-5);
 }
 
 .segmented--block {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  border-radius: var(--radius-btn);
-}
-
-.segmented--block > .segmented__option {
-  border-radius: var(--radius-sm);
-  min-width: 0;
-  height: auto;
-  min-height: 30px;
-  padding: 5px var(--s-2);
-  white-space: normal;
-  text-align: center;
-  line-height: 1.25;
+  display: flex;
 }
 
 .segmented__option {
@@ -205,23 +186,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
-  padding: 0 var(--s-3);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  font-weight: 600;
-  white-space: nowrap;
+  min-height: 36px;
+  padding: var(--s-1) 0;
+  box-shadow: inset 0 -4px 0 transparent;
+  color: var(--text-2);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
   user-select: none;
   transition:
-    background var(--dur-fast),
+    box-shadow var(--dur-fast),
     color var(--dur-fast);
 }
 
-/* compact, in a toolbar */
-.segmented--sm { padding: var(--s-0-5); }
+/* compact, in a chart's head */
+.segmented--sm { gap: var(--s-1) var(--s-4); }
 
-.segmented--sm > .segmented__option { height: 24px; padding: 0 var(--s-2); font-size: var(--t-xs); }
+.segmented--sm > .segmented__option { min-height: 40px; color: var(--muted); font-size: var(--t-md); }
+
+.segmented--sm > .segmented__option:hover,
+.segmented--sm > .segmented__option.checked { color: var(--text); }
 
 .segmented__option input {
   position: absolute;
@@ -234,12 +219,14 @@
 }
 
 .segmented__option.checked {
-  background: var(--raised);
+  box-shadow: inset 0 -4px 0 var(--text);
   color: var(--text);
-  box-shadow: var(--elev-1);
 }
 
-.segmented__option:focus-within {
+.segmented--sm > .segmented__option.checked { box-shadow: inset 0 -3px 0 var(--text); }
+
+.segmented__option:has(:focus-visible) {
+  border-radius: var(--radius);
   box-shadow: var(--focus);
 }
 
@@ -256,8 +243,7 @@
   gap: var(--s-2-5);
   cursor: pointer;
   user-select: none;
-  color: var(--text-2);
-  font-weight: 520;
+  color: var(--text);
 }
 
 .switch input {
@@ -269,21 +255,20 @@
 .switch__track {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 21px;
+  width: 48px;
+  height: 26px;
   border-radius: var(--radius-pill);
-  background: var(--surface-3);
-  border: 1px solid var(--control-base);
+  background: var(--btn-grey);
   transition: background var(--dur-fast);
 }
 
 .switch__track::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 15px;
-  height: 15px;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--text-2);
   transition: transform var(--dur-fast), background var(--dur-fast);
@@ -291,12 +276,11 @@
 
 .switch input:checked + .switch__track {
   background: var(--accent);
-  border-color: var(--accent);
 }
 
 .switch input:checked + .switch__track::after {
-  transform: translateX(15px);
-  background: var(--n-0);
+  transform: translateX(22px);
+  background: var(--on-accent);
 }
 
 .switch input:focus-visible + .switch__track {
@@ -320,7 +304,10 @@
 }
 
 .check input {
-  margin-top: 3px;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: var(--s-0-5) 0 0;
   accent-color: var(--accent);
 }
 
@@ -336,7 +323,6 @@
   padding: 0;
   background: none;
   box-shadow: none;
-  font-size: var(--t-sm);
 }
 
 .check--inline input {
@@ -438,38 +424,35 @@
 /* ------------------------------------------------------------------ tabs */
 .tabs {
   display: flex;
-  gap: var(--s-1);
-  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-6);
 }
 
 .tab {
-  position: relative;
-  height: 40px;
-  padding: 0 var(--s-3);
+  height: 44px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--muted);
-  font-weight: 600;
+  box-shadow: inset 0 -4px 0 transparent;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: var(--t-field);
+  font-weight: 500;
   cursor: pointer;
 }
 
 .tab[aria-selected="true"] {
+  box-shadow: inset 0 -4px 0 var(--text);
   color: var(--text);
-}
-
-.tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: var(--s-2);
-  right: var(--s-2);
-  bottom: -1px;
-  height: 3px;
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  background: var(--accent);
 }
 
 .tab:hover {
   color: var(--text);
+}
+
+.tab:focus-visible {
+  border-radius: var(--radius);
+  box-shadow: var(--focus);
 }
 
 /* a control under a line with its label on the left and its value on the right */

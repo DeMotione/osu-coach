@@ -30,6 +30,7 @@ frontend/playwright-report/
 *.tsbuildinfo
 # the built web app copied into the package for the installers / desktop app
 backend/src/osu_coach/web/
+osu-coach-redesign/
 
 # desktop (Tauri)
 desktop/node_modules/

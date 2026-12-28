@@ -1,20 +1,27 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
 import type { Schemas } from "../api/client";
-import { useMeta, useOverview, usePatchSettings, useSettings } from "../api/queries";
-import { Chart } from "../charts/Chart";
-import { compareBars, MISS_SHORT, missCauses, starLevels } from "../charts/overview";
-import type { ChartTheme } from "../charts/palette";
+import { useMeta, useOverview, useProgress, useProgressPlayers, useSettings } from "../api/queries";
+import { niceMax } from "../charts/base";
+import { LevelByHand } from "../components/LevelByHand";
+import { LevelHill } from "../components/LevelHill";
+import { SkillBars } from "../components/SkillBars";
 import { StarPicker } from "../components/StarPicker";
-import { PRACTISABLE, type PractiseSkill } from "../lib/practise";
-import { fmt, pct, span, stars } from "../lib/format";
-import { bestAndWorst } from "../lib/skillVerdict";
+import { cx } from "../lib/cx";
+import { setFocusSkill, useFocusSkill } from "../lib/focusSkill";
+import { fmt, isoDay, pct } from "../lib/format";
+import { countsNothingFrom, mapWeight } from "../lib/levelWeight";
+import { missCause, shareWords } from "../lib/missCauses";
+import { PRACTISABLE, type PractiseSkill, practiseUrl } from "../lib/practise";
+import { ENOUGH_PLAYS, sinceLast, sinceLastText } from "../lib/sinceLast";
+import { focusReason, focusRow, SCORE_SCALE, scoreRows, sentence, type SkillRow, starRows, starScale } from "../lib/skillRows";
 import { pickTarget, starLabel, targetOptions } from "../lib/starCompare";
-import { Alert, ApplyStatus, Badge, Button, Card, Input, Page, QueryView, Row, Stat, Switch, Tiles, Verdict } from "../shared";
+import { Alert, ButtonLink, ChartPanel, Hint, IconStar, Numbers, Page, QueryView, SectionHead, Skeleton, Stat, Trail } from "../shared";
 
 type Overview = Schemas["Overview"];
 
+/** What should I work on now? */
 export default function OverviewPage() {
   const q = useOverview();
   return (
@@ -28,337 +35,263 @@ export default function OverviewPage() {
 
 function OverviewBody({ ov }: { ov: Overview }) {
   const meta = useMeta();
-  const k = ov.kpis;
-  const help = meta.data?.skills;
-  const descriptions = useMemo(
-    () => Object.fromEntries((meta.data?.miss_causes ?? []).map((m) => [m.key, m.description])),
-    [meta.data],
-  );
-  const missChart = useCallback((t: ChartTheme) => missCauses(ov.miss_causes, descriptions, t), [ov.miss_causes, descriptions]);
-  const skillsHeight = Math.max(320, ov.skills.length * 44);
+  const picked = useFocusSkill();
+  const [pickedStars, setPickedStars] = useState<number | null>(null);
+  const inStars = ov.engine === "irt";
+  const target = pickTarget(ov.compare, pickedStars);
+  const comfort = ov.compare.comfort ?? null;
+  const measurable = inStars || (target !== null && comfort !== null);
+  const rows = inStars ? starRows(ov.skills, meta.data?.skills) : target && comfort !== null ? scoreRows(ov.skills, target, comfort, meta.data?.skills) : [];
+  const scale = inStars ? starScale(rows, ov.level.stars) : SCORE_SCALE;
+  const focus = focusRow(rows, picked);
+  const against = target ? starLabel(target.stars).replace("★", "") : "";
+  const maps = <>{against}<IconStar /> maps</>;
 
   return (
-    <>
-      <LevelCard ov={ov} />
-      <Tiles n={4}>
-        <Stat label="Play time" value={fmt(k.play_minutes, 0, " min")} />
-        <Stat label="Comfort level" value={stars(k.comfort_stars, 1)}
-          hint="75th percentile of recent completed map/mod configurations with at most 2 head misses per 100 notes; at least 3 configurations required." />
-        <Stat label="Misses / 100 notes" value={fmt(k.misses_per_100, 1)} />
-        <Stat label="Accuracy" value={pct(k.accuracy)} />
-      </Tiles>
-      <CompareCard compare={ov.compare} skills={ov.skills} help={help} height={skillsHeight} engine={ov} />
-      <Row>
-        <Card
-          title="Why you miss"
-          hint="Share of your misses by cause (weighted by difficulty). Aim = jumps and single notes; speed-aim = tapped in time but the cursor couldn't keep up in a stream, burst or very fast jump; the others are tapping / reading misses."
-          foot={
-            ov.aim_split
-              ? `Against what the difficulty predicts: on fast patterns you miss ${ov.aim_split.fast_ratio.toFixed(1)}× the expected, on normal-speed jumps and notes ${ov.aim_split.normal_ratio.toFixed(1)}× (1.0× = as expected for your level).`
-              : undefined
+    <div className="overview">
+      <section className="card overview__skills">
+        <SectionHead
+          title="Current skill level"
+          hint={
+            inStars
+              ? "The map SR each skill still holds up on. The white line is your level. Green skills are above it, blue ones are below it and worth working on."
+              : "How well each skill does on maps of the star rating you pick, from 0 to 100. The white line is what those maps ask for. Green skills are above it, blue ones are below it and worth working on."
           }
-        >
-          {ov.miss_causes.length ? (
-            <>
-              <MissVerdict causes={ov.miss_causes} />
-              <Chart build={missChart} height={Math.max(220, ov.miss_causes.length * 36)} label="Misses by cause" />
-            </>
-          ) : (
-            <Alert tone="good">No misses in these replays.</Alert>
-          )}
-        </Card>
-        <StrengthsCard ov={ov} />
-      </Row>
-      <p className="small muted">
+          actions={
+            <p className="overview__engine">
+              Measured with <Link to="/settings" className="engine-badge">{ov.engine_label}</Link>
+              <Hint text="There are two ways to measure your skills: Star Levels and Comfort Score. The link opens Settings, where you can change it." />
+            </p>
+          }
+        />
+        {!measurable ? (
+          <Alert>Your comfort level isn't known yet: analyse at least 3 recent maps you finished cleanly.</Alert>
+        ) : (
+          <>
+            {!inStars && target && (
+              <div className="overview__against">
+                <p>Rate my skills against</p>
+                <StarPicker label="Star rating to compare with" options={targetOptions(ov.compare)} value={target.stars} onChange={setPickedStars} />
+              </div>
+            )}
+            <SkillBars
+              rows={rows}
+              scale={scale}
+              inStars={inStars}
+              chosen={focus?.key}
+              onChoose={setFocusSkill}
+              levelLabel={inStars ? <>Your level, {ov.level.stars?.toFixed(2)}<IconStar /></> : <>What {maps} ask for</>}
+              axis={inStars ? "Map SR each skill holds up on" : "Score, 0 to 100"}
+              label={inStars ? `Your skills. Your level is ${fmt(ov.level.stars, 2)} SR` : `Your skills on ${against} SR maps`}
+            />
+            <p className="overview__note">
+              <span>Click a skill to make it your focus.</span>{" "}
+              {!inStars ? <>Green is above what {maps} ask for, blue is below. The 50 is an estimate.</> : scale.level !== null && "Green is above your level, blue is below."}
+              {ov.sliders_scored && inStars &&
+                " The Sliders score counts how hard the sliders are that you follow to the end: speed, length, shape, speed changes and how soon the next note comes."}
+            </p>
+            <Limits rows={rows} digits={scale.digits} inStars={inStars} />
+          </>
+        )}
+      </section>
+      {focus && (
+        <div className="overview__side">
+          <FocusNow row={focus} reason={focusReason(focus, rows, scale, inStars ? "SR" : "points", inStars ? "your level" : `what ${against} SR maps ask for`)} digits={scale.digits} inStars={inStars} />
+          <SinceLast row={focus} inStars={inStars} />
+        </div>
+      )}
+      <YourLevel ov={ov} />
+      <WhyYouMiss ov={ov} />
+      <p className="overview__check">
         {ov.sim_agreement === null
           ? "Data check: these replays don't store their results, so the re-simulation couldn't be cross-checked."
           : `Data check: re-simulated judgements match the replays exactly on ${pct(ov.sim_exact_share, 0)} of replays (${pct(ov.sim_agreement)} of all judgements).`}
       </p>
-    </>
+    </div>
   );
 }
 
-/** A level to one decimal, as it is set by hand. */
-const tenth = (v: number) => Math.round(v * 10) / 10;
+/** What to play to measure a skill, or to find its limit. */
+function Limits({ rows, digits, inStars }: { rows: SkillRow[]; digits: number; inStars: boolean }) {
+  const open = rows.filter((r) => r.atLeast || (r.value === null && r.needs));
+  if (!open.length) return null;
+  return (
+    <ul className="overview__limits">
+      {open.map((r) => (
+        <li key={r.key}>
+          <span>{r.label}:</span>{" "}
+          {r.value === null ? "not measured yet." : `${r.value.toFixed(digits)}${inStars ? " SR" : ""}+, limit not found yet.`}{" "}
+          {sentence(r.needs ?? "Play harder maps with plenty of it to find it")}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-function LevelCard({ ov }: { ov: Overview }) {
-  const lv = ov.level;
-  // Star Levels needs no level set by hand (the backend ignores a saved one): only Comfort Score offers it
-  const irt = ov.engine === "irt";
+function FocusNow({ row, reason, digits, inStars }: { row: SkillRow; reason: string; digits: number; inStars: boolean }) {
+  return (
+    <section className="card focus-now">
+      <SectionHead title="Your focus now" hint="It starts with your weakest skill. Click another skill in the chart to focus on that one." />
+      <p className="focus-now__skill">
+        <span>{row.label}</span>{" "}
+        {row.value !== null && <span className="focus-now__value">{row.value.toFixed(digits)}{row.atLeast && "+"}{inStars && " SR"}</span>}
+      </p>
+      <p className="focus-now__why" role="status">{reason}</p>
+      {PRACTISABLE.has(row.key) && (
+        <p className="focus-now__do">
+          <ButtonLink variant="primary" to={practiseUrl({ skill: row.key as PractiseSkill })}>Practise this</ButtonLink>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The skill's last two weeks with a value, as Progress shows them first: the analysed replays of the last year. */
+function SinceLast({ row, inStars }: { row: SkillRow; inStars: boolean }) {
   const settings = useSettings();
-  const patch = usePatchSettings();
-  const applied = settings.data?.level_override ?? null; // null = the detected level
-  const detected = tenth(lv.detected ?? lv.stars ?? 4);
-  // the switch and the typed level are only what the player is editing; nothing changes until Apply
-  const [byHandInput, setByHand] = useState<boolean | null>(null);
-  const [draftInput, setDraft] = useState<string | null>(null);
-  const [done, setDone] = useState<number | "detected" | null>(null); // what the last change applied
-  const byHand = byHandInput ?? applied !== null;
-  const draft = draftInput ?? (applied ?? detected).toFixed(1);
-  const n = Number(draft);
-  const value = draft.trim() !== "" && Number.isFinite(n) && n >= 1 && n <= 12 ? tenth(n) : null;
-  const changed = value !== null && value !== applied;
-
-  const apply = (level: number | null) => {
-    setDone(null);
-    patch.mutate({ level_override: level }, { onSuccess: () => setDone(level ?? "detected") });
-  };
-
-  if (lv.stars === null)
-    return (
-      <Card>
-        <p>
-          <strong>Your level: unknown</strong> — no star ratings in these replays, so every play counts fully.
-        </p>
-      </Card>
-    );
-
-  const target = patch.variables?.level_override;
-  let status: ReactNode = null;
-  let state: "idle" | "pending" | "good" | "bad" = "idle";
-  if (patch.isPending) {
-    state = "pending";
-    status = `Recalculating your numbers with ${target === null || target === undefined ? "the detected level" : stars(target, 1)}…`;
-  } else if (patch.isError) {
-    state = "bad";
-    status = patch.error.message;
-  } else if (byHand && value === null) {
-    state = "bad";
-    status = "Enter a level from 1 to 12★.";
-  } else if (byHand && changed) status = "Not applied yet: press Apply.";
-  else if (done !== null) {
-    state = changed ? "idle" : "good";
-    status =
-      done === "detected"
-        ? `Back to the detected level: every number on this page uses ${stars(lv.stars, 1)} again.`
-        : `Applied: every number on this page now uses ${stars(done, 1)}.`;
-  }
+  const players = useProgressPlayers();
+  const names = players.data ?? [];
+  const pref = settings.data?.player;
+  const player = pref && names.some((n) => n.name === pref) ? pref : names[0]?.name;
+  const q = useProgress({ player, period: "week", since: isoDay(-365), replays: "analysed" }, names.length > 0);
+  const pending = players.isPending || (names.length > 0 && q.isPending);
+  const digits = inStars ? 1 : 0;
+  const change = q.data ? sinceLast(q.data.rows, row.key, inStars) : null;
   return (
-    <Card>
-      <div className="split split--stretch">
-        <div className="stack stack--2">
-          <p className="lead">
-            <strong>Your level: {stars(lv.stars)}</strong>
-          </p>
-          <p className="muted">
-            {lv.override ? "Set by you." : `Detected from your ${lv.recent_n} most recent replays (last 30 days).`} Replays from{" "}
-            {(lv.stars - lv.band).toFixed(1)} to {(lv.stars + lv.band).toFixed(1)}★ count fully; the further a play's star rating
-            (with mods, e.g. DT) is from your level, the less it counts. So a warm-up on an easy map or a 9★ map for fun doesn't
-            distort your numbers: your {lv.replays} replays count as {fmt(lv.weighted_replays, 1)}.
-          </p>
-          <div className="grow" />
-          {irt ? (
-            <p className="muted small">
-              Star Levels measures each skill against the maps themselves, so your level isn't set by hand here. To set
-              it, switch to Comfort Score in Settings.
-            </p>
-          ) : (
-            <>
-              <div className="controls">
-                <Switch
-                  checked={byHand}
-                  disabled={patch.isPending}
-                  label="Set my level by hand"
-                  hint="If the detected level is off (e.g. you only played easy maps lately). Type a level and press Apply: every number is recalculated with it."
-                  onChange={(on) => {
-                    setByHand(on);
-                    setDraft(null);
-                    setDone(null);
-                    if (!on && applied !== null) apply(null);
-                  }}
-                />
-                {byHand ? (
-                  <form
-                    className="apply-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (changed && !patch.isPending) apply(value);
-                    }}
-                  >
-                    <Input
-                      aria-label="My level (★)"
-                      aria-invalid={value === null}
-                      type="number"
-                      min={1}
-                      max={12}
-                      step={0.1}
-                      value={draft}
-                      onChange={(e) => {
-                        setDraft(e.target.value);
-                        setDone(null);
-                      }}
-                    />
-                    <Button type="submit"  variant="primary" disabled={!changed || patch.isPending}>
-                      Apply
-                    </Button>
-                  </form>
-                ) : (
-                  lv.detected !== null && <span className="muted small">Detected: {stars(lv.detected)}</span>
-                )}
-              </div>
-              <ApplyStatus state={state}>{status}</ApplyStatus>
-            </>
-          )}
-        </div>
-        <Tiles n={4}>
-          {lv.weights.slice(0, 4).map((w) => (
-            <Stat
-              key={w.stars_off}
-              label={`${w.stars_off}★ off`}
-              value={w.weight >= 0.005 ? pct(w.weight, 0) : "~0%"}
-              note="counts"
-            />
-          ))}
-        </Tiles>
-      </div>
-    </Card>
-  );
-}
-
-/** The skill scores at the comfort level (shown first) or at another star rating: any easier one, up to `max_gap` above
- * comfort; lower on harder maps, by how much more their typical maps demand of each skill. */
-function CompareCard({
-  compare,
-  skills,
-  help,
-  height,
-  engine,
-}: {
-  compare: Schemas["StarCompare"];
-  skills: Schemas["SkillScore"][];
-  help?: Schemas["SkillMeta"][];
-  height: number;
-  engine: Pick<Overview, "engine" | "engine_label">;
-}) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const options = useMemo(() => targetOptions(compare), [compare]);
-  const target = pickTarget(compare, picked);
-  const comfort = compare.comfort ?? 0;
-  const irt = engine.engine === "irt";
-  const build = useCallback(
-    (t: ChartTheme) =>
-      irt ? starLevels(skills, t, help ?? []) : target ? compareBars(skills, target, comfort, t, help ?? [], engine.engine) : {},
-    [skills, target, comfort, help, engine.engine, irt],
-  );
-  // skills whose limit wasn't found yet: what to play to find it
-  const noLimit = skills.filter((s) => s.state === "untested" && s.stars !== null && s.stars !== undefined);
-  const comfortHint = `Comfort Score: each skill gets points from 0 to 100. 50 = what maps at your ${starLabel(comfort)} comfort level ask for (assumed from ranked maps, not compared with other players); higher = stronger, lower = weaker. Most skills use your best play on each map; accuracy uses all your hit single notes. Pick another star rating to see the scores on easier or harder maps: on harder ones they drop, by how much more those maps ask of the skill (measured on ranked maps). Consistency is measured on your own maps from a star below the star rating up to it. You can pick any easier star rating and up to ${starLabel(compare.max_gap)} above your comfort level. Grey = not measured yet: point at a bar to see what to play.`;
-  const irtHint = `Star Levels: each skill shown as the map star rating it holds up on. On maps that hard you'd miss only about 2 in 100 of that skill's notes (accuracy: about 90 in 100 single notes are 300s), on maps like the ones you play. It's about you and maps, not a comparison with other players. Point at a bar to see how far it likely reaches. A + after the number (like 7.2★+) means you haven't failed that skill on any map you played, so its limit isn't found yet. The star values rest on constants not yet fitted on other players, so they can be a few tenths of a star off.`;
-  return (
-    <Card
-      title="Current skill level"
-      actions={<EngineBadge current={engine} />}
-      hint={irt ? irtHint : comfortHint}
-    >
-      <SkillVerdict skills={skills} irt={irt} />
-      {irt ? (
-        <div className="stack">
-          <Chart build={build} height={Math.max(300, height - 44)} label="Skill levels in map stars" />
-          {noLimit.map((s) => (
-            <p key={s.key} className="small muted">
-              {s.label}: {s.stars!.toFixed(1)}★+, limit not found yet.{" "}
-              {s.needs ?? "Play harder maps with plenty of it to find it."}
-            </p>
-          ))}
-        </div>
-      ) : target === null || compare.comfort === null ? (
-        <Alert>Your comfort level isn't known yet: analyse at least 3 recent maps you finished cleanly.</Alert>
+    <section className="card since-last">
+      <SectionHead title="Since last time" hint={`Compares the skill in focus before and after. It needs about ${ENOUGH_PLAYS} new plays.`} />
+      {pending ? (
+        <Skeleton height={120} />
+      ) : !change ? (
+        <p className="since-last__text">Play about {ENOUGH_PLAYS} more maps to see a change.</p>
       ) : (
-        <div className="stack">
-          <StarPicker label="Compare with" options={options} value={target.stars} onChange={setPicked} />
-          <Chart build={build} height={height} label={`Skill scores at ${starLabel(target.stars)}`} />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-/** What practising a miss cause means: the playlist skill for it. */
-const MISS_PRACTISE: Record<string, PractiseSkill> = {
-  aim: "aim",
-  speed_aim: "flow_aim",
-  early: "accuracy",
-  late: "accuracy",
-  no_tap: "speed",
-  lost: "reading",
-  notelock: "reading",
-};
-
-function MissVerdict({ causes }: { causes: Schemas["MissCause"][] }) {
-  const top = [...causes].sort((a, b) => b.share - a.share)[0];
-  if (!top) return null;
-  const name = (MISS_SHORT[top.cause] ?? top.cause).toLowerCase();
-  return (
-    <Verdict tone={top.share >= 0.5 ? "bad" : "info"} value={pct(top.share, 0)} practise={MISS_PRACTISE[top.cause] ? { skill: MISS_PRACTISE[top.cause] } : null}>
-      {top.share >= 0.5 ? "Most" : "The biggest share"} of your misses: <strong>{name}</strong>.
-    </Verdict>
-  );
-}
-
-/** The skills that matter most here: the strongest, and the weakest measured one to work on. */
-function SkillVerdict({ skills, irt }: { skills: Schemas["SkillScore"][]; irt: boolean }) {
-  const found = bestAndWorst(skills, irt);
-  if (!found) return null;
-  const { best, worst, value } = found;
-  const show = (s: Schemas["SkillScore"]) => (irt ? `${value(s).toFixed(1)}★` : value(s).toFixed(0));
-  const gap = value(best) - value(worst);
-  return (
-    <Verdict tone="info" value={show(worst)} practise={PRACTISABLE.has(worst.key) ? { skill: worst.key as PractiseSkill } : null}>
-      Work on <strong>{worst.label}</strong> first: your weakest measured skill, {irt ? `${gap.toFixed(1)}★` : `${gap.toFixed(0)} points`} below{" "}
-      {best.label} ({show(best)}), your strongest.
-    </Verdict>
-  );
-}
-
-
-/** Which rating engine made the skill scores; it is chosen on the Settings page. */
-function EngineBadge({ current }: { current: Pick<Overview, "engine" | "engine_label"> }) {
-  return (
-    <Link to="/settings" className="engine-badge" title="Change the rating engine in Settings">
-      <Badge tone={current.engine === "comfort" ? "muted" : "info"}>{current.engine_label}</Badge>
-    </Link>
-  );
-}
-
-function StrengthsCard({ ov }: { ov: Overview }) {
-  return (
-    <Card title="Strengths & weaknesses" hint="Your three best skills (score ≥ 55) and up to three to work on (≤ 45).">
-      <div className="split">
-        <div className="stack stack--2">
-          <Badge tone="good">Strong</Badge>
-          {ov.strengths.length ? (
-            <ul className="list list--bullets">{ov.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
-          ) : (
-            <p className="muted">not clear yet</p>
-          )}
-        </div>
-        <div className="stack stack--2">
-          <Badge tone="bad">Work on</Badge>
-          {ov.weaknesses.length ? (
-            <ul className="list list--bullets">{ov.weaknesses.map((s) => <li key={s}>{s}</li>)}</ul>
-          ) : (
-            <p className="muted">not clear yet</p>
-          )}
-        </div>
-      </div>
-      {ov.stamina.length > 0 && (
-        <div className="section">
-          <h3 className="section__title">Stamina: the tempo you kept up</h3>
-          <p className="small muted">
-            Not a miss count: how long you keep a high tempo while still pressing 90%+ of the notes — overstreaming never counts
-            against you. {ov.stamina.map((s) => `${span(s.seconds)}: ${s.bpm.toFixed(0)} BPM (typical ${fmt(s.typical, 0)})`).join(" · ")}.
+        <>
+          <p className="since-last__text">{sinceLastText(row.label, change, digits, inStars ? "SR" : "points")}</p>
+          <div className="since-last__change">
+            <Point value={change.was.toFixed(digits)} day={change.from} />
+            <Trail />
+            <Point value={change.now.toFixed(digits)} day={change.to} now />
+          </div>
+          <p>
+            <ButtonLink to="/progress" onClick={() => setFocusSkill(row.key)}>See the change</ButtonLink>
           </p>
-        </div>
+        </>
       )}
-      {(ov.sliders_scored || ov.few_data.length > 0) && (
-        <p className="small muted">
-          {ov.sliders_scored &&
-            "The Sliders score counts how hard the sliders are that you follow to the end: speed, length, shape, speed changes and how soon the next note comes. "}
-          {ov.few_data.length > 0 &&
-            `Unmeasured (${ov.few_data.join(", ")}): comfort, relevant map coverage, or tested challenge is insufficient.`}
-        </p>
-      )}
-    </Card>
+    </section>
   );
 }
 
+function Point({ value, day, now = false }: { value: string; day: string; now?: boolean }) {
+  return (
+    <div className={cx("since-last__point", now && "since-last__point--now")}>
+      <span>{value}</span>
+      <small>{day}</small>
+    </div>
+  );
+}
+
+function YourLevel({ ov }: { ov: Overview }) {
+  const lv = ov.level;
+  const k = ov.kpis;
+  const inStars = ov.engine === "irt";
+  const level = lv.stars;
+  const sr = (off: number) => ((level ?? 0) + off).toFixed(1);
+  const nothing = level === null ? 0 : countsNothingFrom(level, lv.band, lv.sigma);
+  const share = (off: number) => pct(mapWeight(off, lv.band, lv.sigma), 0);
+  return (
+    <section className="card overview__level">
+      <SectionHead
+        title="Your level"
+        hint={
+          inStars
+            ? "Star Levels measures each skill against the maps themselves, so your level is not set by hand. To set it, switch to Comfort Score in Settings."
+            : "The star rating your numbers are measured around. If it's off (e.g. you only played easy maps lately), set it by hand."
+        }
+      />
+      <Numbers spread>
+        <Stat label="Level" value={level === null ? "Unknown" : `${level.toFixed(2)} SR`} />
+        <Stat label="Comfort level" value={fmt(k.comfort_stars, 1, " SR")}
+          hint="The SR you play with few misses. It takes the maps and mods you finished recently with at most 2 head misses per 100 notes. Three out of four of them are at or below this SR (75th percentile). Needs at least 3." />
+        <Stat label="Accuracy" value={pct(k.accuracy)} />
+        <Stat label="Misses / 100 notes" value={fmt(k.misses_per_100, 1)} />
+        <Stat label="Play time" value={fmt(k.play_minutes, 0, " min")} />
+      </Numbers>
+      {level === null ? (
+        <p className="overview__text">Your level isn't known: there are no star ratings in these replays, so every play counts fully.</p>
+      ) : (
+        <>
+          <ChartPanel className="overview__panel">
+            <h3>How much each map counts towards your skills</h3>
+            <LevelHill level={level} info={lv} />
+          </ChartPanel>
+          <div className="overview__text">
+            <p>
+              Maps close to your level say the most about you. <span>From {sr(-lv.band)} to {sr(lv.band)} SR a map counts fully.</span> The further it is from
+              that, harder or easier, the less it counts: {share(1)} at {sr(1)} SR, {share(1.5)} at {sr(1.5)} SR, and almost nothing from {nothing} SR.
+            </p>
+            <p>
+              An easy warm-up or a {nothing} SR map for fun doesn't change your numbers. Added up, your {lv.replays} replays count as{" "}
+              {fmt(lv.weighted_replays, 1)} full ones.{!lv.override && ` Your level comes from your ${lv.recent_n} newest replays, last 30 days.`}
+            </p>
+            {!inStars && <LevelByHand level={lv} />}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function WhyYouMiss({ ov }: { ov: Overview }) {
+  const meta = useMeta();
+  const causes = [...ov.miss_causes].sort((a, b) => b.share - a.share);
+  const top = causes[0];
+  const main = top && missCause(top.cause);
+  const split = ov.aim_split;
+  const max = niceMax(top ? top.share * 100 : 0, 10, 1.18, 100);
+  const about = (key: string) => meta.data?.miss_causes.find((m) => m.key === key)?.description;
+  const times = (v: number) => `${v.toFixed(1)}x expected`;
+  return (
+    <section className="card overview__misses">
+      <SectionHead
+        title="Why you miss"
+        hint="What went wrong at each miss, as a share of all your misses."
+        actions={main?.skill && <ButtonLink to={practiseUrl({ skill: main.skill })}>{main.practise}</ButtonLink>}
+      />
+      {!top || !main ? (
+        <p className="overview__text">No misses in these replays.</p>
+      ) : (
+        <>
+          <Numbers>
+            <Stat label="Biggest reason" value={`${main.short}, ${pct(top.share, 0)}`} />
+            {split && <Stat label="Normal-speed jumps and notes" value={times(split.normal_ratio)} />}
+            {split && <Stat label="Fast patterns" value={times(split.fast_ratio)} />}
+          </Numbers>
+          <ChartPanel className="overview__panel">
+            <h3>What went wrong, in % of your misses</h3>
+            <ul className="miss-bars">
+              {causes.map((c) => {
+                const width = { "--at": `${((c.share * 100) / max) * 100}%` } as CSSProperties;
+                return (
+                  <li key={c.cause}>
+                    <Hint text={`${about(c.cause) ?? missCause(c.cause).label} ${c.misses} misses (unweighted).`}>{missCause(c.cause).label}</Hint>
+                    <span className="miss-bars__track">
+                      <i style={width} />
+                      <b>{pct(c.share, 0)}</b>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </ChartPanel>
+          <div className="overview__text">
+            <p>
+              <span>{shareWords(top.share)} of your misses are {main.are}</span>
+              {main.more}.
+            </p>
+            {split && <p>1.0x expected means you miss as often as the difficulty predicts for your level. Above that you miss more, below it less.</p>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
