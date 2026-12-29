@@ -11,10 +11,12 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 
 from osu_coach.config import DEFAULT_PORT
 
 BIND = "127.0.0.1"
+log = logging.getLogger(__name__)
 
 
 def _port_in_use(port: int) -> bool:
@@ -29,6 +31,22 @@ def _is_osu_coach(port: int) -> bool:
             return json.loads(r.read().decode()).get("status") == "ok"
     except (OSError, ValueError):
         return False
+
+
+def prepare_tables(cache_dir: Path) -> None:
+    """Read the bundled map tables ahead of the first search that needs them (Play Goals, playlists with mods): the
+    first time on a computer they are unpacked into the data folder, which took that search five seconds or more. A
+    search that comes earlier waits for the same work, it isn't done twice."""
+    from osu_coach.infra.map_pool import load_pool
+    from osu_coach.infra.pp_table import load_pp_table
+    from osu_coach.infra.variant_table import load_table
+
+    try:
+        load_table(cache_dir)
+        load_pp_table()
+        load_pool(cache_dir=cache_dir)
+    except Exception:  # noqa: BLE001 - it only saves time: the search reads them itself and says what is wrong
+        log.warning("could not prepare the map tables", exc_info=True)
 
 
 def serve(port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
@@ -47,9 +65,8 @@ def serve(port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
             f"Port {port} is used by another program. Start with another port, e.g. --port {port + 1}.", file=sys.stderr
         )
         return 1
-    server = uvicorn.Server(
-        uvicorn.Config(create_app(), host=BIND, port=port, log_level="warning", timeout_graceful_shutdown=3)
-    )
+    app = create_app()
+    server = uvicorn.Server(uvicorn.Config(app, host=BIND, port=port, log_level="warning", timeout_graceful_shutdown=3))
 
     def when_started():
         for _ in range(300):
@@ -57,6 +74,7 @@ def serve(port: int = DEFAULT_PORT, open_browser: bool = True) -> int:
                 print(f"osu! coach is running at {url} — close this window to quit.", flush=True)
                 if open_browser:
                     webbrowser.open(url)
+                prepare_tables(app.state.workspace.cache_dir)
                 return
             if server.should_exit:
                 return

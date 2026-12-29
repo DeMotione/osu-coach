@@ -4,11 +4,10 @@ import { judge } from "../lib/verdict";
 import type { Schemas } from "../api/client";
 import { circle, merge, niceMax, responsive } from "./base";
 import { mmss, playTimingChart, rangeStats } from "./check";
-import { MISS_SHORT, compareBars, compareHover, missCauses, starLevelHover, starLevels } from "./overview";
 import { alpha, chartTheme, faded, heat, scoreColor, C } from "./palette";
-import { judgedBars } from "./judged";
+import { judgedBars, judgedLabel } from "./judged";
 import { goalLabelLayout, goalOffsets, goalsChart, starsChart } from "./progress";
-import { timingChart } from "./tapping";
+import { cleanAt, speedLines, streamSpeedChart, timingChart } from "./tapping";
 
 const t = chartTheme(true);
 
@@ -38,40 +37,15 @@ describe("helpers", () => {
     expect(scoreColor(50)).toBe(C.info);
     expect(scoreColor(null)).toBe(C.muted);
     expect(heat(0, t)).not.toBe(heat(1, t));
+    expect(alpha("#ff66aa", 0.5)).toBe("rgba(255,102,170,0.5)");
+    // a faded colour is an opaque one: no grid line shows through it
+    expect(faded("#ffffff", 0.25, "#000000")).toBe("rgb(64,64,64)");
   });
 
   it("wraps options with narrow-screen overrides", () => {
     const o = responsive({ a: 1 }, { b: 2 }) as { baseOption: unknown; media: { query: { maxWidth: number } }[] };
     expect(o.baseOption).toEqual({ a: 1 });
     expect(o.media[0].query.maxWidth).toBeGreaterThan(0);
-  });
-});
-
-const skill = (key: string, score: number | null, needs: string | null = null, atLeast: number | null = null): Schemas["SkillScore"] => ({
-  key,
-  label: `${key} label`,
-  score,
-  score_text: score === null ? "not enough data" : score.toFixed(0),
-  low_data: false,
-  too_few_misses: score === null,
-  n: 100,
-  facts: ["100 notes"],
-  needs,
-  at_least: atLeast,
-});
-
-describe("overview charts", () => {
-  it("sorts miss causes so the biggest is on top", () => {
-    const o = missCauses(
-      [
-        { cause: "aim", share: 0.6, misses: 60 },
-        { cause: "late", share: 0.1, misses: 10 },
-        { cause: "no_tap", share: 0.3, misses: 30 },
-      ],
-      {},
-      t,
-    ) as AnyOption;
-    expect((o.yAxis as { data: string[] }).data).toEqual([MISS_SHORT.late, MISS_SHORT.no_tap, MISS_SHORT.aim]);
   });
 });
 
@@ -88,15 +62,43 @@ describe("timing", () => {
     mean: 0.5,
   };
 
-  it("drops empty bars on the log scale (log 0 is undefined)", () => {
-    const o = timingChart(h, "log", 15, t) as AnyOption;
-    expect(o.series![0].data).toEqual([10, null]);
+  it("stands each result on the better ones, and drops empty bars (log 0 is undefined)", () => {
+    const stacked = timingChart({ ...h, n300: [10, 0], n100: [4, 2], n50: [1, 3] }, "log", 15, t).baseOption as AnyOption;
+    expect(stacked.series!.slice(0, 3).map((s) => [s.name, s.data])).toEqual([["50", [15, 5]], ["100", [14, 2]], ["300", [10, null]]]);
+    const o = timingChart(h, "log", 15, t).baseOption as AnyOption;
+    expect(o.series![2].data).toEqual([10, null]);
     expect((o.yAxis as { type: string }).type).toBe("log");
   });
 
   it("cuts the peak when zoomed in", () => {
-    const o = timingChart(h, "zoom", 50, t) as AnyOption;
+    const o = timingChart(h, "zoom", 50, t).baseOption as AnyOption;
     expect((o.yAxis as { max: number }).max).toBe(5);
+  });
+
+  it("ends on a round number of hits over the highest bar", () => {
+    const top = (peak: number) => ((timingChart({ ...h, n300: [peak, 0] }, "normal", 3, t).baseOption as AnyOption).yAxis as { max: number }).max;
+    expect([10, 678, 18352].map(top)).toEqual([10, 800, 20000]);
+  });
+
+  it("colours the stream speeds: red weak, blue the lowest UR, grey the rest, too few notes left out", () => {
+    const row = (bpm: number, ur: number, weak = false, objects = 500) => ({ bpm, ur, weak, objects, tap_miss_rate: 0, speed_aim_rate: 0, ur_best: null, ur_plays: 1, ur_trend: 170 });
+    const sp: Schemas["StreamSpeed"] = { comfort_bpm: 144, limit_bpm: null, rows: [row(90, 50, false, 3), row(100, 118), row(110, 169), row(140, 278, true)] };
+    const o = streamSpeedChart(sp, t).baseOption as AnyOption;
+    expect((o.xAxis as { data: string[] }).data).toEqual(["100", "110", "140"]);
+    expect((o.series![0].data as { itemStyle: { color: string } }[]).map((d) => d.itemStyle.color)).toEqual([C.info, C.muted, C.bad]);
+    expect(o.series![1].data).toEqual([118, null, null]); // "Best control" stands over the blue one
+    expect(cleanAt(sp)).toBe("140");
+    expect(cleanAt({ ...sp, comfort_bpm: 95 })).toBeNull();
+  });
+
+  it("draws the speeds slowest first, each in its own colour, the one that gives in most in red", () => {
+    const groups = ["120–149 BPM", "90–119 BPM", "240–269 BPM"];
+    const fb = { by_speed: groups.map((group) => ({ group, pos: 1, rel_err: 10, abs_err: 5, miss_rate: 0, n: 9 })), worst_speed: "240–269 BPM" } as Schemas["FallBehind"];
+    const lines = speedLines(fb, t);
+    expect(lines.map((l) => l.label)).toEqual(["90 to 119", "120 to 149", "240 to 269"]);
+    expect(lines.map((l) => l.worst)).toEqual([false, false, true]);
+    expect(lines[2].color).toBe(C.bad);
+    expect(new Set(lines.map((l) => l.color)).size).toBe(3);
   });
 
   const tm: Schemas["PlayTiming"] = {
@@ -123,147 +125,27 @@ describe("timing", () => {
   });
 });
 
-describe("comparison bars", () => {
-  const skills = [skill("aim", 67), skill("sliders", 28), skill("stamina", null)];
-  const at = (stars: number, rows: [number | null, number | null][], comfort = false): Schemas["CompareTarget"] => ({
-    stars,
-    comfort,
-    locked: false,
-    skills: rows.map(([score, change], i) => ({
-      key: skills[i].key,
-      score,
-      change,
-      demand: change === null ? null : 1 - change / 100,
-      maps: null,
-      needs: null,
-    })),
-    weakest: "sliders",
-    pass_chance: 0.36,
-  });
-  const harder = at(7.6, [[61, -6], [19, -9], [null, null]]);
-  const easier = at(5.6, [[72, 5], [33, 5], [null, null]]);
-  const option = (target: Schemas["CompareTarget"]) => (compareBars(skills, target, 6.59, t) as { baseOption: AnyOption }).baseOption;
-  const values = (o: AnyOption, i: number) => (o.series![i].data as { value: number }[]).map((d) => d.value);
-  const labels = (o: AnyOption) =>
-    [0, 1, 2].map((i) => {
-      const shown = [0, 1].find((k) => (o.series![k].data as { label: { show: boolean } }[])[i].label.show) as number;
-      return (o.series![shown] as { label: { formatter: (p: unknown) => string } }).label.formatter({ dataIndex: i });
-    });
-
-  it("shows the comfort-level scores faded behind the scores at the picked star rating", () => {
-    const o = option(harder);
-    expect(values(o, 0)).toEqual([67, 28, 0]);
-    expect(values(o, 1)).toEqual([61, 19, 0]);
-    expect(values(option(at(6.6, [[67, 0], [28, 0], [null, null]], true)), 0)).toEqual([0, 0, 0]); // no faded bars at comfort
-    const faded = (o.series![0].data as { itemStyle: { color: string } }[])[0].itemStyle.color;
-    expect(faded).toBe(alpha(C.good, 0.3)); // a faded colour, not opacity: that would fade the label too
-    expect(alpha("#ff66aa", 0.5)).toBe("rgba(255,102,170,0.5)");
-  });
-
-  it("labels each score with its change after the longer bar", () => {
-    expect(labels(option(harder))).toEqual(["61 (−6)", "19 (−9)", "–"]);
-    expect(labels(option(easier))).toEqual(["72 (+5)", "33 (+5)", "–"]);
-    expect(labels(option(at(6.6, [[67, 0], [28, 0], [null, null]], true)))).toEqual(["67", "28", "–"]);
-  });
-
-  it("explains where the number comes from", () => {
-    const help = { key: "aim", label: "Jumps", summary: "", what: "W <b>", how: "H", practise: "P" };
-    const html = compareHover(skills[0], harder, 6.59, help);
-    expect(html).toContain("aim label at 7.6★: 61 (−6)");
-    expect(html).toContain("demand 6% more of this skill than maps of your 6.6★ comfort level, so 67 drops to 61");
-    expect(html).toContain("W &lt;b&gt;");
-    expect(compareHover(skills[0], easier, 6.59)).toContain("5% less of this skill");
-    expect(compareHover(skills[2], harder, 6.59)).toContain("not enough data");
-  });
-
-  it("measures consistency on the maps of the star rating picked: a grey bar and what to play until then", () => {
-    const all = [...skills, skill("consistency", 40)];
-    const target = (row: Partial<Schemas["CompareSkill"]>) => {
-      const t7 = at(7.5, [[61, -6], [19, -9], [null, null]]);
-      return { ...t7, skills: [...t7.skills, { key: "consistency", score: null, change: null, demand: null, maps: 3, needs: null, ...row }] };
-    };
-    const needs = "Play 5 more different 7★ maps (7.00–7.99★ with mods)";
-    const missing = target({ needs });
-    const o = (compareBars(all, missing, 6.59, t) as { baseOption: AnyOption }).baseOption;
-    const bar = (o.series![1].data as { value: number; label: { formatter?: string } }[])[3];
-    expect(bar.value).toBe(100);
-    expect(bar.label.formatter).toBe("Not enough data");
-    expect(values(o, 0)[3]).toBe(0); // no faded comfort-level bar behind it
-    expect(compareHover(all[3], missing, 6.59)).toContain(`To get a score: ${needs}`);
-    const measured = compareHover(all[3], target({ score: 55, change: 15, maps: 12 }), 6.59);
-    expect(measured).toContain("consistency label at 7.5★: 55 (+15 against your comfort level)");
-    expect(measured).toContain("Measured on your 12 different maps from 6.5★ to 7.5★");
-  });
-});
-
-
-describe("IRT star levels", () => {
-  const irt = (key: string, stars: number | null, low: number | null, high: number | null, state: string, extra: Partial<Schemas["SkillScore"]> = {}) => ({
-    ...skill(key, stars === null ? null : 60),
-    stars,
-    stars_low: low,
-    stars_high: high,
-    state,
-    natural: null,
-    natural_unit: null,
-    ...extra,
-  });
-  const skills = [
-    irt("aim", 6.6, 6.3, 6.9, "measured"),
-    irt("speed", 6.6, 6.2, 7.0, "measured", { natural: 221.4, natural_unit: "BPM" }),
-    irt("accuracy", 5.4, 5.0, 5.8, "provisional", { natural: 8.04, natural_unit: "OD" }),
-    irt("sliders", 7.4, 7.4, null, "untested"),
-    irt("reading", null, null, null, "not_enough_data"),
-    skill("consistency", 55),
-  ];
-  const option = () => (starLevels(skills, t) as { baseOption: AnyOption }).baseOption;
-
-  it("draws each skill at the map star rating it holds up on, without consistency", () => {
-    const o = option();
-    const bars = o.series![0].data as { value: number | null; label?: { show: boolean; formatter?: string } }[];
-    expect(bars.map((b) => b.value)).toEqual([6.6, 6.6, 5.4, 7.4, 9]); // the unmeasured one is a full grey bar
-    // one bar a skill, no range drawn behind it (the range is in the hover); BPM/OD/AR: hover only
-    expect(o.series!.map((x) => x.type)).toEqual(["bar"]);
-    expect(bars.map((b) => (b.label?.show ? b.label.formatter : null))).toEqual(["6.6★", "6.6★", "5.4★", "7.4★+ · limit not found yet", "Not enough data"]);
-    // one colour: a skill is measured against the maps themselves, not compared with a star rating
-    const colours = (o.series![0].data as { itemStyle: { color: string } }[]).slice(0, 4).map((d) => d.itemStyle.color);
-    expect(colours).toEqual([C.accent, C.accent, C.accent, C.accent]);
-    expect(o.series!.some((x) => "markLine" in x)).toBe(false);
-    // the grey bar is an opaque colour: no grid line shows through it
-    expect(faded("#ffffff", 0.25, "#000000")).toBe("rgb(64,64,64)");
-    expect((o.xAxis as { min: number; max: number }).min).toBe(4);
-    expect(JSON.stringify(o)).not.toContain("typical");
-    expect(JSON.stringify(o)).not.toContain("against");
-  });
-
-  it("explains what holding up means, without comparing with a star rating", () => {
-    const html = starLevelHover(skills[0]);
-    expect(html).toContain("aim label: holds up on 6.6★ maps");
-    expect(html).toContain("fail only about 2 in 100 of its notes on typical 6.6★ maps");
-    expect(html).toContain("Likely between 6.3★ and 6.9★");
-    expect(html).not.toContain("short");
-    const help = { key: "aim", label: "Jumps", summary: "Hitting notes that are far apart.", what: "W", how: "H", practise: "P" };
-    expect(starLevelHover(skills[0], help)).toContain("Hitting notes that are far apart.");
-    expect(starLevelHover(skills[2])).toContain("90 in 100 of its single notes as 300s");
-    expect(starLevelHover(skills[3])).toContain("sliders label: 7.4★+ (limit not found yet)");
-  });
-});
-
-
-
 describe("goalsChart", () => {
-  type Dot = { value: [string, number]; symbolOffset: [number, number]; label: { formatter: string } };
-  type Series = { name: string; data: unknown[]; yAxisIndex?: number; markLine?: { data: unknown[] } };
+  type Dot = { value: [number, number]; symbolOffset: [number, number]; label: { formatter: string; position: string; opacity: number; distance: number } };
+  type Series = { name: string; data: unknown[]; symbol?: string; yAxisIndex?: number; labelLayout?: unknown; lineStyle: { color: string; opacity: number }; markLine?: { data: unknown[] } };
+  type Axis = { name: string; min: number; max: number; interval: number; axisLabel: { customValues: number[] } };
+  type Built = { baseOption: { xAxis: Axis & { type: string }; yAxis: Axis | Axis[]; series: Series[]; tooltip: { formatter: (p: unknown) => string } } };
+  const day = (key: string) => new Date(`${key}T00:00`).getTime();
   const goal = (id: string, skill: string, label: string, target: number, deadline = "2026-12-20", unit: "score" | "stars" = "score") => ({
     goal_id: id,
     skill,
     label,
     unit,
-    points: [{ day: "2026-11-20", score: target - 10 }],
-    target: [{ day: "2026-11-20", score: target - 10 }, { day: deadline, score: target }],
+    points: [{ day: "2026-11-20", score: target - (unit === "stars" ? 1 : 10) }],
+    target: [{ day: "2026-11-20", score: target - (unit === "stars" ? 1 : 10) }, { day: deadline, score: target }],
   });
+  const build = (history: Schemas["GoalHistory"][], options: Parameters<typeof goalsChart>[2] = {}) =>
+    (goalsChart(history, t, { today: "2026-11-25", ...options }) as unknown as Built).baseOption;
+  const diamonds = (o: Built["baseOption"]) => o.series.filter((s) => s.symbol === "diamond");
+  const lines = (o: Built["baseOption"]) => o.series.filter((s) => s.symbol === "circle");
+  const dot = (s: Series) => s.data[0] as Dot;
 
-  it("puts the plays and a labelled dot for each goal on one timeline, with today between them", () => {
+  it("puts a dot per day played and a named diamond for each goal on one timeline, with a dotted line to it from today", () => {
     const history = [
       {
         goal_id: "g1",
@@ -273,79 +155,77 @@ describe("goalsChart", () => {
         target: [{ day: "2026-10-24", score: 66 }, { day: "2026-11-07", score: 70 }],
       },
     ] as Schemas["GoalHistory"][];
-    const o = goalsChart(history, chartTheme(true), "2026-10-24") as { xAxis: { type: string }; series: Series[] };
+    const o = build(history, { today: "2026-10-24" });
     expect(o.xAxis.type).toBe("time");
-    const [speed] = o.series;
-    // the plays (a day without a score left out), a gap, then the goal at its target and deadline: no path to it
-    expect(speed.data.slice(0, 3)).toEqual([["2026-10-18", 38], ["2026-10-23", 23], [null, null]]);
-    const dot = speed.data[3] as Dot;
-    expect(dot.value).toEqual(["2026-11-07", 70]);
-    expect(dot.label.formatter).toBe("Tapping speed goal");
-    expect(speed.markLine?.data).toEqual([{ xAxis: "2026-10-24" }]);
+    // the plays, a day without a score left out
+    expect(lines(o)[0].data).toEqual([[day("2026-10-18"), 38], [day("2026-10-23"), 23]]);
+    const [target] = diamonds(o);
+    expect(dot(target).value).toEqual([day("2026-11-07"), 70]);
+    expect(dot(target).label.formatter).toBe("Tapping speed, 70");
+    expect(target.markLine?.data).toEqual([[{ coord: [day("2026-10-24"), 70] }, { coord: [day("2026-11-07"), 70] }]]);
+    expect(o.series.at(-1)?.markLine?.data).toEqual([{ xAxis: day("2026-10-24") }]);
+    expect((o.yAxis as Axis).name).toBe("Score (0 to 100)");
+    expect(o.tooltip.formatter([{ seriesName: "Tapping speed", value: [day("2026-10-18"), 38], marker: "" }])).toBe("<b>18 Oct 2026</b><br>Tapping speed: 38");
   });
 
-  it("draws one line per skill, with a dot for each of its goals", () => {
-    const o = goalsChart(
-      [goal("a", "aim", "Jumps", 80, "2026-12-01"), goal("b", "aim", "Jumps", 90), goal("c", "stamina", "Stamina", 60)],
-      chartTheme(true),
-    ) as { series: Series[] };
-    expect(o.series.map((s) => s.name)).toEqual(["Jumps", "Stamina"]);
-    expect(o.series[0].data.flatMap((d) => ((d as Dot).label ? [(d as Dot).value] : []))).toEqual([
-      ["2026-12-01", 80],
-      ["2026-12-20", 90],
-    ]);
+  it("draws one line per skill, with a diamond for each of its goals", () => {
+    const o = build([goal("a", "aim", "Jumps", 80, "2026-12-01"), goal("b", "aim", "Jumps", 90), goal("c", "stamina", "Stamina", 60)]);
+    expect(lines(o).map((s) => s.name)).toEqual(["Jumps", "Stamina"]);
+    expect(diamonds(o).map((s) => dot(s).value)).toEqual([[day("2026-12-01"), 80], [day("2026-12-20"), 90], [day("2026-12-20"), 60]]);
+  });
+
+  it("has no dotted line to a goal that is over or reached", () => {
+    const o = build([goal("over", "aim", "Jumps", 80, "2026-11-22"), goal("done", "stamina", "Stamina", 60)], { reached: new Set(["done"]) });
+    expect(diamonds(o).map((s) => s.markLine)).toEqual([undefined, undefined]);
+    expect(dot(diamonds(o)[0]).label.position).toBe("right"); // near the start: its name doesn't run over the axis
+  });
+
+  it("fades every line and goal but the picked one's", () => {
+    const history = [goal("a", "aim", "Jumps", 80), goal("b", "stamina", "Stamina", 60)];
+    const o = build(history, { chosen: "b" });
+    expect(lines(o).map((s) => s.lineStyle.opacity)).toEqual([0.2, 1]);
+    expect(diamonds(o).map((s) => dot(s).label.opacity)).toEqual([0.2, 1]);
+    // none picked, or a goal that is gone: all of them
+    for (const chosen of [null, "gone"]) expect(lines(build(history, { chosen })).map((s) => s.lineStyle.opacity)).toEqual([1, 1]);
+  });
+
+  it("gives a skill the same colour whichever goals there are", () => {
+    const color = (h: Schemas["GoalHistory"][]) => lines(build(h)).at(-1)?.lineStyle.color;
+    expect(color([goal("b", "stamina", "Stamina", 60)])).toBe(color([goal("a", "aim", "Jumps", 80), goal("b", "stamina", "Stamina", 60)]));
   });
 
   it("sets goals close together on the same deadline side by side (a 4-week plan)", () => {
     const plan = [goal("a", "aim", "Jumps", 50), goal("b", "speed", "Tapping speed", 52), goal("c", "stamina", "Stamina", 54), goal("d", "sliders", "Sliders", 80)];
     const offsets = goalOffsets(plan, () => 5);
-    expect(["a", "b", "c"].map((id) => offsets.get(id)?.offset)).toEqual([-14, 0, 14]);
-    expect(offsets.get("a")?.spread).toBe(14);
+    expect(["a", "b", "c"].map((id) => offsets.get(id)?.offset)).toEqual([-24, 0, 24]);
+    expect(offsets.get("a")?.spread).toBe(24);
     expect(offsets.get("d")).toEqual({ offset: 0, spread: 0 }); // far from the others
     const apart = goalOffsets([goal("a", "aim", "Jumps", 50), goal("b", "speed", "Tapping speed", 50, "2026-12-27")], () => 5);
     expect([apart.get("a")?.offset, apart.get("b")?.offset]).toEqual([0, 0]); // other deadlines
-    const o = goalsChart(plan, chartTheme(true)) as { series: (Series & { labelLayout: unknown })[] };
-    expect(o.series.every((s) => s.labelLayout === goalLabelLayout)).toBe(true);
+    const goals = diamonds(build(plan));
+    expect(goals.every((s) => s.labelLayout === goalLabelLayout)).toBe(true);
     expect(goalLabelLayout({ labelRect: { x: 10, y: 20 } })).toMatchObject({ x: 10, y: 20, moveOverlap: "shiftY" });
-    const dot = (s: number) => o.series[s].data.at(-1) as Dot & { label: { distance: number } };
-    expect(dot(0).symbolOffset).toEqual([-14, 0]);
-    // the labels (left of the dots) all start past the row of dots: none covers a dot
-    expect([dot(0), dot(1), dot(2)].map((d) => d.label.distance - d.symbolOffset[0])).toEqual([22, 22, 22]);
+    expect(dot(goals[0]).symbolOffset).toEqual([-24, 0]);
+    // the labels (left of the diamonds) all start past the row of them: none covers one
+    expect(new Set(goals.slice(0, 3).map((s) => dot(s).label.distance - dot(s).symbolOffset[0])).size).toBe(1);
   });
 
   it("puts goals in stars on a star axis, beside the scores when there are both (#129)", () => {
-    type Axis = { name: string; min?: number; scale?: boolean };
-    const stars = goalsChart([goal("s", "speed", "Tapping speed", 7.3, "2026-12-01", "stars")], chartTheme(true)) as { yAxis: Axis };
-    expect(stars.yAxis.name).toBe("★");
-    expect(stars.yAxis.scale).toBe(true);
-    const both = goalsChart([goal("c", "consistency", "Consistency", 44), goal("s", "speed", "Tapping speed", 7.3, "2026-12-01", "stars")], chartTheme(true)) as {
-      yAxis: Axis[];
-      series: Series[];
-    };
-    expect(both.yAxis.map((a) => a.name)).toEqual(["★", "score"]);
-    expect(both.series.map((s) => s.yAxisIndex)).toEqual([1, 0]);
+    const axis = build([goal("s", "speed", "Tapping speed", 7.3, "2026-12-01", "stars")]).yAxis as Axis;
+    expect(axis.name).toBe("SR (star rating)");
+    expect([axis.min, axis.max, axis.interval]).toEqual([6, 7.5, 0.5]);
+    const both = build([goal("c", "consistency", "Consistency", 44), goal("s", "speed", "Tapping speed", 7.3, "2026-12-01", "stars")]);
+    expect((both.yAxis as Axis[]).map((a) => a.name)).toEqual(["SR (star rating)", "Score (0 to 100)"]);
+    expect(lines(both).map((s) => s.yAxisIndex)).toEqual([1, 0]);
   });
-});
 
-describe("a skill the maps haven't tested to its limit", () => {
-  it("shows its lower bound at the comfort level as a light bar, and its hover says what to play", () => {
-    const needs = "play maps with longer streams or dense 1/4 sections";
-    const stamina = { ...skill("stamina", null, needs, 41), score_text: "at least 41 · your maps haven't tested it to its limit yet" };
-    const comfort: Schemas["CompareTarget"] = {
-      stars: 4.8,
-      comfort: true,
-      locked: false,
-      skills: [{ key: "stamina", score: null, change: null, demand: null, maps: null, needs: null }],
-      weakest: null,
-      pass_chance: null,
-    };
-    const o = (compareBars([stamina], comfort, 4.8, t) as { baseOption: AnyOption }).baseOption;
-    const bar = (o.series![1].data as { value: number; itemStyle: { color: string } }[])[0];
-    expect(bar.value).toBe(41);
-    expect(bar.itemStyle.color).toBe(alpha(scoreColor(41), 0.35));
-    const label = (o.series![1].label as { formatter: (p: unknown) => string }).formatter([{ dataIndex: 0 }]);
-    expect(label).toBe("≥ 41");
-    expect(compareHover(stamina, comfort, 4.8)).toContain(`To see your full score: ${needs}`);
+  it("marks at most a dozen days, however long the goals run", () => {
+    for (const deadline of ["2026-12-01", "2027-02-01", "2027-11-20", "2036-11-20"]) {
+      const { min, max, axisLabel } = build([goal("a", "aim", "Jumps", 80, deadline)]).xAxis;
+      expect(axisLabel.customValues.length).toBeGreaterThan(2);
+      expect(axisLabel.customValues.length).toBeLessThanOrEqual(12);
+      expect(axisLabel.customValues.every((v) => v > min && v <= max)).toBe(true);
+    }
   });
 });
 
@@ -368,21 +248,30 @@ describe("progress charts", () => {
     skills: { aim: null },
     ...extra,
   });
-  it("star rating by month: on a real timeline, the line broken across months without plays", () => {
+  it("star rating by month: on a real timeline, the line dashed across months without plays", () => {
     const rows = [
       row("2017-11"),
       row("2021-07", { comfort_stars: 5.5 }),
       row("2021-08", { comfort_stars: 5.7 }),
       row("2024-11", { comfort_stars: 6.1, few_plays: false }),
     ];
-    const o = starsChart(rows, "month", t) as AnyOption;
+    const o = (starsChart(rows, "month", t) as { baseOption: AnyOption }).baseOption;
     expect((o.xAxis as { type: string }).type).toBe("time");
-    const comfort = (o.series as { name: string; data: { value: [number, number | null]; symbol: string }[] }[])[0];
-    expect(comfort.name).toBe("comfort");
+    const series = o.series as { name: string; data: { value: [number, number | null]; itemStyle?: { color: string } }[] }[];
+    const comfort = series.find((s) => s.name === "comfort level")!;
     expect(comfort.data.map((d) => d.value[1])).toEqual([5.5, 5.7, null, 6.1]);
     expect(comfort.data[0].value[0]).toBe(new Date(2021, 6, 1).getTime());
-    expect(comfort.data.at(-1)?.symbol).toBe("circle"); // enough plays: a filled point
-    expect(comfort.data[0].symbol).toBe("emptyCircle");
+    expect(comfort.data.at(-1)?.itemStyle).toBeUndefined(); // enough plays: a filled point
+    expect(comfort.data[0].itemStyle?.color).toBe(t.surface); // few plays: a hollow one
+    const gap = series.find((s) => s.name === "comfort level, no plays")!;
+    expect(gap.data.slice(0, 2)).toEqual([[new Date(2021, 7, 1).getTime(), 5.7], [new Date(2024, 10, 1).getTime(), 6.1]]);
+  });
+
+  it("star rating: round numbers on the axis, and room under the lowest value", () => {
+    const o = (starsChart([row("2026-W51", { comfort_stars: 5.9, max_stars_passed: 9.3 }), row("2026-W52", { comfort_stars: 6.2 })], "week", t) as { baseOption: AnyOption }).baseOption;
+    const y = o.yAxis as { min: number; axisLabel: { customValues: number[] } };
+    expect(y.axisLabel.customValues.every(Number.isInteger)).toBe(true);
+    expect(y.min).toBeLessThan(5.9);
   });
 });
 
@@ -394,21 +283,43 @@ describe("judged bars", () => {
     { label: "up", rate: 0.3, n: 5 },
   ]);
 
+  const option = (o: Parameters<typeof judgedBars>[0]) => (judgedBars(o, t) as { baseOption: AnyOption }).baseOption;
+
   it("colours a bar by what it says, and shows the few-notes one faint with a question mark", () => {
-    const o = judgedBars({ groups, unit: "jumps", sideways: true }, t) as AnyOption;
-    const bars = (o.series as { data: { itemStyle: { color: string } }[]; label: { formatter: (p: unknown) => string } }[])[0];
-    // sideways bars are sorted, the highest on top (last)
-    expect((o.yAxis as { data: string[] }).data).toEqual(["left", "right", "up"]);
-    expect(bars.data[1].itemStyle.color).toBe(C.bad);
+    const o = option({ groups, unit: "jumps", axisName: "Direction", count: (i) => `${i} of 9` });
+    const bars = (o.series as { data: { itemStyle: { color: string }; label: { position: string } }[]; label: { formatter: (p: unknown) => string } }[])[0];
+    const axis = o.xAxis as { data: string[]; axisLabel: { formatter: (l: string, i: number) => string } };
+    expect(axis.data).toEqual(["right", "left", "up"]); // in their order
+    expect(axis.axisLabel.formatter("right", 0)).toBe("right\n{count|0 of 9}");
+    expect(bars.data[0].itemStyle.color).toBe(C.bad);
     expect(bars.label.formatter({ dataIndex: 2 })).toBe("30%?");
+    // its share at the foot of a bar, on top of one too low to hold it
+    expect(bars.data.map((d) => d.label.position)).toEqual(["insideBottom", "top", "insideBottom"]);
   });
 
   it("tells each bar's count and how it compares in its tooltip", () => {
-    const o = judgedBars({ groups, unit: "jumps", describe: (l) => `jumps moving ${l}` }, t) as AnyOption;
+    const o = option({ groups, unit: "jumps", describe: (l) => `jumps moving ${l}` });
     const tip = (o.tooltip as { formatter: (p: unknown) => string }).formatter([{ dataIndex: 0 }]);
     expect(tip).toContain("jumps moving right");
     expect(tip).toContain("900 jumps");
     expect(tip).toMatch(/× your average/);
     expect((o.tooltip as { formatter: (p: unknown) => string }).formatter([{ dataIndex: 2 }])).toContain("too few to tell");
+  });
+
+  it("leaves the counts out before they run into each other", () => {
+    const media = (o: Parameters<typeof judgedBars>[0]) => (judgedBars(o, t) as { media: { query: { maxWidth: number } }[] }).media.map((m) => m.query.maxWidth);
+    expect(media({ groups, unit: "jumps" })).toHaveLength(1);
+    const [tight, narrow] = media({ groups: [...groups, ...groups, ...groups], unit: "jumps", count: String });
+    expect(tight).toBeGreaterThan(narrow);
+  });
+
+  it("has even steps up to the top of its axis", () => {
+    const step = (max: number, steps?: number) => (option({ groups, unit: "jumps", max, steps }).yAxis as { interval: number }).interval;
+    expect([5, 7, 10, 15, 20, 30, 70, 100].map((max) => step(max))).toEqual([1, 1, 2, 5, 5, 10, 10, 20]);
+    expect(step(30, 6)).toBe(5);
+  });
+
+  it("says its bars in words for a screen reader", () => {
+    expect(judgedLabel("Missed by direction", groups)).toMatch(/^Missed by direction\. right 6\.0%, left 2\.0%, up 30%\. Average \d\.\d%$/);
   });
 });

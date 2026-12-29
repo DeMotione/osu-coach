@@ -1,13 +1,13 @@
-/* Design tokens: Fluent-style neutrals and layers, with Apple-style glass on the chrome. Content cards are quiet
- * layers (Mica-like, no outlines in dark); only what floats above content (bars, dialogs, notices, tooltips) is glass.
- * One pink accent; every scale is defined once. Dark is the default; every theme-dependent token is a
- * `light-dark(light, dark)` pair. The charts' colours are `--chart-*`, held equal to `src/charts/palette.ts` (canvas cannot read CSS variables). */
+/* Design tokens (the redesign): dark, pink, rounded letters, no boxes. The background triangles are the decoration, so
+ * everything else is calm: solid grounds, no glass, no blur, no glow. Light ("daylight") is the same design
+ * in white, pink and soft greys: only colours differ, and no text is black. Every theme-dependent token is a `light-dark(light, dark)` pair. The charts' colours are
+ * `--chart-*`, held equal to `src/charts/palette.ts` (canvas cannot read CSS variables). */
 :root {
   --hue: 333; /* osu! pink */
 
-  /* ---- type: one neutral family; data is set in tabular figures */
-  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter Variable", "Inter", system-ui, -apple-system, Roboto, sans-serif;
-  --font-display: var(--font);
+  /* ---- type: Fredoka for headings, numbers and buttons; Open Sans for text; Noto Sans JP for Japanese map names */
+  --font: "Open Sans Variable", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: "Fredoka Variable", "Arial Rounded MT Bold", "Open Sans Variable", "Noto Sans JP", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   /* type scale (px, never em, so nested text stays on the scale) */
@@ -16,12 +16,22 @@
   --t-xs: 12px;
   --t-sm: 13px;
   --t-base: 14px;
+  --t-cell: 15px; /* a table's cells, a chart's axis names */
   --t-md: 16px;
+  --t-nav: 17px; /* the sidebar's links */
   --t-lg: 18px;
+  --t-field: 20px; /* what a field holds, a big button, large tabs */
   --t-xl: 22px;
+  --t-brand: 24px;
+  --t-stat: 26px; /* a number under its label */
   --t-heading: 24px; /* a card that holds other lists, its title (Map Pool Practice's Learning Fundamentals) */
   --t-2xl: 28px;
+  --t-circle: 30px; /* the number in a step's hit circle */
+  --t-length: 32px; /* the stream lengths to practise */
   --t-3xl: 36px;
+  --t-side: 40px; /* the numbers beside the big answer */
+  --t-skill: 48px; /* the skill in focus */
+  --t-answer: 72px; /* the big answer of a page */
 
   /* spacing and sizing scale: no two steps closer than ~25% */
   --s-1: 4px;
@@ -43,26 +53,31 @@
   --gap: var(--s-5);
   --pad: var(--s-5);
 
-  /* radii between Windows 11 (4 / 8px) and Apple's rounder, concentric corners: 6px for controls in the page, 10px for the
-   * containers and floating surfaces (cards, dialogs, flyouts); smaller steps for tags and parts nested in a control
-   * (a nested radius is its parent's minus the padding). Only the circle motif is fully round. */
+  /* one radius: 4px everywhere. Only the circle motif, switches and the ends of bars are round. */
   --radius-xs: 2px;
   --radius-sm: 4px;
-  --radius-btn: 6px;
-  --radius: 10px;
+  --radius-btn: 4px;
+  --radius: 4px;
   --radius-art: 14px; /* a map's background image shown as a tile */
   --radius-pill: 999px; /* pills, switches and the rounded ends of bars */
 
   /* shell sizes */
-  --sidebar-w: 248px;
-  --rail-w: 68px;
-  --toolbar-h: 56px;
-  --status-h: 28px;
+  --sidebar-w: 252px;
+  --rail-w: 72px;
+  --toolbar-h: 64px;
+  --status-h: 40px; /* plus 12px of air around it: it floats */
+  --control-h: 40px;
   --content-max: 1240px;
   /* Map Pool Practice's suggestions: the room above Learning Fundamentals and above Similar Maps (the pink route) */
   --pool-route-top: 260px;
   --pool-route-bottom: 220px;
-  --control-h: 36px;
+
+  /* page rhythm: the air around a page, between its sections, between its columns */
+  --page-x: 48px;
+  --page-top: 48px;
+  --page-bottom: 40px;
+  --section-gap: 56px;
+  --column-gap: 56px;
 
   /* ---- layers (z-index), lowest first */
   --z-raised: 1; /* above its siblings: a sticky table head, a slider's thumb, a badge's icon */
@@ -81,6 +96,9 @@
   --dur-slow: 0.3s; /* a bar filling, a panel sliding */
   --dur-flow: 2.4s; /* one step of a slow, endless flow along a line (Map Pool Practice's route) */
   --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
+
+  --dur-parallax: 1.1s; /* how softly the background's layers catch up with the mouse */
+  --ease-parallax: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* ---- neutral scale, light to dark: no tint */
   --n-0: hsl(0 0% 100%); /* white: marks on the accent and on art */
@@ -108,13 +126,24 @@
   --p-800: hsl(337 76% 28%);
   --p-900: hsl(338 72% 19%);
 
-  /* ---- surfaces: lighter = closer to you; cards are a veil over the canvas, fields lighter than their card */
-  --bg: light-dark(hsl(220 14% 88%), hsl(0 0% 6.5%));
-  --sidebar: light-dark(var(--n-50), hsl(0 0% 6.5%));
-  --surface: light-dark(#fff, var(--n-800));
-  --surface-2: light-dark(var(--n-50), var(--n-750));
-  --surface-3: light-dark(var(--n-200), hsl(0 0% 21%));
-  --raised: light-dark(#fff, hsl(0 0% 23%));
+  /* ---- surfaces */
+  --ground: light-dark(#fffafc, #1a1b1e); /* the page and dialogs */
+  --bar-solid: light-dark(#fff, #0e0f11); /* sidebar, top bar, bottom bar */
+  --drawing: #0e0f11; /* the ground of drawings: the tablet, the playfield, clicks */
+  --chart-ground: light-dark(rgb(255 255 255 / 0.72), rgb(34 36 41 / 0.76)); /* behind charts and table rows: the triangles stay just visible */
+  --drop-ground: light-dark(rgb(255 255 255 / 0.6), #131417); /* the area files are dropped on */
+  --row-hover: light-dark(#f1f2f6, #25272b);
+  --tile: light-dark(#f1f2f6, #2b2d33); /* a choice tile */
+  --tile-on: light-dark(#e1e3e9, #34373e); /* a selected row, a pressed toggle in the bars */
+  --popup: light-dark(#fff, #3a3e46); /* help texts, tooltips, the F(m) calculation */
+  --popup-dark: light-dark(#fff, #1c1d21); /* the calendar */
+  --line: light-dark(#dfe1e8, #3a3d45); /* chart grid lines, between table rows */
+  --line-strong: light-dark(#8b909d, #7d818b); /* the line under a field */
+  --bg: var(--ground);
+  --surface: light-dark(#fff, #222429);
+  --surface-2: light-dark(var(--n-50), #2b2d33);
+  --surface-3: light-dark(var(--n-200), #34373e);
+  --raised: light-dark(#fff, #44474f);
   --field: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.08));
   /* wells and tiles inside a card: a lighter veil of the same glass */
   --well: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.04));
@@ -123,7 +152,7 @@
   --well-edge: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.13));
   /* rows inside a card: on dark a veil of the card's own glass, so they take its tint instead of a flat grey */
   --row: light-dark(var(--n-50), rgb(255 255 255 / 0.05));
-  --border: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
+  --border: var(--line);
   --border-strong: light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.17));
   /* controls: a faint all-round stroke, and (Fluent) a firm bottom edge that carries the 3:1 against the card */
   --control-stroke: light-dark(rgb(60 30 90 / 0.08), rgb(255 255 255 / 0.08));
@@ -131,30 +160,71 @@
   /* outline of bars and wells: none; layers are told apart by fill, light and shadow (restored for more contrast) */
   --edge: transparent;
 
-  --text: light-dark(hsl(0 0% 7%), hsl(0 0% 100%));
-  --text-2: light-dark(var(--n-700), hsl(0 0% 85%));
-  --muted: light-dark(hsl(0 0% 34%), hsl(0 0% 72%));
+  --text: light-dark(#4b4f5a, #f4f4f5);
+  --text-2: light-dark(#5f636f, #c3c5ca);
+  --muted: light-dark(#676b77, #a6a9b1);
 
-  --accent: light-dark(var(--p-600), var(--p-400));
-  --accent-hover: light-dark(var(--p-700), var(--p-300));
-  --accent-press: light-dark(var(--p-800), var(--p-500));
-  --accent-text: light-dark(var(--p-700), var(--p-300));
+  --accent: light-dark(#ff66aa, #ff66aa);
+  --accent-hover: light-dark(#ff85bb, #ff85bb);
+  --accent-press: light-dark(var(--p-500), var(--p-500));
+  --accent-text: light-dark(#c2246c, #ff8fc1);
   --accent-soft: light-dark(hsl(333 90% 50% / 0.09), hsl(332 100% 72% / 0.13));
   --accent-line: light-dark(hsl(333 80% 47% / 0.4), hsl(332 100% 72% / 0.45));
-  --on-accent: light-dark(#fff, hsl(336 70% 12%));
+  --on-accent: light-dark(#2b0a1a, #2b0a1a);
   --accent-2: light-dark(hsl(255 55% 50%), hsl(255 100% 80%)); /* violet: the second end of gradients */
   --accent-3: light-dark(hsl(200 85% 36%), hsl(200 100% 70%)); /* osu! 300 blue */
   --accent-ring: light-dark(hsl(335 76% 47% / 0.12), hsl(332 100% 72% / 0.1)); /* a field's hover ring, a focused option */
+  /* the other buttons: white = a page's second action, grey = the rest */
+  --btn-grey: light-dark(#e1e3e9, #44474f);
+  --btn-grey-hover: light-dark(#d3d6de, #565a64);
+  --btn-white: light-dark(#4b4f5a, #f4f4f5);
+  --btn-white-hover: light-dark(#5f636f, #fff);
+  --on-white: light-dark(#fff, #1a1b1e);
   --gold: #ffd966; /* milestones: 9★ and up in the star picker, the guide's cursor */
 
-  --good: light-dark(#3a7400, #9be34f);
-  --good-soft: light-dark(rgb(63 125 0 / 0.11), rgb(155 227 79 / 0.14));
-  --bad: light-dark(#c4112a, #ff8195);
-  --bad-soft: light-dark(rgb(196 17 42 / 0.09), rgb(255 107 129 / 0.15));
-  --warn: light-dark(#8f5900, #ffcc22);
-  --warn-soft: light-dark(rgb(154 97 0 / 0.1), rgb(255 204 34 / 0.14));
+  --good: light-dark(#5cab1c, #8fd14f);
+  --good-soft: light-dark(rgb(63 125 0 / 0.11), rgb(143 209 79 / 0.14));
+  --bad: light-dark(#c4112a, #ff3d4a);
+  --bad-soft: light-dark(rgb(196 17 42 / 0.09), rgb(255 61 74 / 0.15));
+  --warn: light-dark(#8f5900, #ffc83d);
+  --warn-soft: light-dark(rgb(154 97 0 / 0.1), rgb(255 200 61 / 0.14));
   --info: light-dark(#1a6fa0, #66ccff);
   --info-soft: light-dark(rgb(29 120 173 / 0.09), rgb(102 204 255 / 0.14));
+
+  --good-ink: light-dark(#3a7400, #8fd14f); /* green words and icons: the bars' green is too pale to read on white */
+  --good-text: light-dark(#3a7400, #a5e065); /* small green text */
+  --bad-text: light-dark(#c4112a, #ff5f69); /* small red text */
+  /* bars, by meaning: the quiet shade is the one not chosen */
+  --good-quiet: light-dark(#a4d977, #5f8a38);
+  --below: light-dark(#1e9be6, #66ccff); /* below your level, best control, a 300 */
+  --below-quiet: light-dark(#93d3f5, #3f7f9f);
+  --usual: #6d717b; /* neither good nor bad */
+  --pink-quiet: light-dark(#ffb0d2, #a34d77);
+  /* a skill's row, chosen and pointed at */
+  --row-chosen: light-dark(rgb(31 32 38 / 0.08), color-mix(in srgb, var(--text) 9%, transparent));
+  --row-over: light-dark(rgb(31 32 38 / 0.05), color-mix(in srgb, var(--text) 6%, transparent));
+  /* hit circles that hold a number, and the trail between them */
+  --circle-ring: light-dark(#a3a8b4, #fff);
+  --circle-ground: light-dark(#fff, #0e0f11);
+  --circle-text: light-dark(#4b4f5a, #fff);
+  --trail: light-dark(#8b909d, #fff);
+
+  /* the background (app/Background.css) */
+  --bg-far-1: light-dark(#ffe3ef, #2d2a32);
+  --bg-far-2: light-dark(#fff3f8, #1d1d21);
+  --bg-mid-1: light-dark(#ffd3e5, #312c35);
+  --bg-mid-2: light-dark(#ffe6f0, #232228);
+  --bg-pink-1: #ff8fc1;
+  --bg-pink-2: light-dark(#ff5fa5, #b8447c);
+  --bg-stripe: light-dark(rgb(255 143 193 / 0.6), rgb(255 143 193 / 0.24));
+  --bg-shadow: light-dark(#8d93a1, #0a0a0c);
+  --bg-light: light-dark(rgb(255 120 180 / 0.24), rgb(255 130 185 / 0.14));
+  --bg-light-edge: light-dark(rgb(255 120 180 / 0.09), rgb(255 130 185 / 0.05));
+  --bg-spark: light-dark(#ff2f8a, #fff);
+  --bg-spark-edge: light-dark(rgb(255 102 170 / 0.6), rgb(255 190 220 / 0.55));
+  --bg-shadow-opacity: 0.55; /* light-dark() takes only colours: daylight sets these three below */
+  --bg-front-opacity: 0.17;
+  --bg-dim: 0.9; /* the background 10% dimmer; daylight: not dimmed */
 
   /* a tournament pool's slots (Map Pool Practice): each mod's colour and the soft fill of a slot that holds a map */
   --slot-nm: light-dark(hsl(205 85% 34%), #8fd0ff);
@@ -179,13 +249,13 @@
   /* the charts' colours (canvas can't read CSS variables): the same in light and dark. charts/palette.ts holds the
      same values, held equal by charts/palette.test.ts; CSS uses these for a chart's legend keys */
   --chart-accent: #ff66aa;
-  --chart-good: #88da20;
-  --chart-bad: #ff5a6e;
-  --chart-muted: #9a9a9a;
+  --chart-good: #8fd14f;
+  --chart-bad: #ff3d4a;
+  --chart-muted: #6d717b;
   --chart-info: #66ccff;
-  --chart-miss-red: #ff3b3b;
-  --chart-warn: #ffa51f;
-  --chart-yellow: #ffcc22;
+  --chart-miss-red: #ff3d4a;
+  --chart-warn: #ffc83d;
+  --chart-yellow: #ffc83d;
   --chart-purple: #aa88ff;
   --chart-orange: #ff8e5d;
   --chart-cyan: #2fd3df;
@@ -206,110 +276,23 @@
   --elev-0: none;
   --elev-1: 0 1px 2px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)), 0 2px 8px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.18));
   --elev-2: 0 1px 2px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)), 0 4px 14px light-dark(rgb(0 0 0 / 0.09), rgb(0 0 0 / 0.3));
-  --elev-3: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3)), 0 10px 28px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.5));
+  --elev-3: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3)), 0 10px 28px light-dark(rgb(80 84 95 / 0.32), rgb(0 0 0 / 0.5));
   --elev-4: 0 24px 64px light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.65));
-  --elev-glass: 0 1px 2px light-dark(rgb(70 30 110 / 0.07), rgb(0 0 0 / 0.2)), 0 8px 24px -6px light-dark(rgb(90 40 140 / 0.16), rgb(0 0 0 / 0.22));
-  --btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px light-dark(rgb(120 10 60 / 0.3), rgb(0 0 0 / 0.4)), 0 4px 12px -4px light-dark(rgb(214 30 110 / 0.22), transparent);
-  /* glass buttons: a lit pane on light, the old grey fill on dark */
-  --btn-fill: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
-  --btn-fill-hover: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16));
-  --btn-edge: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / 0.12)), 0 1px 2px light-dark(rgb(70 30 110 / 0.16), transparent);
-  --gloss: linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.08)), rgb(255 255 255 / 0) 55%);
   --hover: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
-  /* a lit top edge and a soft contact shadow: a tile on a card, the page open in the sidebar */
-  --lift: inset 0 1px 0 light-dark(var(--n-0), transparent), 0 1px 3px light-dark(rgb(70 30 110 / 0.1), transparent);
-  --bar-shadow: light-dark(rgb(60 40 100 / 0.22), rgb(0 0 0 / 0.7)); /* under the toolbar, over the status bar */
   --knob-shadow: 0 1px 2px rgb(0 0 0 / 0.3); /* a slider's thumb */
-  --sidebar-edge: light-dark(rgb(255 255 255 / 0.7), transparent);
-  --menu: light-dark(hsl(0 0% 99%), hsl(280 8% 14%)); /* a drop-down list's options */
-  --table-head: light-dark(hsl(270 30% 98% / 0.94), hsl(0 0% 20% / 0.94));
-  --table-head-mica: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12)); /* see-through, over Mica */
-  --focus: 0 0 0 2px transparent, 0 0 0 4px light-dark(hsl(335 76% 47% / 0.9), hsl(332 100% 72% / 0.85));
-  /* ---- layers: a card is a faint white veil with a lit top edge (works on the canvas and over Mica); glass is
-   * for floating chrome. The canvas has a few soft pink, violet and amber lights for the veil to show through;
-   * Mica replaces them on desktop. */
-  --backdrop:
-    radial-gradient(1000px 520px at 28% -6%, light-dark(rgb(255 255 255 / 0.55), transparent), transparent 70%),
-    radial-gradient(900px 500px at 80% 70%, light-dark(rgb(255 255 255 / 0.35), transparent), transparent 70%),
-    radial-gradient(820px 600px at 94% -10%, light-dark(hsl(333 100% 70% / 0.2), hsl(333 100% 56% / 0.15)), transparent 70%),
-    radial-gradient(700px 580px at 2% 40%, light-dark(hsl(268 100% 76% / 0.14), hsl(268 100% 60% / 0.09)), transparent 70%),
-    radial-gradient(760px 520px at 18% 112%, light-dark(hsl(200 100% 70% / 0.14), hsl(205 100% 52% / 0.07)), transparent 70%),
-    radial-gradient(760px 480px at 84% 108%, light-dark(hsl(28 100% 68% / 0.1), hsl(24 100% 55% / 0.04)), transparent 70%);
-  --glass: light-dark(rgb(255 255 255 / 0.42), rgb(84 84 94 / 0.14));
-  /* cards: thinner than glass on light, so the canvas's soft lights show through the frost */
-  --glass-card: light-dark(rgb(255 255 255 / 0.3), rgb(84 84 94 / 0.14));
-  --glass-2: light-dark(rgb(255 255 255 / 0.5), rgb(118 118 128 / 0.14));
-  --glass-edge: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.9), transparent), inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / 0.035)), inset 0 -18px 28px -22px light-dark(rgb(255 255 255 / 0.9), transparent);
-  /* glass: light falls from the top */
-  --sheen: linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.07)), light-dark(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.01)) 60%);
-  --sheen-soft: linear-gradient(118deg, light-dark(rgb(255 255 255 / 0.75), transparent), transparent 45%), linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06)), transparent 55%);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
-  --pane: light-dark(rgb(255 255 255 / 0.66), hsl(0 0% 13% / 0.66));
-  /* dialogs hold forms: denser */
-  --pane-dense: light-dark(rgb(255 255 255 / 0.88), hsl(0 0% 12% / 0.88));
-  --blur-pane: blur(12px) saturate(1.15);
-  --blur-bar: blur(24px) saturate(1.4);
-  /* top and bottom bars: lighter than the canvas on light, black on dark, see-through so scrolled content shows blurred */
-  --bar: light-dark(rgb(255 255 255 / 0.5), rgb(0 0 0 / 0.5));
-  --blur-glass: var(--blur-pane); /* floating panes: a plain blur; an edge-displacement filter smeared the text behind them */
-  --side-glass: light-dark(rgb(255 255 255 / 0.45), hsl(0 0% 7% / 0.45));
-  /* specular edge: 1px ring, bright top-left */
-  --rim: linear-gradient(145deg, light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.33)), light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.04)) 40%, light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)));
-  /* the same ring, quieter, for cards (dark keeps its outline-free look) */
-  --rim-soft: linear-gradient(145deg, light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.055)), light-dark(rgb(255 255 255 / 0.15), rgb(255 255 255 / 0)) 30%, light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0)));
-  --nav-active: light-dark(rgb(255 255 255 / 0.85), color-mix(in srgb, var(--text) 8%, transparent));
-  --overlay: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.6));
+  --menu: var(--popup-dark);
+  --table-head: var(--surface);
+  --focus-ring: light-dark(#1e9be6, #66ccff);
+  --focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--focus-ring);
+  --overlay: light-dark(rgb(0 0 0 / 0.45), rgb(8 8 10 / 0.76));
+
+  --overlay-cover: light-dark(rgb(0 0 0 / 0.5), rgb(8 8 10 / 0.8)); /* behind the loading window */
+  --shadow-bar: 0 6px 18px light-dark(rgb(80 84 95 / 0.18), rgb(0 0 0 / 0.6));
+  --shadow-sidebar: 4px 0 18px light-dark(rgb(80 84 95 / 0.14), transparent);
+  --shadow-status: 0 2px 14px light-dark(rgb(80 84 95 / 0.2), transparent);
+  --shadow-window: 0 18px 60px rgb(0 0 0 / 0.7);
 
   color-scheme: dark;
-}
-
-/* desktop app: the toolbar is the window's title bar, so it is slimmer */
-:root.is-desktop {
-  --toolbar-h: 40px;
-}
-
-/* Windows Mica is the material behind this transparent WebView; dark gets a thin black veil, as Mica's grey reads too light */
-:root.is-mica-desktop {
-  --bg: light-dark(transparent, rgb(0 0 0 / 0.12));
-  --sidebar: transparent;
-  --backdrop: none;
-  /* bars blur what scrolls under them, so they can stay see-through */
-  --bar: light-dark(hsl(0 0% 96% / 0.72), hsl(0 0% 10% / 0.5));
-  --glass: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.09));
-  --glass-card: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.09));
-  /* lighter than the base values, so Mica's tint shows through the cards */
-  --sheen-soft: linear-gradient(118deg, light-dark(rgb(255 255 255 / 0.3), transparent), transparent 45%), linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06)), transparent 55%);
-  --glass-edge: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.45), transparent), inset 0 1px 0 light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.035)), inset 0 -18px 28px -22px light-dark(rgb(255 255 255 / 0.2), transparent);
-}
-
-/* backdrop-filter smears against the transparent WebView's edges, so the scrim only dims and the page is blurred directly;
- * a top-layer dialog is unaffected by that blur */
-.is-mica-desktop .onboarding::before,
-.is-mica-desktop .dialog::backdrop {
-  backdrop-filter: none;
-}
-
-.is-mica-desktop:has(.onboarding, dialog[open]) :is(.sidebar, .workspace__scroll, .statusbar) {
-  filter: blur(6px);
-}
-
-/* no see-through, no outlines to lose: opaque panes and a visible stroke */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root {
-    --pane: light-dark(#fff, hsl(0 0% 12%));
-    --pane-dense: var(--pane);
-    --side-glass: light-dark(#fff, hsl(0 0% 9%));
-    --glass: light-dark(#fff, hsl(0 0% 11%));
-    --glass-card: var(--glass);
-    --glass-2: light-dark(#fff, hsl(0 0% 12%));
-    --bar: light-dark(hsl(0 0% 96%), hsl(0 0% 6%));
-    --blur-pane: none;
-    --blur-bar: none;
-    --blur-glass: none;
-    --grain: none;
-    --sheen: none;
-    --sheen-soft: none;
-  }
 }
 
 @media (prefers-contrast: more) {
@@ -336,9 +319,8 @@
     outline: 2px solid Highlight;
   }
 
-  .sidenav__link.active::after {
-    forced-color-adjust: none;
-    background: Highlight;
+  .sidenav__link.active {
+    outline: 2px solid Highlight;
   }
 
   .segmented__option.checked {
@@ -349,15 +331,24 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
+    --bg-shadow-opacity: 0.42;
+    --bg-front-opacity: 0.32;
+    --bg-dim: 1;
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --bg-shadow-opacity: 0.42;
+  --bg-front-opacity: 0.32;
+  --bg-dim: 1;
 }
 
 @media (max-width: 760px) {
   :root {
+    --page-x: var(--s-4);
+    --page-top: var(--s-5);
+    --section-gap: var(--s-7);
     --gap: var(--s-4);
     --pad: var(--s-4);
   }

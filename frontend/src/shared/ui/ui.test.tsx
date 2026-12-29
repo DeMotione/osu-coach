@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { FileChips } from "./fields";
+import { BigAnswer } from "./BigAnswer";
+import { Step, Steps } from "./Steps";
 import { Stat } from "./values";
 
 const files = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i}`, name: `replay ${i + 1}.osr`, path: `/r/${i}.osr` }));
@@ -40,5 +42,20 @@ describe("Stat", () => {
   it("shows a plain value without one", () => {
     const { container } = render(<Stat label="Plays" value="404" />);
     expect(container.querySelector(".stat__value .hint")).toBeNull();
+  });
+});
+
+describe("Steps", () => {
+  it("is a list of numbered steps, with a trail between them but none after the last", () => {
+    const { container } = render(<Steps><Step n={1}>Warm-up</Step><Step n={2} last>Come back</Step></Steps>);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(container.querySelectorAll(".trail")).toHaveLength(1);
+  });
+});
+
+describe("BigAnswer", () => {
+  it("reads as one line, the number and its words", () => {
+    render(<BigAnswer value="28 days" words="until your next goal" />);
+    expect(screen.getByText(/until your next goal/).closest("p")).toHaveTextContent("28 days until your next goal");
   });
 });

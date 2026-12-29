@@ -18,9 +18,7 @@ const SHARED_CLASSES = ["btn", "input", "select", "textarea", "toggle", "check",
 const STYLE_ALLOWED = ["../app/Layout.tsx", "../charts/Chart.tsx", "../components/ReplayPlayer.tsx"];
 /** Native controls with a look of their own: the theme switch, the table's page field, choice cards, star steps, a
  * share slider. */
-const RAW_CONTROL_ALLOWED = ["../app/Layout.tsx", "../components/MapTable.tsx", "../components/onboarding/parts.tsx", "../components/StarPicker.tsx", "../pages/TappingPage.tsx"];
-/** Radii that are geometry, not a design choice: the ends of the calendar's band around the days picked. */
-const RADIUS_ALLOWED = ["17px 0 0 17px", "0 17px 17px 0"];
+const RAW_CONTROL_ALLOWED = ["../app/Layout.tsx", "../components/MapTable.tsx", "../components/onboarding/parts.tsx", "../components/StarPicker.tsx"];
 const ON_SCALE = new Set([2, 4, 6, 8, 10, 12, 14, 16, 24, 32, 48, 64]);
 
 function problems(check: (path: string, text: string) => string[], files: [string, string][]): string[] {
@@ -79,7 +77,7 @@ describe("one design everywhere (#165)", () => {
         for (const m of text.matchAll(/z-index:\s*-?\d+/g)) out.push(`${at(m.index)}: ${m[0]}: var(--z-…)`);
         for (const m of text.matchAll(/transition:[^;]*?\b(?!0m?s\b)\d*\.?\d+m?s\b[^;]*;/g)) out.push(`${at(m.index)}: transition timing: var(--dur…)`);
         for (const m of text.matchAll(/border-radius:\s*([^;]+);/g))
-          if (/\d+px/.test(m[1]) && !/var\(--radius/.test(m[1]) && !RADIUS_ALLOWED.includes(m[1].trim())) out.push(`${at(m.index)}: border-radius: ${m[1]}: var(--radius…)`);
+          if (/\d+px/.test(m[1]) && !/var\(--radius/.test(m[1])) out.push(`${at(m.index)}: border-radius: ${m[1]}: var(--radius…)`);
         for (const m of text.matchAll(/(?<![\w-])(?:gap|row-gap|column-gap|padding|margin)(?:-[a-z-]+)?:\s*([^;{}]+);/g))
           for (const px of m[1].matchAll(/(?<![\w.(-])-?(\d+)px\b/g))
             if (ON_SCALE.has(Number(px[1]))) out.push(`${at(m.index)}: ${px[0]} on the spacing scale: var(--s-…)`);

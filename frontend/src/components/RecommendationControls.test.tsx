@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import { RecommendationControls } from "./RecommendationControls";
+import { RecommendationControls, type RecommendationOptions } from "./RecommendationControls";
 
 it("applies exact mod search settings while keeping the selected skill controls", () => {
   const onApply = vi.fn();
@@ -76,7 +76,7 @@ it("Star Levels: no comfort, κₛ or relevance to set; the playlist is moved to
   render(<RecommendationControls current="speed" measured={{ speed: 50 }} comfort={6.4} levels={{ speed: 6.82 }} initial={{ comfort: 5, kappa: 0.8 }} onApply={onApply} />);
   fireEvent.click(screen.getByRole("button", { name: /Fine-tune/ }));
   expect(screen.queryByRole("spinbutton", { name: /Comfort difficulty/ })).toBeNull();
-  expect(screen.queryByRole("spinbutton", { name: /Skill star adjustment/ })).toBeNull();
+  expect(screen.queryByRole("spinbutton", { name: /Star adjustment/ })).toBeNull();
   expect(screen.queryByRole("spinbutton", { name: /relevance/ })).toBeNull();
   expect(screen.getByText(/6\.82★: your comfort level moved toward your Tapping speed level/)).toBeTruthy();
   fireEvent.change(screen.getByRole("combobox", { name: "Target skill" }), { target: { value: "consistency" } });
@@ -118,4 +118,17 @@ it("starts from the selection applied last, and applies it again unchanged (#107
   expect(screen.getByRole("spinbutton", { name: "Minimum DT rate" })).toHaveValue(1.2);
   fireEvent.click(screen.getByRole("button", { name: "Show maps" }));
   expect(onApply).toHaveBeenCalledWith(applied);
+});
+
+it("tells the choices made before they are searched for, and what they were again once set back", () => {
+  const drafts: RecommendationOptions[] = [];
+  const onApply = vi.fn();
+  render(<RecommendationControls current="aim" measured={{ aim: 50 }} comfort={6} levelAr={[9, 9.6]} onApply={onApply} onDraft={(d) => drafts.push(d)} />);
+  const first = drafts.at(-1);
+  fireEvent.click(screen.getByRole("button", { name: /Fine-tune/ }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: /Star adjustment/ }), { target: { value: "1" } });
+  expect(drafts.at(-1)).toEqual({ ...first, kappa: 1 });
+  fireEvent.change(screen.getByRole("spinbutton", { name: /Star adjustment/ }), { target: { value: "0.5" } });
+  expect(drafts.at(-1)).toEqual(first);
+  expect(onApply).not.toHaveBeenCalled(); // only Show maps searches
 });

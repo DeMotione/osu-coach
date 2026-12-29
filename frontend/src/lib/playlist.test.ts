@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import {
-  canGoBack, canGoForward, FIRST_ROUND, HISTORY, loadPlaylist, loadSuggestions, moveRound, NO_PLAYLIST, NO_SUGGESTIONS,
-  playlistKey, practised, type Rounds, type SavedPlaylist, savePlaylist, saveSuggestions, stageMaps, useRounds,
+  canGoBack, FIRST_ROUND, HISTORY, loadPlaylist, loadSuggestions, moveRound, NO_PLAYLIST, NO_SUGGESTIONS,
+  playlistKey, practised, type Rounds, type SavedPlaylist, savePlaylist, saveSuggestions, stageMaps, useRounds, withoutMaps,
 } from "./playlist";
 
 describe("stageMaps", () => {
@@ -27,23 +27,19 @@ describe("stageMaps", () => {
 });
 
 describe("moveRound", () => {
-  const go = (...moves: ("back" | "forward" | "other")[]) => moves.reduce<Rounds>(moveRound, FIRST_ROUND);
+  const go = (...moves: ("back" | "other")[]) => moves.reduce<Rounds>(moveRound, FIRST_ROUND);
 
   it("starts with only Other maps", () => {
     expect(canGoBack(FIRST_ROUND)).toBe(false);
-    expect(canGoForward(FIRST_ROUND)).toBe(false);
   });
 
-  it("goes back and forward through the groups shown, Forward only behind the newest", () => {
+  it("goes back through the groups shown, and Other maps through them again to new ones", () => {
     const r = go("other", "other", "back");
     expect(r).toEqual({ at: 1, latest: 2 });
-    expect(canGoBack(r) && canGoForward(r)).toBe(true);
-    expect(go("other", "other", "back", "forward")).toEqual({ at: 2, latest: 2 });
-    expect(canGoForward(go("other", "other", "back", "forward"))).toBe(false);
-  });
-
-  it("brings up a new group after the newest from anywhere in the history", () => {
-    expect(go("other", "other", "back", "back", "other")).toEqual({ at: 3, latest: 3 });
+    expect(canGoBack(r)).toBe(true);
+    expect(go("other", "other", "back", "back", "other")).toEqual({ at: 1, latest: 2 });
+    expect(go("other", "other", "back", "other")).toEqual({ at: 2, latest: 2 });
+    expect(go("other", "other", "back", "other", "other")).toEqual({ at: 3, latest: 3 });
   });
 
   it("keeps the last 20 groups", () => {
@@ -182,5 +178,16 @@ describe("practised", () => {
     expect(practised(saved, null)).toBe(saved);
     expect(practised(saved, "general")).toBe(saved);
     expect(practised(saved, "quadrant")).toBe(saved); // no playlist of its own: the aim weak spots link to aim
+  });
+});
+
+describe("withoutMaps", () => {
+  it("takes the maps removed out of every step and counts them out", () => {
+    const pl = { skill: "aim", stages: [
+      { stage: "Warm-up", eligible: 9, maps: [{ md5: "a" }, { md5: "b" }] }, { stage: "Comfort", eligible: 4, maps: [{ md5: "b" }, { md5: "c" }] },
+    ] } as unknown as Schemas["Playlist"];
+    const left = withoutMaps(pl, new Set(["a"]));
+    expect(left.stages.map((st) => [st.eligible, st.maps.map((m) => m.md5)])).toEqual([[8, ["b"]], [4, ["b", "c"]]]);
+    expect(left.stages[1]).toBe(pl.stages[1]);
   });
 });

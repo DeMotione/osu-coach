@@ -1,0 +1,128 @@
+/* The app's background (Background.tsx). Every number here is the design's: compare the picture before and
+ * after when changing one. */
+.background {
+  --mx: 0; /* the mouse in the window, -0.5 (left) to 0.5 (right) */
+  --my: 0; /* -0.5 (top) to 0.5 (bottom) */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--ground);
+}
+
+/* 2800 x 1600, centred, 60 px above the window: the drift and the mouse never show an edge up to 2560 x 1440 */
+.background__layer {
+  position: absolute;
+  left: 50%;
+  top: -60px;
+  width: 2800px;
+  height: 1600px;
+  margin-left: -1400px;
+  transform-origin: 50% 0;
+  transition: translate var(--dur-parallax) var(--ease-parallax); /* the soft catching up with the mouse */
+  will-change: transform, translate;
+}
+.background__layer svg {
+  display: block;
+}
+
+/* translate = the mouse (away from it), transform = the drift: two properties, so neither overwrites the other */
+.background__layer--far {
+  --dx: 16px;
+  --dy: -10px;
+  translate: calc(var(--mx) * -14px) calc(var(--my) * -10px);
+  animation: background-drift 48s ease-in-out infinite alternate;
+}
+.background__layer--middle {
+  --dx: -26px;
+  --dy: 16px;
+  translate: calc(var(--mx) * -34px) calc(var(--my) * -24px);
+  animation: background-drift 40s ease-in-out infinite alternate;
+}
+.background__layer--front {
+  --dx: 40px;
+  --dy: -26px;
+  opacity: var(--bg-front-opacity);
+  translate: calc(var(--mx) * -64px) calc(var(--my) * -44px);
+  animation: background-drift 32s ease-in-out infinite alternate;
+}
+
+/* the soft pink light that wanders between the far and the middle layer */
+.background__light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1100px;
+  height: 1100px;
+  margin: -550px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bg-light), var(--bg-light-edge) 55%, transparent);
+  animation: background-light 36s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* a glint that lights up now and then on an outlined triangle's edge */
+.background__spark {
+  position: absolute;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bg-spark), var(--bg-spark-edge) 35%, transparent);
+  animation: background-spark 12s ease-in-out infinite;
+}
+.background__spark:nth-of-type(1) { left: 1032px; top: 329px; width: 140px; rotate: -60deg; animation-delay: 0s; }
+.background__spark:nth-of-type(2) { left: 1912px; top: 1297px; width: 180px; rotate: 60deg; animation-delay: -4s; }
+.background__spark:nth-of-type(3) { left: 2428px; top: 678px; width: 120px; rotate: -60deg; animation-delay: -7s; }
+.background__spark:nth-of-type(4) { left: 2500px; top: 150px; width: 200px; rotate: 0deg; animation-delay: -2.5s; }
+.background__spark:nth-of-type(5) { left: 785px; top: 1243px; width: 130px; rotate: 60deg; animation-delay: -9s; }
+
+/* the middle layer: a light blur (20% of a full 40px one), 10% dimmer in dark, over the whole picture, behind the page's tables and text */
+.background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(8px) brightness(var(--bg-dim));
+}
+
+@keyframes background-drift {
+  from { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1)); }
+  to { transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes background-spark {
+  0%, 55%, 100% { opacity: 0; }
+  75% { opacity: 1; }
+}
+@keyframes background-light {
+  0%, 100% { transform: translate(35vw, 15vh); }
+  25% { transform: translate(65vw, 80vh); }
+  50% { transform: translate(95vw, 30vh); }
+  75% { transform: translate(50vw, 55vh); }
+}
+
+/* bigger windows than 2560 x 1440 (4K at 100%, ultrawide): the same picture, larger, so it still fills the window */
+@media (min-width: 2561px), (min-height: 1441px) {
+  .background__layer { scale: 1.5; }
+}
+@media (min-width: 3841px), (min-height: 2161px) {
+  .background__layer { scale: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background__layer,
+  .background__light,
+  .background__spark {
+    animation: none;
+    transition: none;
+  }
+  .background__light { transform: translate(60vw, 30vh); }
+}
+
+/* the drawing's colours, from the tokens: they win over the ones written in the SVG (Background.tsx) */
+#bg-far stop:first-child { stop-color: var(--bg-far-1); }
+#bg-far stop:last-child { stop-color: var(--bg-far-2); }
+#bg-mid stop:first-child { stop-color: var(--bg-mid-1); }
+#bg-mid stop:last-child { stop-color: var(--bg-mid-2); }
+#bg-pink stop:first-child { stop-color: var(--bg-pink-1); }
+#bg-pink stop:last-child { stop-color: var(--bg-pink-2); }
+#bg-stripe stop:first-child { stop-color: var(--bg-stripe); stop-opacity: 1; }
+.background__layer--middle polygon[filter] { fill: var(--bg-shadow); opacity: var(--bg-shadow-opacity); }

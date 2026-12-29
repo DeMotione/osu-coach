@@ -28,6 +28,14 @@ function stableInstall(): string {
   return root;
 }
 
+/** Add a folder to read on the Replays page: Add folder opens the field its path is pasted in. */
+async function addFolder(page: Page, folder: string) {
+  await page.getByRole("button", { name: "Add folder" }).click();
+  await page.getByRole("textbox", { name: /^Folder/ }).fill(folder);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText(folder, { exact: true })).toBeVisible();
+}
+
 /** The setup guide's dialog fits the window: nothing scrolls sideways, in the page or in the step. */
 async function guideProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
@@ -84,11 +92,9 @@ const PAGES = [
   ["/aim", "Aim"],
   ["/tapping", "Tapping"],
   ["/sliders-reading", "Sliders & Reading"],
-  ["/tips", "Tips"],
-  ["/setup", "Setup Settings"],
-  ["/maps", "Skill Development"],
-  ["/skills", "Goals & Training"],
-  ["/skills?tab=playlist", "Goals & Training"],
+  ["/practice", "Practice"],
+  ["/goals", "Goals"],
+  ["/gear", "Gear"],
   ["/replays", "Your replays"],
   ["/settings", "Settings"],
 ] as const;
@@ -127,14 +133,14 @@ test.describe("after the setup", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
     await page.goto("/replays");
-    await page.getByLabel("Extra folders (one per line)").fill(playsFolder());
+    await addFolder(page, playsFolder());
     await page.getByRole("button", { name: "Scan" }).click();
     await expect(page.getByText(/^Found 10 osu!standard replays/)).toBeVisible({ timeout: 120_000 });
     // the scan finds every replay; how many of them to analyse is chosen in the Analyse card (#36)
     const card = (title: string) => page.locator(".card", { has: page.getByRole("heading", { name: title }) });
     await expect(card("1 · Find replays").getByRole("radiogroup", { name: "Replays to read" })).toHaveCount(0);
     await expect(card("2 · Analyse").getByRole("radiogroup", { name: "Replays to read" })).toBeVisible();
-    await page.getByLabel("Player").selectOption("*");
+    await page.getByRole("combobox", { name: "Player" }).selectOption("*");
     await expect(page.getByText(/10 replays of all players will be analysed/)).toBeVisible();
     await page.getByRole("button", { name: "Analyse replays" }).click();
     await expect(page.getByText(/^Analysed 10 replays/)).toBeVisible({ timeout: 300_000 });
@@ -278,7 +284,7 @@ test.describe("after the setup", () => {
   });
 
   test("map tables are tables at the desktop app's opening size, tidy cards when narrower (#31)", async ({ page }) => {
-    for (const path of ["/maps", "/skills?tab=playlist"]) {
+    for (const path of ["/practice"]) {
       for (const [width, mode] of [[1280, "table"], [1100, "cards"], [390, "cards"]] as const) {
         await page.setViewportSize({ width, height: 820 });
         await page.goto(path);
@@ -302,8 +308,8 @@ test.describe("after the setup", () => {
     }
   });
 
-  test("Add goal opens a dialog with a button per skill; a skill with a goal can't get a second one", async ({ page }) => {
-    await page.goto("/skills");
+  test("Add goal opens a dialog with a button per skill; a skill with a goal has it changed, never a second one", async ({ page }) => {
+    await page.goto("/goals");
     await page.getByRole("button", { name: "Add goal" }).click();
     const dialog = page.getByRole("dialog", { name: "Add a goal" });
     await expect(dialog).toBeVisible();
@@ -315,16 +321,23 @@ test.describe("after the setup", () => {
     await dialog.getByRole("button", { name: "Add goal" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator(".goal__title").filter({ hasText: name })).toBeVisible();
-    // the dialog again: that skill is taken now, and listed under Your goals
+    // the dialog again: that skill can be chosen, and its goal is changed instead of getting a second one
     await page.getByRole("button", { name: "Add goal" }).click();
-    await expect(dialog.locator(".chip").filter({ hasText: name })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: new RegExp(`^${name}`) })).toBeDisabled();
+    const taken = dialog.getByRole("button", { name: new RegExp(`^${name}`) });
+    await expect(taken).toContainText("goal set");
+    await taken.click();
+    await dialog.getByRole("button", { name: "8 weeks" }).click();
+    await expect(dialog.getByRole("button", { name: "Add goal" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Change goal" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator(".goal__title").filter({ hasText: name })).toHaveCount(1);
+    await page.getByRole("button", { name: "Add goal" }).click();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
 
-  test("playlist stages show five maps each; Other maps shows the next five, Back and Forward go between them", async ({ page }) => {
-    for (const path of ["/skills?tab=playlist", "/maps"]) {
+  test("playlist stages show five maps each; Other maps shows the next five, Back returns to the ones before", async ({ page }) => {
+    for (const path of ["/practice"]) {
       await page.goto(path);
       const tables = page.locator(".map-table");
       await expect(tables.first()).toBeVisible({ timeout: 60_000 });
@@ -334,33 +347,30 @@ test.describe("after the setup", () => {
       if (await stage.count()) {
         const firstMap = () => stage.locator(".map-table tbody tr").first().locator("td").first().innerText();
         const back = stage.getByRole("button", { name: "Back" });
-        const forward = stage.getByRole("button", { name: "Forward" });
         const before = await firstMap();
         await expect(stage.getByText(/showing 1–5 of \d+/)).toBeVisible();
-        // both arrows stay in place (no buttons shifting under the pointer), off where there is nothing that way:
-        // Back at the first group, Forward at the newest one (#150)
+        // Back stays in place (no buttons shifting under the pointer), off at the first group; there is no Forward:
+        // after Back, Other maps goes to the group already seen (#150)
         await expect(back).toBeDisabled();
-        await expect(forward).toBeDisabled();
+        await expect(stage.getByRole("button", { name: "Forward" })).toHaveCount(0);
         await stage.getByRole("button", { name: "Other maps" }).click();
         await expect(stage.getByText(/showing 6–\d+ of \d+/)).toBeVisible();
         const second = await firstMap();
         expect(second).not.toBe(before);
-        await expect(forward).toBeDisabled(); // the newest group
         await back.click();
         await expect(stage.getByText(/showing 1–5 of \d+/)).toBeVisible();
         expect(await firstMap(), path).toBe(before);
         await expect(back).toBeDisabled();
-        await forward.click();
+        await stage.getByRole("button", { name: "Other maps" }).click();
         await expect(stage.getByText(/showing 6–\d+ of \d+/)).toBeVisible();
         expect(await firstMap(), path).toBe(second);
-        await expect(forward).toBeDisabled();
       }
       expect(await layoutProblems(page), path).toEqual([]);
     }
   });
 
   test("Get the playlist into osu!: lazer is one step, and no stray line tops a column beside another (#168)", async ({ page }) => {
-    for (const path of ["/skills?tab=playlist", "/maps"]) {
+    for (const path of ["/practice"]) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(path);
       const panel = page.locator(".card").filter({ has: page.getByRole("heading", { name: /^Get .* into osu!/ }) });
@@ -379,7 +389,7 @@ test.describe("after the setup", () => {
 
   test("F(m)'s calculation opens on top of everything, also below the last map of a stage (#167)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/skills?tab=playlist");
+    await page.goto("/practice");
     const stage = page.locator(".card").filter({ has: page.locator(".map-breakdown") }).first();
     await expect(stage).toBeVisible({ timeout: 60_000 });
     const last = stage.locator(".map-breakdown").last();
@@ -455,47 +465,54 @@ test.describe("after the setup", () => {
     const files = (r: (typeof INDEX)[number]) => [path.join(RES, "replays", r.replay), path.join(RES, "maps", `${r.md5}.osu`)];
     const library = async () => (await (await request.get("/api/library")).json()) as { replays: number; files: unknown[] };
     await page.goto("/replays");
-    await page.getByText("Only these files", { exact: true }).click();
-    // the drop zone of this mode replaces the other one: drop only once it is there
-    await expect(page.getByText(/^Drop the replay files to analyse/)).toBeVisible();
     const drop = page.locator(".dropzone input[type=file]");
+    const mode = async () => (await (await request.get("/api/settings")).json()).source_mode;
     await drop.setInputFiles([...files(mine[0]), ...files(mine[1])]);
+    await page.getByText("Use only the added files", { exact: true }).click();
+    await expect.poll(mode).toBe("files");
     await page.getByRole("button", { name: "Scan", exact: true }).click();
     await expect.poll(async () => (await library()).replays, { timeout: 120_000 }).toBe(2);
     // later (the page opened again): the two are still there, and one more joins them
     await page.reload();
-    await expect(page.getByText("Added files (4)", { exact: true })).toBeVisible();
+    await expect(page.getByText("Added files", { exact: true })).toBeVisible();
+    await expect(page.getByText("4 files", { exact: true })).toBeVisible();
     await drop.setInputFiles(files(mine[2]));
-    await expect(page.getByText(/^Added files \(6\) · 2 new/)).toBeVisible();
+    await expect(page.getByText("6 files, 2 new", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Scan", exact: true }).click();
     await expect.poll(async () => (await library()).replays, { timeout: 120_000 }).toBe(3);
     expect(await layoutProblems(page)).toEqual([]);
-    await page.getByRole("button", { name: "Clear", exact: true }).click();
-    await expect(page.getByText(/^Added files \(/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove the added files" }).click();
+    await expect(page.getByText("Added files", { exact: true })).toHaveCount(0);
     expect((await library()).files).toEqual([]);
-    await page.getByText(/^My replays/).click(); // back to the osu! installs for the tests after this one
+    await expect.poll(mode).toBe("library"); // no files left to read only: back to the osu! installs and folders
   });
 
   test("players of deleted replays leave the Analyse card at the next scan (#35)", async ({ page }) => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "osu-coach-deleted-"));
     for (const r of INDEX.filter((x) => x.replay.startsWith("mot1one__")).slice(0, 2))
       fs.copyFileSync(path.join(RES, "replays", r.replay), path.join(folder, r.replay));
-    const folders = page.getByLabel("Extra folders (one per line)");
+    const removeFolders = async () => {
+      const remove = page.getByRole("button", { name: "Remove this folder" });
+      while (await remove.count()) await remove.first().click();
+    };
     const scan = async (found: number) => {
       await page.getByRole("button", { name: "Scan", exact: true }).click();
       await expect(page.getByText(new RegExp(`^Found ${found} osu!standard replays`))).toBeVisible({ timeout: 120_000 });
     };
     await page.goto("/replays");
-    await folders.fill(folder);
+    await expect(page.getByRole("button", { name: "Add folder" })).toBeVisible();
+    await removeFolders();
+    await addFolder(page, folder);
     await scan(2);
-    await expect(page.getByLabel("Player")).toContainText("Mot1one");
+    await expect(page.getByRole("combobox", { name: "Player" })).toContainText("Mot1one");
     // the replays are deleted, then scanned again: nobody is left to analyse
     for (const f of fs.readdirSync(folder)) fs.rmSync(path.join(folder, f));
     await scan(0);
     await expect(page.getByText(/^No osu!standard replays found there/)).toBeVisible();
-    await expect(page.getByLabel("Player")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Player" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Analyse replays" })).toBeDisabled();
-    await folders.fill(playsFolder()); // back to the sample plays for the tests after this one
+    await removeFolders();
+    await addFolder(page, playsFolder()); // back to the sample plays for the tests after this one
     await scan(10);
   });
 });
@@ -555,7 +572,7 @@ test("the setup guide: osu! folder, playstyle, replays, tour", async ({ page, re
     expect(await guideProblems(page)).toEqual([]);
     await guide.getByRole("button", { name: "Next", exact: true }).click();
   }
-  await expect(guide.getByText("Goals & Training")).toBeVisible();
+  await expect(guide.getByText("Goals", { exact: true })).toBeVisible();
   await guide.getByRole("button", { name: "Finish the tour" }).click();
 
   // 5 · done: on to the Overview, and the guide stays closed
@@ -566,8 +583,8 @@ test("the setup guide: osu! folder, playstyle, replays, tour", async ({ page, re
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await (await request.get("/api/settings")).json()).onboarded).toBe(true);
 
-  // what was entered is on Setup Settings, always shown (#199); the guide opens again from the toolbar
-  await page.goto("/setup");
+  // what was entered is on Gear, always shown (#199); the guide opens again from the toolbar
+  await page.goto("/gear");
   await expect(page.getByRole("spinbutton", { name: "Mouse DPI" })).toHaveValue("1600");
   await expect(page.getByRole("spinbutton", { name: "Actuation point (mm)" })).toHaveValue("0.4");
   await page.getByRole("button", { name: "Setup guide" }).click();

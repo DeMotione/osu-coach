@@ -88,7 +88,7 @@ describe("Overaim and underaim", () => {
     q.setup = { ...MOUSE, mouse_dpi: null };
     show();
     expect(within(way("Overaim")).getAllByText(/^\d+ px$/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Set your mouse DPI in Setup/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Setup Settings" })).toHaveAttribute("href", "/setup");
+    expect(screen.getByText(/Set your mouse DPI in Gear/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Gear" })).toHaveAttribute("href", "/gear");
   });
 });

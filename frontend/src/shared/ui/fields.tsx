@@ -61,6 +61,10 @@ export interface Option<T> {
   disabled?: boolean;
   /** Shown when pointing at the option (e.g. why it is disabled). */
   title?: string;
+  /** a line under the label (``look="tiles"``) */
+  note?: ReactNode;
+  /** its name for a screen reader, when ``label`` isn't plain words (``look="tiles"``) */
+  name?: string;
 }
 
 export function Segmented<T extends string | number>({
@@ -70,6 +74,7 @@ export function Segmented<T extends string | number>({
   label,
   block = false,
   size,
+  look,
 }: {
   options: Option<T>[];
   value: T | null; // null: none chosen yet
@@ -78,9 +83,11 @@ export function Segmented<T extends string | number>({
   block?: boolean;
   /** "sm": a compact one, for a toolbar */
   size?: "sm";
+  /** "tiles": each choice a tile with its radio, its label and a ``note`` under it (a setting of the whole app) */
+  look?: "tiles";
 }) {
   const name = useId();
-  const cls = ["segmented", block ? "segmented--block" : "", size ? `segmented--${size}` : ""].filter(Boolean).join(" ");
+  const cls = ["segmented", block ? "segmented--block" : "", size ? `segmented--${size}` : "", look ? `segmented--${look}` : ""].filter(Boolean).join(" ");
   return (
     <div className={cls} role="radiogroup" aria-label={label}>
       {options.map((o) => (
@@ -94,9 +101,17 @@ export function Segmented<T extends string | number>({
             name={name}
             checked={o.value === value}
             disabled={o.disabled}
+            aria-label={look ? (o.name ?? (typeof o.label === "string" ? o.label : undefined)) : undefined}
             onChange={() => onChange(o.value)}
           />
-          {o.label}
+          {look ? (
+            <span className="segmented__words">
+              <span className="segmented__label">{o.label}</span>
+              {o.note && <span className="segmented__note">{o.note}</span>}
+            </span>
+          ) : (
+            o.label
+          )}
         </label>
       ))}
     </div>
@@ -188,7 +203,8 @@ export function Tabs<T extends string>({
  * Where files are dropped. Without ``action`` the whole area is a button that opens the file chooser; with it, the area
  * only takes drops and the chooser opens from a button labelled ``action``. ``size``: ``large``, the page's main drop
  * area (a bigger icon and title, a primary button), filling the height its container gives it; ``strip``, one line
- * (icon, text, button) under something already added. ``onSkipped`` is told first, on every drop or choice, which
+ * (icon, text, button) under something already added; ``plain``, only its title in a dashed frame, beside
+ * buttons that say what to add. ``onSkipped`` is told first, on every drop or choice, which
  * files don't match ``accept`` (none: an empty list); without it they are left out. ``busy``: the files are being read; nothing more is taken meanwhile.
  */
 export function Dropzone({
@@ -210,7 +226,7 @@ export function Dropzone({
   title: ReactNode;
   help?: ReactNode;
   action?: ReactNode;
-  size?: "large" | "strip";
+  size?: "large" | "strip" | "plain";
   busy?: boolean;
   className?: string;
 }) {
@@ -249,9 +265,9 @@ export function Dropzone({
         take(e.dataTransfer.files);
       }}
     >
-      <IconUpload width={icon} height={icon} className="dropzone__icon" />
+      {size !== "plain" && <IconUpload width={icon} height={icon} className="dropzone__icon" />}
       <span className="dropzone__title">
-        <strong>{title}</strong>
+        {size === "plain" ? title : <strong>{title}</strong>}
         {size === "strip" && help && <> {help}</>}
       </span>
       {help && size !== "strip" && <span className="small">{help}</span>}

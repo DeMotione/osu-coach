@@ -1,0 +1,124 @@
+/* shared/ui/Steps.css: the styles of Steps.tsx */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 20px;
+  margin: 0;
+}
+
+.step__mark {
+  position: relative;
+}
+
+.step__circle {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 4px solid var(--circle-ring);
+  border-radius: 50%;
+  background: var(--circle-ground);
+  color: var(--circle-text);
+  font-family: var(--font-display);
+  font-size: var(--t-circle);
+  font-weight: 600;
+}
+
+.step__content {
+  min-width: 0;
+  padding: var(--s-4) 0 var(--section-gap);
+}
+
+.step:last-child .step__content {
+  padding-bottom: 0;
+}
+
+.trail {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.trail i {
+  flex: none;
+  width: 14px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--trail);
+  animation: trail-follow 2.6s linear infinite;
+}
+
+.trail--down {
+  position: absolute;
+  inset: 76px auto 12px 50%;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--s-3-5);
+  overflow: hidden;
+  translate: -50%;
+}
+
+.trail--down i {
+  width: 5px;
+  height: 14px;
+}
+
+/* one after the other: 16 to a round, so the light runs on without a jump */
+.trail i:nth-child(16n + 1) { animation-delay: -2.4375s; }
+.trail i:nth-child(16n + 2) { animation-delay: -2.2750s; }
+.trail i:nth-child(16n + 3) { animation-delay: -2.1125s; }
+.trail i:nth-child(16n + 4) { animation-delay: -1.9500s; }
+.trail i:nth-child(16n + 5) { animation-delay: -1.7875s; }
+.trail i:nth-child(16n + 6) { animation-delay: -1.6250s; }
+.trail i:nth-child(16n + 7) { animation-delay: -1.4625s; }
+.trail i:nth-child(16n + 8) { animation-delay: -1.3000s; }
+.trail i:nth-child(16n + 9) { animation-delay: -1.1375s; }
+.trail i:nth-child(16n + 10) { animation-delay: -0.9750s; }
+.trail i:nth-child(16n + 11) { animation-delay: -0.8125s; }
+.trail i:nth-child(16n + 12) { animation-delay: -0.6500s; }
+.trail i:nth-child(16n + 13) { animation-delay: -0.4875s; }
+.trail i:nth-child(16n + 14) { animation-delay: -0.3250s; }
+.trail i:nth-child(16n + 15) { animation-delay: -0.1625s; }
+.trail i:nth-child(16n + 16) { animation-delay: 0.0000s; }
+
+@keyframes trail-follow {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail i {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+@container page (max-width: 640px) {
+  .step {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+
+  .step__circle {
+    width: 40px;
+    height: 40px;
+    border-width: 3px;
+    font-size: var(--t-field);
+  }
+
+  .step__content {
+    padding-top: var(--s-1);
+  }
+
+  .trail--down {
+    top: 52px;
+  }
+}

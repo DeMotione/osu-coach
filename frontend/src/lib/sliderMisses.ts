@@ -1,5 +1,5 @@
 /**
- * Slider misses by length and speed (the Sliders & Reading page): the counts of the speeds picked, added up per
+ * Slider misses by length and speed (the Sliders & Reading page): the counts of the speed picked, added up per
  * length, and which lengths and speeds are clearly worse. They are counts of whole sliders, so the test is the exact
  * one: 6 of 16 missed says a lot, 1 of 16 doesn't, and neither depends on having 40 of them.
  */
@@ -21,15 +21,15 @@ export const missed = (s: Pick<Step, "head" | "broke">) => s.head + s.broke;
 const sum = (steps: Step[], step = 0): Step =>
   steps.reduce((a, s) => ({ step, n: a.n + s.n, head: a.head + s.head, broke: a.broke + s.broke }), { step, n: 0, head: 0, broke: 0 });
 
-/** All the sliders of the speeds picked (none picked: every speed). */
-export const total = (m: Misses, speeds: number[]): Step =>
-  sum(m.cells.filter((c) => !speeds.length || speeds.includes(c.speed)).map((c) => ({ step: 0, n: c.n, head: c.head, broke: c.broke })));
+/** All the sliders of the speed picked (null: every speed). */
+export const total = (m: Misses, speed: number | null = null): Step =>
+  sum(m.cells.filter((c) => speed === null || c.speed === speed).map((c) => ({ step: 0, n: c.n, head: c.head, broke: c.broke })));
 
 const steps = (top: number) => Array.from({ length: top + 1 }, (_, i) => i);
 
-/** Per length, 0–1 to ``length_top`` and longer, for the speeds picked (none picked: every speed). */
-export const byLength = (m: Misses, speeds: number[]): Step[] =>
-  steps(m.length_top).map((length) => ({ ...total({ ...m, cells: m.cells.filter((c) => c.length === length) }, speeds), step: length }));
+/** Per length, 0–1 to ``length_top`` and longer, for the speed picked (null: every speed). */
+export const byLength = (m: Misses, speed: number | null = null): Step[] =>
+  steps(m.length_top).map((length) => ({ ...total({ ...m, cells: m.cells.filter((c) => c.length === length) }, speed), step: length }));
 
 /** Per speed, 0 to ``speed_top`` and faster, over every length. */
 export const bySpeed = (m: Misses): Step[] =>
@@ -76,7 +76,7 @@ export function standing(s: Step, average: number | null): Standing {
 
 export type JudgedStep = Judged & Step;
 
-/** Steps against your average over all your sliders, whichever speeds are picked. */
+/** Steps against your average over all your sliders, whichever speed is picked. */
 export function judgeSteps(list: Step[], average: number | null, label: (step: number) => string): JudgedStep[] {
   return list.map((s) => {
     const rate = s.n ? missed(s) / s.n : null;
@@ -84,9 +84,9 @@ export function judgeSteps(list: Step[], average: number | null, label: (step: n
   });
 }
 
-/** "2–3" circle widths long; "8+" for the last step. */
-export const lengthLabel = (top: number) => (step: number) => (step >= top ? `${top}+` : `${step}–${step + 1}`);
-/** The speed as its button says it; "16+" for the last step. */
+/** "2-3" circle widths long; "8+" for the last step. */
+export const lengthLabel = (top: number) => (step: number) => (step >= top ? `${top}+` : `${step}-${step + 1}`);
+/** The speed as its tile says it; "16+" for the last step. */
 export const speedLabel = (top: number) => (step: number) => (step >= top ? `${top}+` : String(step));
 
 export interface Stretch extends Step {
@@ -112,15 +112,23 @@ export function worseStretches(judged: JudgedStep[], average: number | null): St
 export const lengthWords = (from: number, to: number, top: number) =>
   to >= top ? `${from} circle widths or longer` : `${from} to ${to + 1} circle widths long`;
 
-/** Speeds in order, neighbours together: "speed 13", "speeds 4 and 13–15", "speeds 13 and up". */
-export function speedWords(speeds: number[], top: number): string {
-  const runs: [number, number][] = [];
-  for (const s of [...speeds].sort((a, b) => a - b)) {
-    const last = runs[runs.length - 1];
-    if (last && last[1] === s - 1) last[1] = s;
-    else runs.push([s, s]);
-  }
-  const words = runs.map(([a, b]) => (b >= top ? `${a} and up` : a === b ? String(a) : `${a}–${b}`));
-  const list = words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : (words[0] ?? "");
-  return `speed${speeds.length > 1 || runs.some(([, b]) => b >= top) ? "s" : ""} ${list}`;
+/** "13", "12 to 14", "12 and up". */
+export const speedWords = (from: number, to: number, top: number) => (to >= top ? `${from} and up` : from === to ? String(from) : `${from} to ${to}`);
+
+/** The sliders a player misses clearly more than usual: a stretch of ball speeds or of lengths. */
+export interface WeakSliders extends Stretch {
+  by: "speed" | "length";
+  /** the share of them missed, and how many times the average that is */
+  rate: number;
+  ratio: number;
+}
+
+/** Your worst stretch of speeds and your worst stretch of lengths, the one costing the most misses first. */
+export function weakSliders(m: Misses): WeakSliders[] {
+  const all = total(m);
+  const average = all.n ? missed(all) / all.n : 0;
+  const worst = (by: WeakSliders["by"], list: Step[]) =>
+    worseStretches(judgeSteps(list, average, String), average).slice(0, 1).map((s) => ({ ...s, by, rate: missed(s) / s.n, ratio: missed(s) / s.n / average }));
+  const excess = (s: Step) => missed(s) - s.n * average;
+  return [...worst("speed", bySpeed(m)), ...worst("length", byLength(m))].sort((a, b) => excess(b) - excess(a));
 }

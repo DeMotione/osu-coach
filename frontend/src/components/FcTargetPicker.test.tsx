@@ -87,7 +87,7 @@ it("a replay at a custom DT speed is the target at that speed", () => {
 it("takes a beatmap link from the dialog", () => {
   const changes: Partial<Request>[] = [];
   render(<Picker changes={changes} />);
-  fireEvent.click(screen.getByRole("button", { name: "Replay file or beatmap link…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Replay file or beatmap link" }));
   const dialog = screen.getByRole("dialog", { name: "Replay file or beatmap link" });
   expect(screen.getByRole("button", { name: "Use this beatmap" })).toBeDisabled();
   fireEvent.change(screen.getByRole("textbox", { name: "Beatmap link" }), { target: { value: " https://osu.ppy.sh/beatmapsets/1#osu/2 " } });
@@ -107,7 +107,7 @@ it("takes a replay file from the dialog with its mods, and says why one can't be
     fireEvent.change(input, { target: { files: [new File(["osr"], name)] } });
     await waitFor(() => expect(replayAt).toHaveBeenCalledWith(`uploads/${name}`));
   };
-  fireEvent.click(screen.getByRole("button", { name: "Replay file or beatmap link…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Replay file or beatmap link" }));
   await drop("relax.osr", replay("uploads/relax.osr", "Some – Map [Hard]", "RX", 0.99, false));
   expect(await screen.findByText(/This replay can't be used: relax/)).toBeInTheDocument();
   expect(changes).toEqual([]);

@@ -1,6 +1,6 @@
 /**
  * Behaviour: Detailed Map Analysis shows my tablet area beside the replay, the replay's result at its end, plays the
- * map's music with it, and picks a replay in a window opened from under the tablet (#199). A failing test here means the app broke a rule: fix the
+ * map's music with it, and picks a replay in a window opened from the top of the page (#199). A failing test here means the app broke a rule: fix the
  * code, not the test (see "Behaviour tests" in AGENTS.md).
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -145,15 +145,17 @@ describe("Hearing a replay", () => {
 });
 
 describe("Picking a replay", () => {
-  it("opens a window from under my tablet where I search my replays and pick one, or drop my own file (#199)", () => {
+  it("opens a window from the top of the page where I search my replays and pick one, or drop my own file (#199)", () => {
     render(
       <MemoryRouter>
         <CheckPage />
       </MemoryRouter>,
     );
-    const tablet = screen.getByRole("heading", { name: /Tablet area/ }).closest("section") as HTMLElement;
+    const tablet = screen.getByRole("heading", { name: /Tablet area/ });
+    const pick = screen.getByRole("button", { name: "Pick a replay" });
+    expect(pick.compareDocumentPosition(tablet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(within(tablet).getByRole("button", { name: "Pick a replay" }));
+    fireEvent.click(pick);
     const dialog = screen.getByRole("dialog", { name: "Pick a replay" });
     expect(within(dialog).getByText("Check a replay file")).toBeInTheDocument();
     const rows = () => within(within(dialog).getByRole("table", { name: "Your replays" })).getAllByRole("row").slice(1);

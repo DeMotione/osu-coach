@@ -1,32 +1,313 @@
-/* pages/ReplaysPage.css: the styles of ReplaysPage.tsx (#165) */
+/* pages/ReplaysPage.css: the styles of ReplaysPage.tsx: the two steps side by side over the table; on a wide page
+ * the steps under each other on the left and the table beside them (the numbers are the design's) */
 
-/* the osu! installs a scan reads (their folders): a long path breaks anywhere */
-.installs-read {
-  margin: 0;
-  overflow-wrap: anywhere;
+.replays {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 72px;
 }
 
-/* the files added by hand, with how many and a way to forget them */
-.added-files {
+.replays__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 476fr) minmax(0, 536fr);
+  gap: var(--s-7) 80px;
+}
+
+/* ---- a step */
+.replay-step { gap: 22px; }
+
+.replay-step__head { display: flex; align-items: center; gap: 20px; }
+
+.replay-step__head > .step__circle { flex: none; }
+
+.replay-step__title p { color: var(--text-2); }
+
+.replay-step__title .card__title { white-space: nowrap; }
+
+/* the trail crosses the gap to the second step: its last bar is out of the card, and the others spread up to it.
+   contain: that is painted only, so the card isn't wider for it (it would count as overflowing) */
+.replay-step__head > .trail:not(.trail--down) { contain: layout; }
+
+.replay-step__head > .trail:not(.trail--down) i:last-child { margin-right: -60px; }
+
+.replay-step__head > .trail--down { display: none; }
+
+/* side by side: the first step's title before its circle, so the circle and the trail lead on to the second */
+.replay-step:first-child .replay-step__title { order: -1; }
+
+.replay-step__body {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-}
-
-.added-files__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-}
-
-.cell-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-width: 110px;
-}
-
-.cell-bar .meter {
   flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.replay-step__body > .switch { align-self: flex-start; }
+
+/* it waits for the step before it */
+.replay-step--waiting .replay-step__head { opacity: 0.45; }
+
+.replays__first { font-family: var(--font-display); font-size: var(--t-field); font-weight: 500; }
+
+.replays__text { color: var(--text-2); overflow-wrap: anywhere; }
+
+.replay-step .answer__note { overflow-wrap: anywhere; }
+
+.replays__link { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+.replays__link:hover { color: var(--accent-text); }
+
+.replay-step .switch { gap: var(--s-3-5); font-family: var(--font-display); font-size: var(--t-lg); font-weight: 500; }
+
+/* ---- step 1 */
+.replays__add { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+
+.replays__add .btn { padding: 0 var(--s-4) 0 var(--s-3); background: var(--tile-on); font-weight: 500; }
+
+.replays__add .btn:hover { background: var(--btn-grey); }
+
+.replays__add .btn svg { width: 20px; height: 20px; }
+
+.replays__folder { display: flex; align-items: flex-end; gap: var(--s-3); }
+
+.replays__folder .field { flex: 1; }
+
+.replays__sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3-5); min-width: 0; }
+
+.replays__sources .switch { justify-self: start; }
+
+.replays__source { display: flex; align-items: center; gap: var(--s-4); min-height: 48px; border-bottom: 1px solid var(--line); }
+
+.replays__source + .replays__source { margin-top: calc(-1 * var(--s-3-5)); }
+
+.replays__source-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.replays__source-note { color: var(--text-2); }
+
+.replays__source .btn svg { width: 20px; height: 20px; }
+
+.replays .dropzone--plain { height: 148px; }
+
+.replays:has(.replays__source) .dropzone--plain { height: 72px; }
+
+.replays__scan { height: 44px; font-size: var(--t-nav); }
+
+.replays__scan-word { text-transform: lowercase; }
+
+/* the step's button, at the foot of the taller step */
+.replays__go { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4) var(--s-5); margin-top: auto; }
+
+/* ---- step 2 */
+.replays__who { display: flex; flex-wrap: wrap; gap: 20px var(--s-6); }
+
+.replays__who .field { flex: 1 1 130px; gap: var(--s-0-5); }
+
+.replays__who .field:first-child { flex: 1.6 1 220px; }
+
+.replays__which { display: flex; flex-wrap: wrap; gap: 20px var(--s-7); }
+
+.replays__which .segmented { gap: var(--s-1) 28px; }
+
+.replays__which .segmented__option { min-height: 40px; color: var(--muted); font-size: var(--t-field); }
+
+.replays__which .segmented__option:is(:hover, .checked) { color: var(--text); }
+
+.replays__use { min-height: 42px; color: var(--text-2); font-size: var(--t-base); line-height: 21px; }
+
+.replays__go .btn--primary { padding: 0 var(--s-5); }
+
+.replays__estimate { flex: 1 1 220px; color: var(--text-2); font-size: var(--t-base); line-height: 20px; overflow-wrap: anywhere; }
+
+.replays__estimate strong { color: var(--text); font-weight: 400; }
+
+/* ---- the table */
+.analysed-replays { gap: var(--s-3); }
+
+.analysed-replays .card__head { align-items: center; }
+
+.analysed-replays .card__actions { gap: var(--s-3); }
+
+/* it scrolls by itself, so the buttons above it and the steps beside it stay in view */
+.analysed-replays .table-wrap { position: relative; max-height: max(460px, calc(100dvh - 240px)); }
+
+.analysed-replays .table { min-width: 880px; table-layout: fixed; }
+
+.analysed-replays .table :is(td, th) { padding: var(--s-1) 0; }
+
+.analysed-replays .table :is(td, th):first-child { padding-left: var(--s-3); }
+
+.analysed-replays .table :is(td, th):last-child { padding-right: var(--s-3); }
+
+.analysed-replays .table tbody td { height: 45px; padding-block: 0; }
+
+.analysed-replays .table td:nth-child(2) { padding-right: var(--s-4); }
+
+.analysed-replays .table :is(td, th):nth-child(5) { padding-inline: var(--s-2); }
+
+.analysed-replays .col-played { width: 12%; }
+
+.analysed-replays .col-map { width: 23%; }
+
+.analysed-replays .col-mods { width: 9%; }
+
+.analysed-replays .col-stars { width: 6%; }
+
+.analysed-replays .col-weight { width: 13%; }
+
+.analysed-replays .col-acc { width: 8%; }
+
+.analysed-replays .col-combo,
+.analysed-replays .col-miss { width: 7%; }
+
+.analysed-replays .col-ur { width: 5%; }
+
+.analysed-replays .col-check { width: 10%; }
+
+.analysed-replays td:last-child { color: var(--text-2); font-size: var(--t-base); }
+
+.analysed-replays .map-mods img { width: 30px; }
+
+.cell-bar { display: flex; align-items: center; gap: var(--s-2-5); }
+
+.cell-bar .meter { flex: 1; height: 8px; background: var(--btn-grey); }
+
+.cell-bar > span:last-child { width: 40px; font-size: var(--t-base); text-align: left; }
+
+/* ---- wide: the steps in a column of their own, the table beside them */
+@container page (min-width: 1512px) {
+  .replays { grid-template-columns: 540px minmax(0, 1fr); }
+}
+
+@container page (min-width: 1512px) or (max-width: 899px) {
+  .replays__steps { grid-template-columns: minmax(0, 1fr); }
+
+  .replay-step { position: relative; }
+
+  .replay-step:first-child .replay-step__title { order: 0; }
+
+  .replay-step__body { margin-left: 84px; }
+
+  .replay-step__head > .trail:not(.trail--down) { display: none; }
+
+  .replay-step__head > .trail--down { inset: 84px auto -28px 32px; display: flex; }
+
+  .replays__go { align-items: flex-start; }
+}
+
+/* a window without much height: closer together */
+@media (max-height: 1200px) {
+  @container page (min-width: 1512px) {
+    .replays { margin-top: calc(-1 * var(--s-4)); }
+
+    .replays__steps { gap: 36px; }
+
+    .replay-step,
+    .replay-step__body { gap: var(--s-4); }
+
+    .replay-step__head > .trail--down { bottom: -16px; }
+
+    .replays .dropzone--plain { height: 72px; }
+
+    .replays__use { min-height: 21px; }
+  }
+}
+
+@container page (max-width: 899px) {
+  .replays__steps { max-width: 560px; }
+
+  /* the bar goes, its number stays: the ten columns still fit */
+  .analysed-replays .table { min-width: 0; }
+
+  .cell-bar { justify-content: center; }
+
+  .cell-bar .meter { display: none; }
+
+  .cell-bar > span:last-child { width: auto; }
+
+  .analysed-replays .col-played { width: 14%; }
+
+  .analysed-replays .col-weight { width: 9%; }
+
+  .analysed-replays .col-acc { width: 10%; }
+
+  .analysed-replays .col-mods { width: 11%; }
+
+  .analysed-replays .col-map { width: 21%; }
+
+  .analysed-replays .col-check { width: 13%; }
+
+  .analysed-replays .map-mods img { width: 22px; }
+
+  .analysed-replays .table :is(td, th) { font-size: var(--t-xs); }
+}
+
+/* too narrow for ten columns: a card for each play */
+@container page (max-width: 699px) {
+  .replays { gap: var(--section-gap); }
+
+  .replay-step__head { gap: var(--s-3); }
+
+  .replay-step__head > .trail--down { inset: 52px auto -40px 20px; }
+
+  .replay-step__body { margin-left: 0; padding-left: 52px; }
+
+  .replay-step__title .card__title { white-space: normal; }
+
+  /* the two buttons side by side with room to spare on a phone, one under the other where they still don't fit */
+  .analysed-replays .card__actions { flex-wrap: wrap; }
+
+  .analysed-replays .card__actions .btn { flex: 1 1 auto; padding-inline: var(--s-3); }
+
+  .analysed-replays .table,
+  .analysed-replays .table tbody { display: block; }
+
+  .analysed-replays .table :is(thead, colgroup) { display: none; }
+
+  .analysed-replays .table tr {
+    display: grid;
+    grid-template-areas: "map map map map" "played played mods mods" "stars weight acc check" "combo miss ur ur";
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-1) var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--chart-ground);
+  }
+
+  .analysed-replays .table tr.selected { background: var(--tile-on); }
+
+  .analysed-replays .table tbody td,
+  .analysed-replays .table td:is(:first-child, :last-child, :nth-child(2), :nth-child(5)) {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none !important;
+    text-align: left;
+  }
+
+  .analysed-replays .table td:nth-child(n + 4)::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--t-xs); }
+
+  .analysed-replays .cell-bar { justify-content: flex-start; }
+
+  .analysed-replays td:nth-child(1) { grid-area: played; }
+
+  .analysed-replays td:nth-child(2) { grid-area: map; }
+
+  .analysed-replays td:nth-child(3) { grid-area: mods; }
+
+  .analysed-replays td:nth-child(4) { grid-area: stars; }
+
+  .analysed-replays td:nth-child(5) { grid-area: weight; }
+
+  .analysed-replays td:nth-child(6) { grid-area: acc; }
+
+  .analysed-replays td:nth-child(7) { grid-area: combo; }
+
+  .analysed-replays td:nth-child(8) { grid-area: miss; }
+
+  .analysed-replays td:nth-child(9) { grid-area: ur; }
+
+  .analysed-replays td:nth-child(10) { grid-area: check; }
 }

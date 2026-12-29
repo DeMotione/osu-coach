@@ -1,25 +1,267 @@
-/* components/SkillTrends.css: the styles of SkillTrends.tsx (#165) */
+/* components/SkillTrends.css: the styles of SkillTrends.tsx and Change.tsx */
 
-/* a small chart per skill (SkillTrends) */
-.skill-trends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-3); }
+/* how a number moved (Change): green is better, red is worse */
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
 
-.skill-trend { display: grid; gap: var(--s-1-5); padding: var(--s-2-5) var(--s-3); border-radius: var(--radius-btn); background: var(--surface-2); }
+.change svg {
+  flex: none;
+  width: 11px;
+  height: 9px;
+  fill: currentcolor;
+}
 
-.skill-trend__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
+.change--better { color: var(--good-text); }
 
-.skill-trend__name { font-weight: 600; }
+.change--worse { color: var(--bad-text); }
 
-.skill-trend__value { font-size: var(--t-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* a row per skill, one timeline and one scale for all */
+.skill-trends {
+  --name: 134px; /* the skills' names */
+  --now: 76px;
+  --since: 96px;
+  --do: 160px; /* room for "Practise this", kept free in the rows not chosen */
+  --row: 44px;
+  padding: var(--s-4) 40px var(--s-3-5) 20px;
+}
 
-.skill-trend__line { width: 100%; height: 40px; overflow: visible; }
+.skill-trends__line {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--now) var(--since);
+  grid-template-rows: 100%; /* the drawing is stretched to the row, however wide it is */
+  align-items: center;
+  height: var(--row);
+}
 
-.skill-trend__line polyline,
-.skill-trend__line line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.skill-trends__line--top,
+.skill-trends__line--axis,
+.skill-trends__grid {
+  padding-right: calc(var(--do) - var(--s-3));
+}
 
-.skill-trend__line .skill-trend__dot { stroke-width: 6; }
+.skill-trends__line--top {
+  height: 30px;
+}
 
-.skill-trend__change { font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.skill-trends__line--axis {
+  height: 28px;
+}
 
-.skill-trend__change--up { color: var(--good); }
+.skill-trends__now,
+.skill-trends__since,
+.skill-trends__tick {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  white-space: nowrap;
+}
 
-.skill-trend__change--down { color: var(--bad); }
+.skill-trends__now {
+  grid-column: 3;
+  padding-left: 22px;
+}
+
+.skill-trends__since {
+  padding-left: var(--s-3-5);
+}
+
+.skill-trends__track {
+  position: relative;
+  grid-column: 2;
+  height: 100%;
+}
+
+.skill-trends__rows {
+  position: relative;
+}
+
+.skill-trends__grid {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.skill-trends__grid i {
+  position: absolute;
+  inset-block: 0;
+  left: var(--at);
+  width: 1px;
+  background: var(--line);
+}
+
+.skill-trends__tick {
+  position: absolute;
+  top: var(--s-1);
+  left: var(--at);
+  translate: -50%;
+}
+
+.skill-trend {
+  --stroke: var(--usual);
+  --stroke-on: var(--text-2);
+  position: relative; /* above the lines of the dates */
+  display: flex;
+  align-items: center;
+  margin: 0 calc(-1 * var(--s-3));
+  border-radius: var(--radius);
+}
+
+.skill-trend--up {
+  --stroke: var(--good-quiet);
+  --stroke-on: var(--good);
+}
+
+.skill-trend--down {
+  --stroke: color-mix(in srgb, var(--bad) 62%, var(--ground));
+  --stroke-on: var(--bad);
+}
+
+.skill-trend:hover {
+  --stroke: var(--stroke-on);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.skill-trend--chosen,
+.skill-trend--chosen:hover {
+  --stroke: var(--stroke-on);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.skill-trend__pick {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 var(--s-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-trend__name {
+  font-family: var(--font-display);
+  font-size: var(--t-nav);
+  font-weight: 500;
+}
+
+.skill-trend__line {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--stroke);
+}
+
+.skill-trend__line path {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.skill-trend__line .skill-trend__dashed {
+  stroke-width: 2.5;
+  stroke-dasharray: 1 8;
+}
+
+.skill-trend__line .skill-trend__dots {
+  stroke-width: 11;
+}
+
+.skill-trend__value {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 22px;
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.skill-trend__value .star {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.skill-trend__change {
+  padding-left: var(--s-3-5);
+}
+
+.skill-trend__do {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--do);
+  padding: 0 var(--s-2);
+}
+
+.skill-trend__do .verdict__practise {
+  width: 100%;
+  min-width: 0;
+}
+
+@container page (min-width: 1512px) {
+  .skill-trends {
+    --row: 52px;
+  }
+}
+
+/* fewer dates as the lines get shorter */
+@container page (max-width: 1511px) {
+  .skill-trends__tick--second { display: none; }
+}
+
+@container page (max-width: 860px) {
+  .skill-trends__tick--second { display: block; }
+
+  .skill-trends__tick--fifth { display: none; }
+}
+
+@container page (max-width: 640px) {
+  .skill-trends {
+    --name: 108px;
+    --now: 58px;
+    --since: 58px;
+    --do: 44px;
+    padding: var(--s-3-5) var(--s-3-5) var(--s-3-5) var(--s-3);
+  }
+
+  .skill-trend__name { font-size: var(--t-cell); white-space: nowrap; }
+
+  .skill-trend__line .skill-trend__dots { stroke-width: 9; }
+
+  .skill-trends__now,
+  .skill-trend__value { padding-left: var(--s-2-5); }
+
+  .skill-trends__since,
+  .skill-trend__change { padding-left: var(--s-1-5); }
+
+  .skill-trends__since { justify-self: start; }
+
+  .skill-trends__tick--tenth { display: none; }
+
+  /* only its icon: the words stay for screen readers */
+  .skill-trend__do { padding: 0 var(--s-1-5) 0 var(--s-0-5); }
+
+  .skill-trend__do .verdict__practise { padding: 0; }
+
+  .skill-trend__words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -1,50 +1,144 @@
 /* components/AddGoalDialog.css: the styles of AddGoalDialog.tsx (#165) */
 
-/* Add a goal: the goals you have, the deadline's buttons */
-.add-goal__chips,
-.add-goal__dates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
+.dialog.add-goal {
+  width: min(100% - 32px, 720px);
 }
 
-/* the deadline's calendar button, as tall as the week buttons beside it */
-.add-goal__dates .date-range__button {
-  height: 28px;
+.add-goal .dialog__head {
+  padding-bottom: 20px;
 }
 
-.add-goal__when {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+.add-goal .dialog__head .btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.add-goal .dialog__head svg {
+  width: 20px;
+  height: 20px;
+}
+
+.add-goal .dialog__body {
+  gap: 20px;
+}
+
+.add-goal .dialog__foot {
   gap: var(--s-3);
+  padding-top: 20px;
 }
 
+.add-goal__cancel {
+  height: 44px;
+  font-size: var(--t-nav);
+}
+
+.add-goal__label {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+/* a tile per skill */
 .skill-picks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--s-2);
+  margin-top: var(--s-2);
 }
 
 .skill-pick {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-0-5);
-  padding: var(--s-2-5) var(--s-3);
-  border-radius: var(--radius-btn);
+  min-height: 60px;
+  padding: var(--s-2) var(--s-3) var(--s-3);
   color: var(--text);
   text-align: left;
 }
 
+.skill-pick span,
 .skill-pick small {
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-weight: 400;
+  display: block;
 }
 
-@media (max-width: 560px) {
-  .add-goal__when {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.skill-pick span {
+  font-size: var(--t-md);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.skill-pick small {
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--t-sm);
+  font-weight: 400;
+  line-height: 17px;
+}
+
+.skill-pick .star {
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+.add-goal__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-4) var(--s-7);
+}
+
+.add-goal__when > .field {
+  flex: 0 1 160px;
+  gap: var(--s-1);
+}
+
+.add-goal__when .input {
+  height: 44px;
+  padding: 0;
+}
+
+.add-goal__when [role="group"] > .add-goal__label {
+  margin-bottom: var(--s-1);
+}
+
+.add-goal__dates,
+.add-goal__weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) 28px;
+}
+
+/* the weeks in words, the chosen one with a line under it, as every choice of a few; buttons, as the date beside them */
+.add-goal__week {
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--t-field);
+}
+
+.toggle.add-goal__week:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+
+.toggle.add-goal__week[aria-pressed="true"] {
+  background: none;
+  box-shadow: inset 0 -4px 0 var(--text);
+}
+
+.toggle.add-goal__week:focus-visible {
+  border-radius: var(--radius);
+  box-shadow: var(--focus);
+}
+
+.add-goal__problem {
+  color: var(--bad-text);
+}
+
+.add-goal__old {
+  color: var(--text-2);
+  font-size: var(--t-base);
 }

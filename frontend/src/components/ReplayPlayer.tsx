@@ -43,7 +43,7 @@ import {
   Spinner,
 } from "../shared";
 import { FRAME_H, FRAME_W, drawReplay, makeScene } from "./replayCanvas";
-import { drawPen, tabletDrawing } from "./replayTablet";
+import { drawPen, penPlace } from "./replayTablet";
 import { TabletAreaCard } from "./TabletArea";
 
 /** The play's map and result, for the band over the replay and its end. */
@@ -65,13 +65,12 @@ export interface About {
 }
 
 /** What the two cards say around the replay: the right card's ``title``, ``hint`` and ``actions``, the play
- * (``about``), what goes under the tablet (``side``: picking a replay) and how to pick another (``onAnother``). */
+ * (``about``) and how to pick another (``onAnother``). */
 export interface Around {
   title?: ReactNode;
   hint?: ReactNode;
   actions?: ReactNode;
   about?: About;
-  side?: ReactNode;
   onAnother?: () => void;
 }
 
@@ -120,9 +119,7 @@ export function ReplayView({ path, online = true, empty, ...around }: Around & {
     );
   return (
     <Row joined>
-      <TabletAreaCard view={view} note={note}>
-        {around.side}
-      </TabletAreaCard>
+      <TabletAreaCard view={view} note={note} />
       <Card className="replay-card" title={around.title ?? "Replay"} hint={around.hint} actions={around.actions}>
         {!path ? (
           empty
@@ -306,7 +303,6 @@ export function Player({
   hint,
   actions,
   about,
-  side,
   onAnother,
 }: Around & {
   pb: Playback;
@@ -366,7 +362,7 @@ export function Player({
         const pw = c.clientWidth;
         const ph = c.clientHeight;
         const pctx = fit(c, pw, ph);
-        if (pctx) drawPen(pctx, view, tabletDrawing(view, pw), pb.frames, pb.rate, t, pw, ph, theme);
+        if (pctx) drawPen(pctx, view, penPlace(view, pw, ph), pb.frames, pb.rate, t, pw, ph, theme);
       }
       // moved, not resized: a new width or left would lay the whole page out again on every frame
       const p = at(t);
@@ -603,77 +599,55 @@ export function Player({
 
   return (
     <Row joined>
-      <TabletAreaCard view={view} note={note} pen={pen}>
-        {side}
-      </TabletAreaCard>
-      <Card className="replay-card" title={title ?? "Replay"} hint={hint} actions={actions}>
-        <div className={full ? "replay replay--full" : "replay"} ref={root}>
-          <div className="replay__band">
-            {about && (
-              <div className="replay__about">
-                <strong className="replay__map" title={about.map}>
-                  {about.map}
-                </strong>
-                <span className="replay__tags">
-                  {about.stars != null && <Badge tone="info">★ {about.stars.toFixed(2)}</Badge>}
-                  {about.mods && about.mods !== "NM" && <Badge tone="bad">{about.mods}</Badge>}
-                  {about.client && <Badge tone="muted">osu!{about.client}</Badge>}
-                </span>
-              </div>
-            )}
-            {/* the play so far (the judgements, then accuracy, UR and the hit error) over the map's settings, each a label
-                over its number, as wide as the replay */}
-            <div className="replay__panel">
-              <dl className="replay__stats" aria-label="The play so far">
-                <div className="replay__stat replay__stat--300">
-                  <dt>300</dt>
-                  <dd>{stats.n300}</dd>
-                </div>
-                <div className="replay__stat replay__stat--100">
-                  <dt>100</dt>
-                  <dd>{stats.n100}</dd>
-                </div>
-                <div className="replay__stat replay__stat--50">
-                  <dt>50</dt>
-                  <dd>{stats.n50}</dd>
-                </div>
-                <div className="replay__stat replay__stat--miss">
-                  <dt>Miss</dt>
-                  <dd>{stats.miss}</dd>
-                </div>
-                <div className="replay__stat replay__stat--figure">
-                  <dt>Accuracy</dt>
-                  <dd>{pct(stats.accuracy)}</dd>
-                </div>
-                <div className="replay__stat replay__stat--figure">
-                  <dt>UR</dt>
-                  <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
-                </div>
-                <div className="replay__stat replay__stat--figure">
-                  <dt>Hit error</dt>
-                  <dd>
-                    {stats.meanError === null ? (
-                      "–"
-                    ) : (
-                      <>
-                        {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
-                      </>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              {mapStats.length > 0 && (
-                <dl className="replay__stats replay__stats--map" aria-label="The map">
-                  {mapStats.map(([label, value, help]) => (
-                    <div key={label} className="replay__stat" title={help}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+      <TabletAreaCard view={view} note={note} pen={pen} />
+      <Card
+        className="replay-card"
+        title={title ?? "Replay"}
+        hint={hint}
+        actions={actions}
+        sub={
+          /* the play so far: the judgements, then accuracy, UR and the hit error */
+          <dl className="replay__stats" aria-label="The play so far">
+            <div className="replay__stat replay__stat--300">
+              <dt>300</dt>
+              <dd>{stats.n300}</dd>
             </div>
-          </div>
+            <div className="replay__stat replay__stat--100">
+              <dt>100</dt>
+              <dd>{stats.n100}</dd>
+            </div>
+            <div className="replay__stat replay__stat--50">
+              <dt>50</dt>
+              <dd>{stats.n50}</dd>
+            </div>
+            <div className="replay__stat replay__stat--miss">
+              <dt>Miss</dt>
+              <dd>{stats.miss}</dd>
+            </div>
+            <div className="replay__stat replay__stat--figure">
+              <dt>Accuracy</dt>
+              <dd>{pct(stats.accuracy)}</dd>
+            </div>
+            <div className="replay__stat replay__stat--figure">
+              <dt>UR</dt>
+              <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
+            </div>
+            <div className="replay__stat replay__stat--figure">
+              <dt>Hit error</dt>
+              <dd>
+                {stats.meanError === null ? (
+                  "–"
+                ) : (
+                  <>
+                    {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
+                  </>
+                )}
+              </dd>
+            </div>
+          </dl>
+        }
+      >
+        <div className={full ? "replay replay--full" : "replay"} ref={root}>
           <div className="replay__field" ref={box}>
             {background && failed !== background && (
               <img className="replay__bg" src={background} alt="" aria-hidden="true" onError={() => setFailed(background)} />
@@ -829,6 +803,33 @@ export function Player({
               <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} onClick={fullScreen}>
                 {full ? <IconShrink /> : <IconExpand />}
               </Button>
+            </div>
+          </div>
+          <div className="replay__band">
+            {about && (
+              <div className="replay__about">
+                <strong className="replay__map" title={about.map}>
+                  {about.map}
+                </strong>
+                <span className="replay__tags">
+                  {about.stars != null && <Badge tone="info">★ {about.stars.toFixed(2)}</Badge>}
+                  {about.mods && about.mods !== "NM" && <Badge tone="bad">{about.mods}</Badge>}
+                  {about.client && <Badge tone="muted">osu!{about.client}</Badge>}
+                </span>
+              </div>
+            )}
+            {/* the map's settings with the play's mods and speed */}
+            <div className="replay__panel">
+              {mapStats.length > 0 && (
+                <dl className="replay__stats replay__stats--map" aria-label="The map">
+                  {mapStats.map(([label, value, help]) => (
+                    <div key={label} className="replay__stat" title={help}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
           </div>
         </div>

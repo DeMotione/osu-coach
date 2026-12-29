@@ -45,7 +45,7 @@ test("sidebar animates both ways and respects reduced motion", async ({ page }) 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/replays");
   const sidebar = page.locator(".sidebar");
-  await expect(sidebar).toHaveCSS("width", "248px");
+  await expect(sidebar).toHaveCSS("width", "252px");
   for (const collapsed of [true, false]) {
     const widths = await page.evaluate(async () => {
       const sidebar = document.querySelector<HTMLElement>(".sidebar")!;
@@ -64,14 +64,14 @@ test("sidebar animates both ways and respects reduced motion", async ({ page }) 
       transition.finish();
       return { before, during, after: sidebar.getBoundingClientRect().width };
     });
-    expect(widths.after).toBe(collapsed ? 68 : 248);
-    expect(widths.during).toBeGreaterThan(68);
-    expect(widths.during).toBeLessThan(248);
-    expect(widths.before).toBe(collapsed ? 248 : 68);
+    expect(widths.after).toBe(collapsed ? 72 : 252);
+    expect(widths.during).toBeGreaterThan(72);
+    expect(widths.during).toBeLessThan(252);
+    expect(widths.before).toBe(collapsed ? 252 : 72);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Hide sidebar" }).click();
-  await expect(sidebar).toHaveCSS("width", "68px");
+  await expect(sidebar).toHaveCSS("width", "72px");
   expect(await page.locator(".app").evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
   await page.setViewportSize({ width: 390, height: 700 });
   await page.getByRole("button", { name: "Menu" }).click();

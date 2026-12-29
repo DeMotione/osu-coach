@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
-import { IconBulb, IconFolder, IconGauge, IconGear, IconKeys, IconMagnify, IconMap, IconSliders, IconStairs, IconTarget, IconTrend, IconTrophy, IconWave } from "../shared";
+import { IconFlag, IconFolder, IconGauge, IconKeys, IconMagnify, IconPractice, IconSliders, IconTablet, IconTarget, IconTrend, IconTrophy, IconWave } from "../shared";
 
 
 interface NavItem {
@@ -84,20 +84,25 @@ export const NAV: NavGroup[] = [
   },
   {
     group: "Improve",
-    about: "What to do about it: tips, settings to try and maps to practise on.",
+    about: "What to do about it: maps to play, goals to reach and your setup.",
     items: [
       {
-        path: "/tips",
-        label: "Tips",
-        icon: IconBulb,
-        needsAnalysis: true,
-        about: "Concrete tips from your numbers on what to practise, and a practice plan.",
+        path: "/practice",
+        label: "Practice",
+        icon: IconPractice,
+        about: "The maps to play now: for your weakest skill, an FC, PP or a mod, ready to send to osu!, with tips.",
       },
       {
-        path: "/setup",
-        label: "Setup Settings",
-        icon: IconSliders,
+        path: "/goals",
+        label: "Goals",
+        icon: IconFlag,
         needsAnalysis: true,
+        about: "A level to reach in a skill by a date, and how far along you are.",
+      },
+      {
+        path: "/gear",
+        label: "Gear",
+        icon: IconTablet,
         about: "Your tablet or mouse and your keys, and what to change in them, with the exact values, and what to keep.",
       },
       {
@@ -107,26 +112,6 @@ export const NAV: NavGroup[] = [
         tournamentOnly: true,
         about: "Practice maps from a tournament map pool.",
       },
-      {
-        path: "/maps",
-        label: "Skill Development",
-        icon: IconMap,
-        needsAnalysis: true,
-        about: "Maps at your comfort level that train your weak skills, ready to put into osu! as a collection.",
-      },
-      {
-        path: "/skills",
-        label: "Goals & Training",
-        icon: IconStairs,
-        needsAnalysis: true,
-        about: "Goals for your skills, and playlists (warm-up, comfort, push) to train one skill at a time.",
-      },
-      {
-        path: "/play-goals",
-        label: "Play Goals",
-        icon: IconTarget,
-        about: "FC a particular map, find achievable PP opportunities, or improve HD and DT with concrete next plays.",
-      },
     ],
   },
 ];
@@ -135,7 +120,7 @@ export const NAV: NavGroup[] = [
 export const SETTINGS: NavItem = {
   path: "/settings",
   label: "Settings",
-  icon: IconGear,
+  icon: IconSliders,
   about: "How osu! coach works for you, e.g. which engine rates your skills.",
 };
 const SETTINGS_GROUP: NavGroup = { group: "Settings", about: SETTINGS.about, items: [SETTINGS] };

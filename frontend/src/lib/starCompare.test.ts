@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
 import { COMFORT_HINT, chanceLabel, changeLabel, pickTarget, starLabel, targetOptions } from "./starCompare";
-import { starColor, starGlow, starTextColor } from "./starColors";
+import { starColor, starTextColor } from "./starColors";
 
 const target = (stars: number, pass_chance: number | null, extra: Partial<Schemas["CompareTarget"]> = {}): Schemas["CompareTarget"] => ({
   stars,
@@ -56,10 +56,4 @@ describe("star colours", () => {
     expect(starTextColor(5)).not.toBe(starTextColor(7));
   });
 
-  it("make the steps from 9★ milestones that glow more and more", () => {
-    expect(starGlow(8.5)).toBe(0);
-    expect(starGlow(9)).toBeGreaterThan(0);
-    expect(starGlow(13)).toBe(1);
-    expect(starGlow(11)).toBeLessThan(starGlow(12));
-  });
 });

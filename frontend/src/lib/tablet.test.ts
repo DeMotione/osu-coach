@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { mouseView, pastEdge, playfieldIn, previewView, ratio, roundStep, size, tabletOf, tabletView, ticks } from "./tablet";
+import { mouseSpace, mouseView, overEdge, pastEdge, playfieldIn, previewView, ratio, roundStep, size, tabletOf, tabletView, ticks } from "./tablet";
 
 const setup = (over: Partial<Schemas["SetupModel"]>) =>
   ({ device: "tablet", screen_w_px: 1920, screen_h_px: 1080, ...over }) as Schemas["SetupModel"];
@@ -44,6 +44,26 @@ describe("the tablet, its area and the playfield", () => {
     expect(v.frame.x).toBe(-30);
     expect(v.frame.w).toBe(182);
     expect(v.surface).toEqual({ x: 0, y: 0, w: 152, h: 95 });
+  });
+
+  it("tells when the area sticks out of the tablet, on any side", () => {
+    const at = (area_x_mm: number, area_y_mm: number, over = {}) =>
+      overEdge(tabletView(setup({ area_w_mm: 60, area_h_mm: 40, area_x_mm, area_y_mm, tablet_w_mm: 152, tablet_h_mm: 95, ...over })));
+    expect(at(76, 47.5)).toBe(false);
+    expect(at(30, 20)).toBe(false); // in the corner, touching both edges
+    expect(at(29, 47.5)).toBe(true);
+    expect(at(123, 47.5)).toBe(true);
+    expect(at(76, 19)).toBe(true);
+    expect(at(76, 76)).toBe(true);
+    expect(at(76, 47.5, { tablet_w_mm: null, area_w_mm: 400 })).toBe(false); // no tablet, no edge
+    expect(at(76, 47.5, { area_w_mm: 200, area_x_mm: null })).toBe(true); // too wide wherever it lies
+  });
+
+  it("works out how far a mouse moves to cross the screen", () => {
+    expect(mouseSpace(setup({ mouse_dpi: 800, ingame_sens: 2 }))?.w).toBeCloseTo(30.48);
+    expect(mouseSpace(setup({ mouse_dpi: 800 }))?.w).toBeCloseTo(60.96); // no sensitivity: osu!'s 1.0
+    expect(mouseSpace(setup({ mouse_dpi: 800 }))?.h).toBeCloseTo(34.29);
+    expect(mouseSpace(setup({}))).toBeNull();
   });
 
   it("knows tablets by their size, and writes sizes and ratios", () => {

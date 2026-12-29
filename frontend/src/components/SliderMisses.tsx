@@ -2,140 +2,164 @@ import { useCallback, useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { Chart } from "../charts/Chart";
-import { judgedBars } from "../charts/judged";
+import { judgedBars, judgedLabel, rateMax } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
-import { int } from "../lib/format";
+import { cx } from "../lib/cx";
+import { fmt, int } from "../lib/format";
 import { sliderStretch } from "../lib/practise";
 import {
-  byLength, bySpeed, judgeSteps, type JudgedStep, lengthLabel, lengthWords, missed, speedLabel, speedWords, standing, type Step, total,
-  worseStretches,
+  byLength, bySpeed, judgeSteps, lengthLabel, lengthWords, missed, speedLabel, speedWords, standing, type Step, total, type WeakSliders,
+  weakSliders,
 } from "../lib/sliderMisses";
-import { share, times } from "../lib/verdict";
-import { ChartNote } from "./ChartNote";
-import { Card, EmptyState, Toggle, Verdict } from "../shared";
+import { share } from "../lib/verdict";
+import { ChartPanel, EmptyState, PractiseLink, SectionHead, Toggle } from "../shared";
+import { MissLegend } from "./MissLegend";
 
 const HINT =
-  "Every slider you played, by how long it is and how fast its ball moves, in circle widths. Missed = the head missed, or hit and broken later. " +
-  "Each speed button shows how many you missed at that speed: press one or more to see only those speeds in the chart, All to see every speed. " +
-  "The numbers are plain counts (the tiles above weigh sliders by difficulty). " +
-  "Red = you miss clearly more of these than your average over all sliders, green = clearly fewer, grey = as usual, faint with a ? = too few to tell.";
+  "How often you miss a slider, by how long it is. Pick a ball speed to see only those sliders. Length is counted in circle widths, speed in circle widths per second.";
 
-/** Slider misses by length, for the ball speeds picked, with the misses per speed on the buttons (#142). */
+/** Slider misses by length, for every ball speed or the one picked, with the misses per speed on its tile (#142). */
 export function SliderMissesCard({ misses }: { misses: Schemas["SliderMisses"] | null }) {
+  const [speed, setSpeed] = useState<number | null>(null); // null = every speed
+  const weak = useMemo(() => (misses ? weakSliders(misses) : []), [misses]);
+  // the sliders of the weak length; the weak speed when no length stands out, or when it is the one picked
+  const { average } = misses ? averageOf(misses) : { average: null };
+  const pickedWeak = misses && speed !== null && standing(total(misses, speed), average) === "worse";
+  const spot = weak.find((w) => w.by === "length") ?? weak[0];
+  const practise = pickedWeak ? sliderStretch("speed", speed, speed) : spot ? sliderStretch(spot.by, spot.from, spot.to) : null;
   return (
-    <Card title="Slider misses by length and speed" hint={HINT}>
-      {misses ? <Body m={misses} /> : <EmptyState title="Not enough sliders yet">Needs 100+ sliders.</EmptyState>}
-    </Card>
+    <section className="card slider-misses">
+      <SectionHead title="Slider misses by length and speed" hint={HINT} actions={practise && <PractiseLink practise={practise} />} />
+      {misses ? (
+        <Body m={misses} speed={speed} onSpeed={setSpeed} weak={weak} />
+      ) : (
+        <EmptyState title="Not enough sliders yet">Needs 100+ sliders.</EmptyState>
+      )}
+    </section>
   );
 }
 
-function Body({ m }: { m: Schemas["SliderMisses"] }) {
-  const [picked, setPicked] = useState<number[]>([]); // none = every speed
-  const all = useMemo(() => total(m, []), [m]);
-  const average = all.n ? missed(all) / all.n : null;
+function averageOf(m: Schemas["SliderMisses"]) {
+  const all = total(m);
+  return { all, average: all.n ? missed(all) / all.n : null };
+}
+
+function Body({ m, speed, onSpeed, weak }: {
+  m: Schemas["SliderMisses"];
+  speed: number | null;
+  onSpeed: (speed: number | null) => void;
+  weak: WeakSliders[];
+}) {
+  const { all, average } = useMemo(() => averageOf(m), [m]);
   const speeds = useMemo(() => judgeSteps(bySpeed(m), average, speedLabel(m.speed_top)), [m, average]);
-  const lengths = useMemo(() => judgeSteps(byLength(m, picked), average, lengthLabel(m.length_top)), [m, picked, average]);
+  const lengths = useMemo(() => judgeSteps(byLength(m, speed), average, lengthLabel(m.length_top)), [m, speed, average]);
+  const max = useMemo(() => sameScale(m, average), [m, average]);
+  const heading = speed === null ? "All ball speeds" : `Ball speed ${speedWords(speed, speed, m.speed_top)}`;
   const build = useCallback(
     (t: ChartTheme) =>
       judgedBars(
         {
           groups: lengths,
           unit: "sliders",
-          axisName: "slider length (circle widths)",
-          describe: (l) => `sliders ${l} circle widths long`,
-          count: (i) => (lengths[i].n ? `${missed(lengths[i])}/${lengths[i].n}` : ""),
-          detail: (i) => `${lengths[i].head} missed at the head · ${lengths[i].broke} broken later`,
+          axisName: "Length",
+          describe: (l) => `Sliders ${l} circle widths long`,
+          count: (i) => (lengths[i].n ? `${int(missed(lengths[i]))} of ${int(lengths[i].n)}` : ""),
+          detail: (i) => `${int(lengths[i].head)} missed at the head, ${int(lengths[i].broke)} broken later`,
+          max: Math.max(max, rateMax(lengths.filter((l) => l.standing !== "few").map((l) => l.rate))),
+          steps: 6,
+          barMax: 110,
         },
         t,
       ),
-    [lengths],
+    [lengths, max],
   );
-  const toggle = (speed: number) =>
-    setPicked((now) => (now.includes(speed) ? now.filter((s) => s !== speed) : [...now, speed]));
   return (
     <>
-      {picked.length ? (
-        <PickedVerdict step={total(m, picked)} average={average} words={speedWords(picked, m.speed_top)} picked={picked} />
-      ) : (
-        <AllVerdict lengths={lengths} speeds={speeds} average={average} m={m} />
-      )}
       <div className="speed-picker">
-        <span className="field__label" id="slider-speed-label">
-          Ball speed (circle widths per second) · misses
-        </span>
-        <div className="speed-buttons" role="group" aria-labelledby="slider-speed-label">
-          <Toggle className="speed-button" pressed={!picked.length} onClick={() => setPicked([])}
-            title={`All speeds: ${int(missed(all))} of ${int(all.n)} sliders missed`}>
-            All
-            <span className="speed-button__misses">{int(missed(all))}</span>
-          </Toggle>
+        <p className="speed-picker__label">Ball speed, and your misses at that speed</p>
+        <div className="speed-picker__tiles" role="group" aria-label="Ball speed">
+          <SpeedTile label="All" pressed={speed === null} step={all} name={`All speeds: ${int(missed(all))} of ${int(all.n)} sliders missed`} onClick={() => onSpeed(null)} />
           {speeds.map((s) => (
-            <Toggle
+            <SpeedTile
               key={s.step}
-              className={`speed-button speed-button--${s.standing}`}
-              pressed={picked.includes(s.step)}
-              aria-label={`Speed ${s.label}: ${missed(s)} of ${s.n} sliders missed`}
-              title={s.n ? `Speed ${s.label}: ${int(missed(s))} of ${int(s.n)} sliders missed (${share(s.rate)})` : `No sliders at speed ${s.label}`}
-              disabled={!s.n}
-              onClick={() => toggle(s.step)}
-            >
-              {s.label}
-              <span className="speed-button__misses">{s.n ? int(missed(s)) : "–"}</span>
-            </Toggle>
+              label={s.label}
+              pressed={speed === s.step}
+              step={s}
+              tone={s.standing}
+              name={s.n ? `Speed ${s.label}: ${int(missed(s))} of ${int(s.n)} sliders missed (${share(s.rate)})` : `No sliders at speed ${s.label}`}
+              onClick={() => onSpeed(s.step)}
+            />
           ))}
         </div>
       </div>
-      <Chart build={build} height={320} label="Slider misses by length" />
-      <ChartNote groups={lengths} unit="sliders" />
+      <ChartPanel className="slider-misses__panel" legend={<MissLegend groups={lengths} unit="sliders" />}>
+        <h3>{heading}</h3>
+        <Chart build={build} height={384} label={judgedLabel(`Missed sliders by length, ${heading.toLowerCase()}`, lengths)} />
+      </ChartPanel>
+      <p className="sliders-text" role="status">
+        {speed === null ? <AllText weak={weak} m={m} /> : <SpeedText step={total(m, speed)} average={average} words={speedWords(speed, speed, m.speed_top)} />}
+      </p>
     </>
   );
 }
 
-const counted = (s: Step) => `${int(missed(s))} of ${int(s.n)} missed (${share(s.n ? missed(s) / s.n : null)})`;
-
-/** Where in the slider they go wrong. */
-function how(s: Step): string {
-  if (Math.abs(s.broke - s.head) < 0.2 * missed(s)) return "Half are missed at the head, half broken later: hit the start, then stay on the ball to the end.";
-  return s.broke > s.head
-    ? "Most are broken after you hit the head: stay on the ball and hold the key to the end."
-    : "Most are missed at the head: hit the start of the slider.";
+/** One scale for every speed, so that they compare: with room over the bars of all speeds together for a harder speed's.
+ * A speed that needs still more gets it. A bar from a few sliders doesn't stretch it: it runs
+ * off the top, its share at its foot. */
+function sameScale(m: Schemas["SliderMisses"], average: number | null): number {
+  const sure = judgeSteps(byLength(m), average, String).filter((s) => s.standing !== "few");
+  return rateMax([average, ...sure.map((s) => (s.rate ?? 0) * 1.5)]);
 }
 
-/** Every speed: the lengths and the speeds that are clearly worse, the costlier of the two first. */
-function AllVerdict({ lengths, speeds, average, m }: { lengths: JudgedStep[]; speeds: JudgedStep[]; average: number | null; m: Schemas["SliderMisses"] }) {
-  const long = worseStretches(lengths, average)[0];
-  const fast = worseStretches(speeds, average)[0];
-  const excess = (s: Step) => missed(s) - s.n * (average ?? 0);
-  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  const found = [
-    ...(fast ? [{ s: fast, what: `at ${speedWords(range(fast.from, fast.to), m.speed_top)}`, by: "speed" as const }] : []),
-    ...(long ? [{ s: long, what: lengthWords(long.from, long.to, m.length_top), by: "length" as const }] : []),
-  ].sort((a, b) => excess(b.s) - excess(a.s));
-  if (!found.length) return <Verdict tone="good">No length and no speed of slider stands out.</Verdict>;
-  const ratio = (s: Step) => times(average ? missed(s) / s.n / average : null);
+function SpeedTile({ label, step, name, tone, pressed, onClick }: {
+  label: string;
+  step: Step;
+  /** what the tile says in words, for a screen reader and on hover */
+  name: string;
+  tone?: string;
+  pressed: boolean;
+  onClick: () => void;
+}) {
   return (
-    <Verdict tone="bad" value={share(missed(found[0].s) / found[0].s.n)} practise={sliderStretch(found[0].by, found[0].s.from, found[0].s.to)}>
-      Sliders <strong>{found[0].what}</strong>: {counted(found[0].s)}, {ratio(found[0].s)} your average.
-      {found[1] && (
-        <>
-          {" "}
-          Also sliders <strong>{found[1].what}</strong>: {counted(found[1].s)}.
-        </>
-      )}{" "}
-      {how(found[0].s)}
-    </Verdict>
+    <Toggle className={cx("speed-tile", tone && `speed-tile--${tone}`)} pressed={pressed} aria-label={name} title={name} disabled={!step.n} onClick={onClick}>
+      <b>{label}</b>
+      <span>{step.n ? int(missed(step)) : "–"}</span>
+    </Toggle>
   );
 }
 
-/** The speeds picked against your average over all sliders. */
-function PickedVerdict({ step, average, words, picked }: { step: Step; average: number | null; words: string; picked: number[] }) {
+const counted = (s: Step) => `${int(missed(s))} of ${int(s.n)}`;
+
+/** Where in the slider they go wrong. */
+function how(s: Step): string {
+  if (Math.abs(s.broke - s.head) < 0.2 * missed(s)) return "Half are missed at the head and half are broken later, so hit the start and stay on the ball to the end.";
+  return s.broke > s.head
+    ? "Most are broken after you hit the head, so stay on the ball and hold the key to the end."
+    : "Most are missed at the head, so hit the start of the slider.";
+}
+
+/** Every speed: the speeds and the lengths that are clearly worse, the costlier of the two first. */
+function AllText({ weak, m }: { weak: WeakSliders[]; m: Schemas["SliderMisses"] }) {
+  const [first, second] = weak;
+  const which = (w: WeakSliders) => (w.by === "speed" ? `at speed ${speedWords(w.from, w.to, m.speed_top)}` : lengthWords(w.from, w.to, m.length_top));
+  if (!first) return <><span>No slider length and no ball speed stands out.</span> You miss about equally often everywhere.</>;
+  return (
+    <>
+      <span>Sliders {which(first)} are your weak spot</span>: you missed {counted(first)}.
+      {second && ` Also sliders ${which(second)}: ${counted(second)}.`} {how(first)}
+    </>
+  );
+}
+
+/** The speed picked against your average over all sliders. */
+function SpeedText({ step, average, words }: { step: Step; average: number | null; words: string }) {
   const s = standing(step, average);
   const rate = step.n ? missed(step) / step.n : null;
-  const vs = average && rate !== null ? `, ${times(rate / average)} your average` : "";
   return (
-    <Verdict tone={s === "worse" ? "bad" : s === "better" ? "good" : s === "few" ? "muted" : "info"} value={share(rate)} practise={s === "worse" ? sliderStretch("speed", Math.min(...picked), Math.max(...picked)) : null}>
-      At <strong>{words}</strong>: {counted(step)}
-      {s === "few" ? " — too few sliders to tell." : `${vs}.`} {s === "worse" && how(step)}
-    </Verdict>
+    <>
+      <span>At ball speed {words} you missed {counted(step)} ({share(rate)})</span>
+      {s === "few" ? ". Too few sliders to tell." : `, ${fmt(average && rate !== null ? rate / average : null, 1, "x")} your average.`}
+      {s === "worse" && ` ${how(step)}`}
+    </>
   );
 }

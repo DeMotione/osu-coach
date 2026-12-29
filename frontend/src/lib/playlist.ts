@@ -19,7 +19,7 @@ export function stageMaps<T>(maps: T[], round: number, size = STAGE_SIZE): { map
 /** How many of a stage's most recent groups Back can return to, the one on screen included. */
 export const HISTORY = 20;
 
-/** The groups a stage has shown: ``at`` is the one on screen, ``latest`` the newest one Other maps brought up. */
+/** The groups a stage has shown: ``at`` is the one on screen, ``latest`` the newest one seen. */
 export interface Rounds {
   at: number;
   latest: number;
@@ -28,13 +28,12 @@ export interface Rounds {
 export const FIRST_ROUND: Rounds = { at: 0, latest: 0 };
 
 export const canGoBack = (r: Rounds) => r.at > Math.max(0, r.latest - HISTORY + 1);
-export const canGoForward = (r: Rounds) => r.at < r.latest;
 
-/** Back and Forward step through the last ``HISTORY`` groups; Other maps always brings up a new one after the newest. */
-export function moveRound(r: Rounds, to: "back" | "forward" | "other"): Rounds {
+/** Back goes through the last ``HISTORY`` groups. Other maps goes on to the next one: after Back that is a group seen
+ * before, and past the newest a new one. */
+export function moveRound(r: Rounds, to: "back" | "other"): Rounds {
   if (to === "back") return canGoBack(r) ? { ...r, at: r.at - 1 } : r;
-  if (to === "forward") return canGoForward(r) ? { ...r, at: r.at + 1 } : r;
-  return { at: r.latest + 1, latest: r.latest + 1 };
+  return { at: r.at + 1, latest: Math.max(r.latest, r.at + 1) };
 }
 
 const NONE: Record<string, Rounds> = {};
@@ -48,7 +47,7 @@ export function useRounds(of: unknown, saved?: { of: unknown; by: Record<string,
   const by = state.of === of ? state.by : NONE;
   const rounds = useCallback((stage: string) => by[stage] ?? FIRST_ROUND, [by]);
   const move = useCallback(
-    (stage: string, to: "back" | "forward" | "other") =>
+    (stage: string, to: "back" | "other") =>
       setState((s) => ({ ...s, by: { ...s.by, [stage]: moveRound(s.by[stage] ?? FIRST_ROUND, to) } })),
     [],
   );
@@ -77,6 +76,10 @@ export interface SavedPlaylist {
   maps: string | null;
   rounds: Record<string, Rounds>;
   done: string[];
+  /** when its maps were picked (ISO, UTC): what was played since shows under Come back */
+  made?: string;
+  /** the server's own playlist after maps were removed from this one: not newer, though its maps differ */
+  known?: string;
 }
 
 // -2: playlists assess every rated skill, and Star Levels' are made around the comfort level; one saved before
@@ -116,8 +119,6 @@ function keep(name: string, value: unknown, smaller: unknown, storage: Pick<Stor
 
 type Session = Pick<Storage, "getItem" | "setItem">;
 
-/** The playlist as it was left. In a new session (osu! coach started again) the maps checked as completed leave it
- * (unless played maps were asked for), and the rest stays where it was. */
 /** The saved playlist, made again for ``skill`` when a "Practise this" link asks for one (an analysis page's weak
  * spot, #144), keeping to its ``focus`` (none: the whole skill): the other choices (ratings typed in) stay, the
  * skills to assess start again from the new target. A focus is on maps without mods (their BPM, AR, … as they are):
@@ -131,6 +132,8 @@ export function practised(saved: SavedPlaylist, skill: string | null, focus: str
   };
 }
 
+/** The playlist as it was left. In a new session (osu! coach started again) the maps checked as completed leave it
+ * (unless played maps were asked for), and the rest stays where it was. */
 export function loadPlaylist(storage: Pick<Storage, "getItem"> = localStorage, session: Session = sessionStorage): SavedPlaylist {
   const saved = readPlaylist(storage);
   let started: boolean;
@@ -163,6 +166,8 @@ function readPlaylist(storage: Pick<Storage, "getItem">): SavedPlaylist {
     maps: typeof v.maps === "string" ? v.maps : null,
     rounds: roundsOf(v.rounds),
     done: Array.isArray(v.done) ? v.done.filter((d): d is string => typeof d === "string") : [],
+    ...(typeof v.made === "string" ? { made: v.made } : {}),
+    ...(typeof v.known === "string" ? { known: v.known } : {}),
   };
 }
 
@@ -198,6 +203,17 @@ export function loadSuggestions(storage: Pick<Storage, "getItem"> = sessionStora
 
 export function saveSuggestions(saved: SavedSuggestions, storage: Pick<Storage, "setItem"> = sessionStorage) {
   keep(SAVED_SUGGESTIONS, saved, NO_SUGGESTIONS, storage);
+}
+
+/** A playlist without the maps ``md5s`` (removed from the suggestions). */
+export function withoutMaps(pl: Schemas["Playlist"], md5s: ReadonlySet<string>): Schemas["Playlist"] {
+  return {
+    ...pl,
+    stages: pl.stages.map((st) => {
+      const maps = st.maps.filter((m) => !md5s.has(m.md5));
+      return maps.length === st.maps.length ? st : { ...st, maps, eligible: Math.max(maps.length, st.eligible - (st.maps.length - maps.length)) };
+    }),
+  };
 }
 
 /** Names a playlist by its maps, so the groups shown come back only for the same maps (null: no playlist yet). */

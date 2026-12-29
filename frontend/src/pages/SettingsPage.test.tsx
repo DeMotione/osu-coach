@@ -47,14 +47,14 @@ it("chooses the osu! installs a scan reads and whether missing beatmaps are down
   expect(lazer).not.toBeChecked();
 
   fireEvent.click(lazer);
-  expect(patch).toHaveBeenLastCalledWith({ skipped_installs: [] });
+  expect(patch).toHaveBeenLastCalledWith({ skipped_installs: [] }, expect.anything());
   fireEvent.click(stable);
-  expect(patch).toHaveBeenLastCalledWith({ skipped_installs: [LAZER, STABLE] });
+  expect(patch).toHaveBeenLastCalledWith({ skipped_installs: [LAZER, STABLE] }, expect.anything());
 
   const download = screen.getByRole("checkbox", { name: /^Download beatmaps that aren't on this computer/ });
   expect(download).toBeChecked();
   fireEvent.click(download);
-  expect(patch).toHaveBeenLastCalledWith({ download_maps: false });
+  expect(patch).toHaveBeenLastCalledWith({ download_maps: false }, expect.anything());
 });
 
 it("enables tournament settings with the shared switch", () => {
@@ -62,7 +62,7 @@ it("enables tournament settings with the shared switch", () => {
   const tournament = screen.getByRole("checkbox", { name: /^Tournament Settings/ });
   expect(tournament).not.toBeChecked();
   fireEvent.click(tournament);
-  expect(patch).toHaveBeenLastCalledWith({ tournament_settings: true });
+  expect(patch).toHaveBeenLastCalledWith({ tournament_settings: true }, expect.anything());
 });
 
 it("switching the engine recalculates the skills in a job, not by saving the setting alone (#157)", () => {

@@ -56,38 +56,44 @@ export default function CheckPage() {
     <Alert tone="bad">{list.error.message}</Alert>
   ) : null;
 
-  const side = (
-    <>
-      <Button variant="primary" block onClick={() => setPicking(true)}>
-        <IconMagnify /> Pick a replay
+  // the page's controls in one line
+  const bar = (
+    <div className="check-bar">
+      <Button variant="primary" onClick={() => setPicking(true)}>
+        Pick a replay
       </Button>
+      {s && (
+        <ButtonLink to={`/practice?tab=fc&path=${encodeURIComponent(report.data!.path)}&client=${s.client ?? "stable"}&mods=${encodeURIComponent(s.mods_label)}`}>
+          I want to FC this map
+        </ButtonLink>
+      )}
+      {list.error && !isBusy(list.error) && opened && (
+        <Button onClick={back}>
+          <IconArrowLeft /> Back to your replays
+        </Button>
+      )}
       <Switch
         label="Only plays of this map"
         checked={onlyMap}
         disabled={!list.data?.focus_md5}
-        hint="List only your replays of the map shown (all of them, not just the newest)."
+        hint="Pick a replay then only lists your plays of this map."
         onChange={(v) => {
           setOnlyMap(v);
           if (v && path && path !== opened) open(path, true);
         }}
       />
-      {listProblem}
-      {list.error && !isBusy(list.error) && opened && (
-        <Button block onClick={back}>
-          <IconArrowLeft /> Back to your replays
-        </Button>
-      )}
-    </>
+    </div>
   );
 
   return (
     <Page title="Detailed Map Analysis">
+      {bar}
+      {listProblem}
       <ReplayView
         path={watchable ? path : null}
         online={download ?? true}
-        side={side}
         onAnother={() => setPicking(true)}
-        title={s ? `Replay · played ${localTime(s.played_at)}` : current?.map ?? "Watch the replay"}
+        title={s ? "Replay" : current?.map ?? "Watch the replay"}
         hint={
           s
             ? `${s.player || "(no name)"} · played ${localTime(s.played_at)} · osu!${s.client} · ${s.mods_label} · mapped by ${s.creator ?? "?"} · ${clock(s.length_s)}`
@@ -184,9 +190,6 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
   const s = r.summary;
   return (
     <>
-      <ButtonLink variant="primary" to={`/play-goals?tab=fc&path=${encodeURIComponent(r.path)}&client=${s.client ?? "stable"}&mods=${encodeURIComponent(s.mods_label)}`}>
-        I want to FC this map
-      </ButtonLink>
       <Card
         title="Misses and combo breaks"
         hint="One row per miss or combo break, in map order. Time = where it is in the map (type it into the osu! editor to jump there); Reason = why it was missed."

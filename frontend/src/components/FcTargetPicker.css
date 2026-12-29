@@ -1,5 +1,14 @@
 /* components/FcTargetPicker.css: the styles of FcTargetPicker.tsx (#165) */
 
+.fc-picker { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+
+.fc-picker .controls > .field { flex: 0 1 520px; gap: 0; }
+
+/* on a narrow page a replay is a small block of its own: its lines keep their own height */
+@container page (max-width: 699px) {
+  .fc-picker .replay-picker .table td { height: auto; }
+}
+
 /* FC a map: the chosen target under the list of replays (a long beatmap link breaks anywhere) */
 .fc-target {
   display: flex;
@@ -7,5 +16,8 @@
   align-items: center;
   gap: var(--s-2);
   margin: 0;
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
+
+.fc-target strong { color: var(--text); font-weight: 600; }

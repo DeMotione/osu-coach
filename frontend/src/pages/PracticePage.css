@@ -1,0 +1,423 @@
+/* pages/PracticePage.css: Practice: the suggestion, what the maps are for, and the plan in steps (PracticeFrame,
+ * PlanPlays, StreamLengths, ExportPanel, PlayGoalsPage) */
+
+.practice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap) 28px;
+  align-items: start;
+}
+
+.practice > *,
+.practice__plan { min-width: 0; }
+
+@container page (min-width: 1000px) {
+  .practice { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .practice > * { grid-column: 1 / -1; }
+  .practice > .practice__why { grid-column: 1 / 7; }
+  .practice > .export { grid-column: 7 / 13; padding-left: var(--s-3-5); }
+}
+
+@container page (min-width: 1760px) {
+  .practice > .practice__plan { grid-column: 1 / 10; }
+  .practice > .tips { grid-column: 10 / 13; padding-left: 28px; }
+}
+
+.practice__note {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+/* ------------------------------------------------------------------ the suggestion */
+.practice__why { gap: var(--s-3); }
+
+.practice__skill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-3-5);
+  font-family: var(--font-display);
+  font-size: var(--t-skill);
+  font-weight: 600;
+  line-height: 56px;
+}
+
+.practice__value { font-size: var(--t-stat); }
+
+.practice__value .star {
+  width: 20px;
+  height: 20px;
+  margin-left: var(--s-1);
+  vertical-align: -1px;
+}
+
+.practice__reason,
+.practice__based {
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.practice__based a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ------------------------------------------------------------------ get the maps into osu! */
+.export .tabs { gap: 0 18px; margin-top: calc(-1 * var(--s-1)); }
+
+.export .tab {
+  height: 40px;
+  box-shadow: inset 0 -3px 0 transparent;
+  font-size: var(--t-md);
+}
+
+.export .tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--text); }
+
+.export .card__head { margin-bottom: calc(-1 * var(--s-1)); }
+
+.export__how {
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.export__send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2-5) 20px;
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.export__send .btn--primary { padding: 0 var(--s-5) 0 20px; }
+
+.export__send .btn--primary svg { width: 20px; height: 20px; }
+
+.export__note {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
+}
+
+.practice .more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1-5);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  list-style: none;
+}
+
+.practice .more > summary:hover { color: var(--text); }
+
+.practice .more > summary svg {
+  margin-left: calc(-1 * var(--s-1));
+  width: 16px;
+  height: 16px;
+  transition: rotate var(--dur-fast);
+}
+
+.practice .more[open] > summary svg { rotate: 90deg; }
+
+/* ------------------------------------------------------------------ what the maps are for */
+.practice__choose { gap: var(--s-3); }
+
+.practice__choose > .search-form { margin-top: var(--s-1); }
+
+.practice__lead { line-height: 24px; }
+
+/* a play goal's form: each part with its name above it, all standing on one line */
+.goal-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-4) var(--s-4);
+}
+
+.goal-form:has(.goal-form__pp) { column-gap: var(--s-7); }
+
+.goal-form > .field { gap: var(--s-1-5); }
+
+.goal-form__pp { width: 160px; }
+
+.goal-form__pp .field { gap: 0; }
+
+.goal-form__go { padding: 0 var(--s-5); }
+
+.modpicker .farm-mods__chip {
+  box-shadow: none;
+  gap: var(--s-3);
+  padding: 0 var(--s-3);
+  color: var(--text);
+}
+
+.farm-mods__chip svg { width: 18px; height: 18px; }
+
+/* ------------------------------------------------------------------ the plan */
+.practice__plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+.practice__plan .step__content { padding: 0 0 44px; }
+
+.practice__plan .step:last-child .step__content { padding-bottom: 0; }
+
+.practice__plan .step { min-height: 64px; }
+
+/* a step's head: its title over one line of text, what can be done with it on the right of both */
+.plan-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--s-4);
+  align-items: center;
+}
+
+.plan-step > * { grid-column: 1 / -1; }
+
+.plan-step > .card__head { display: contents; }
+
+.plan-step > .card__head > div:first-child { grid-column: 1; }
+
+.plan-step > .card__head .btn svg { width: 20px; height: 20px; }
+
+.plan-step > .card__head > .card__actions {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.plan-step > .plan-step__text {
+  grid-column: 1;
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.plan-step > .plan-step__text strong { color: var(--text); }
+
+.plan-step > :not(.card__head, .card__head + *),
+.plan-step > .card__head + :not(.plan-step__text) { margin-top: var(--s-3); }
+
+@container page (max-width: 760px) {
+  .plan-step { grid-template-columns: minmax(0, 1fr); }
+
+  .plan-step > .card__head > .card__actions {
+    grid-row: auto;
+    grid-column: 1;
+    order: 1;
+    margin-top: var(--s-2);
+  }
+
+  .plan-step > :not(.card__head, .plan-step__text) { order: 2; }
+  .plan-step .stage-nav { justify-content: flex-start; }
+
+  .practice__plan .step {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--s-3);
+    min-height: 40px;
+  }
+
+  .practice__plan .step__circle {
+    width: 40px;
+    height: 40px;
+    border-width: 3px;
+    font-size: var(--t-field);
+  }
+
+  .practice__plan .trail--down { top: 52px; }
+}
+
+/* a phone: the maps take the whole width under the circle */
+@container page (max-width: 480px) {
+  .practice__plan .step { display: block; position: relative; }
+  .practice__plan .step__mark { position: absolute; inset: 0 auto auto 0; }
+  .practice__plan .step__mark .trail { display: none; }
+  .practice__plan .plan-step > .card__head > div:first-child,
+  .practice__plan .plan-step > .plan-step__text { padding-left: 52px; }
+}
+
+.completed-maps { margin-left: 84px; }
+
+@container page (max-width: 760px) {
+  .completed-maps { margin-left: 0; }
+}
+
+/* the weakest speed in a stamina plan's table */
+.stream-lengths__speed {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.stream-lengths__worst { color: var(--bad-text); }
+
+.stream-lengths .table { table-layout: fixed; }
+
+.stream-lengths .table tbody td { height: 45px; }
+
+.stream-lengths .table-wrap { max-height: none; }
+
+.stream-lengths .table th { white-space: normal; }
+
+@container page (max-width: 480px) {
+  .stream-lengths .table th,
+  .stream-lengths .table td { padding-inline: var(--s-1-5); }
+}
+
+/* ------------------------------------------------------------------ Come back */
+.plan-plays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.plan-plays__list { color: var(--text-2); }
+
+.plan-plays__fc { color: var(--good-text); }
+
+.plan-plays__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-4);
+  color: var(--text-2);
+  line-height: 24px;
+}
+
+.plan-plays__foot strong { color: var(--text); font-weight: 400; }
+
+@container page (min-width: 641px) {
+  .plan-plays .table { table-layout: fixed; }
+  .plan-plays .col-map { width: 43%; }
+}
+
+/* ------------------------------------------------------------------ a play goal's result */
+.goal-verdict::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--s-2-5);
+  border-radius: 50%;
+  background: var(--sev, var(--info));
+  vertical-align: 3px;
+}
+
+.goal-verdict--good { --sev: var(--good); }
+
+.goal-verdict--warn { --sev: var(--warn); }
+
+.goal-verdict--bad { --sev: var(--bad); }
+
+.goal-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) 20px;
+}
+
+.goal-target .star { display: inline; width: 16px; height: 16px; margin-left: var(--s-0-5); vertical-align: -2px; }
+
+.goal-blockers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--s-5) 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-blockers li { margin: 0; }
+
+.goal-blockers h3 {
+  margin-bottom: var(--s-1);
+  font-size: var(--t-lg);
+  line-height: 24px;
+}
+
+.goal-blockers p {
+  color: var(--text-2);
+  line-height: 22px;
+}
+
+.goal-maps { container-type: inline-size; min-width: 0; }
+
+.goal-maps .table-wrap { max-height: none; }
+
+/* a table from the desktop app's opening size on: in px while there is little room, wider columns from 980px on */
+@container (min-width: 820px) {
+  .goal-maps .table { table-layout: fixed; }
+
+  .goal-maps .table th,
+  .goal-maps .table td { min-width: 0; padding-inline: 0 var(--s-2); }
+
+  .goal-maps .table th:first-child,
+  .goal-maps .table td:first-child { padding-left: var(--s-3); }
+  .goal-maps .table th { line-height: 18px; white-space: normal; }
+  .goal-maps .map-why { overflow-wrap: anywhere; }
+  .goal-maps .col-mods { width: 62px; }
+  .goal-maps:has(.map-mods > :nth-child(3)) .col-mods { width: 94px; }
+  .goal-maps:has(.map-mods > .map-mods__badge) .col-mods { width: 124px; }
+  .goal-maps .col-stars,
+  .goal-maps .col-bpm,
+  .goal-maps .col-ar { width: 44px; }
+  .goal-maps .col-length { width: 56px; }
+  .goal-maps .col-type { width: 96px; }
+  .goal-maps .col-step { width: 60px; }
+  .goal-maps .col-target,
+  .goal-maps .col-estimate,
+  .goal-maps .col-pp,
+  .goal-maps .col-pp_ss,
+  .goal-maps .col-best { width: 60px; }
+  .goal-maps .col-link { width: 48px; }
+  .goal-maps:has(.map-links > :nth-child(2)) .col-link { width: 84px; }
+}
+
+@container (min-width: 980px) {
+  .goal-maps .col-map { width: 21%; }
+  .goal-maps .col-stars,
+  .goal-maps .col-bpm,
+  .goal-maps .col-ar { width: 5%; }
+  .goal-maps .col-length { width: 64px; }
+  .goal-maps .col-type { width: 15%; }
+  .goal-maps .col-target { width: 6%; }
+  .goal-maps .col-step,
+  .goal-maps .col-estimate,
+  .goal-maps .col-pp,
+  .goal-maps .col-pp_ss,
+  .goal-maps .col-best { width: auto; }
+  .goal-maps .col-link { width: 84px; }
+}
+
+/* narrower: a card per map, its values in rows that fill it */
+@container (max-width: 819px) {
+  .goal-maps .table colgroup,
+  .goal-maps .table thead { display: none; }
+
+  .goal-maps .table,
+  .goal-maps .table tbody { display: block; }
+
+  .goal-maps .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: var(--s-3);
+    border-bottom: 2px solid var(--line);
+  }
+
+  .goal-maps .table td {
+    display: block;
+    flex: 1 0 104px;
+    height: auto;
+    min-height: 52px;
+    border-bottom: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .goal-maps .table td:first-child { flex-basis: 100%; min-width: 0; max-width: 100%; min-height: 0; }
+
+  .goal-maps .table td:not(:first-child, :last-child)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-size: var(--t-sm);
+    line-height: 18px;
+  }
+}

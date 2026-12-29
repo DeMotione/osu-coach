@@ -92,6 +92,22 @@ export function tabletView(s: Setup): TabletView {
   };
 }
 
+/** The area reaches past the edge of the player's tablet, on any side. */
+export function overEdge(view: TabletView): boolean {
+  const { area: a, surface: s } = view;
+  if (!view.tablet || !a) return false;
+  const off = 0.05; // mm: what rounding a size leaves
+  return a.x < s.x - off || a.y < s.y - off || a.x + a.w > s.x + s.w + off || a.y + a.h > s.y + s.h + off;
+}
+
+/** How far the hand moves the mouse to cross the screen, mm (null without a DPI): one count moves the cursor one px at
+ * osu!'s sensitivity 1, which is also what an empty sensitivity stands for. */
+export function mouseSpace(s: Setup): { w: number; h: number } | null {
+  const pxPerMm = ((s.mouse_dpi ?? 0) * (s.ingame_sens ?? 1)) / 25.4;
+  if (!(pxPerMm > 0)) return null;
+  return { w: (s.screen_w_px || 1920) / pxPerMm, h: (s.screen_h_px || 1080) / pxPerMm };
+}
+
 const MM_PER_INCH = 25.4;
 
 /** The view of a mouse player's movement (``s``): the screen in the mm their mouse moves to cross it, from its DPI and
@@ -179,12 +195,12 @@ export const onDrawing = (l: Layout, r: Rect) => ({ x: l.ox + r.x * l.k, y: l.oy
 export function setupNote(view: TabletView, s?: Setup): string {
   if (!s) return "";
   if (view.mouse) {
-    if (view.mouse.mm === null) return "Set your mouse DPI in Setup to see how far your hand moves.";
-    return s.ingame_sens ? "" : "osu!'s sensitivity isn't set in Setup, so 1× is assumed.";
+    if (view.mouse.mm === null) return "Set your mouse DPI in Gear to see how far your hand moves.";
+    return s.ingame_sens ? "" : "osu!'s sensitivity isn't set in Gear, so 1× is assumed.";
   }
   if (s.device !== "tablet") return "With a mouse, the playfield is drawn on your screen.";
-  if (!view.area) return "Set your tablet area in Setup to see it on your tablet.";
-  if (!view.tablet) return "Pick your tablet in Setup to see the area on it.";
-  if (view.assumed) return "The area's position isn't set in Setup, so it is drawn in the middle of the tablet.";
+  if (!view.area) return "Set your tablet area in Gear to see it on your tablet.";
+  if (!view.tablet) return "Pick your tablet in Gear to see the area on it.";
+  if (view.assumed) return "The area's position isn't set in Gear, so it is drawn in the middle of the tablet.";
   return "";
 }

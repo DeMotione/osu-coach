@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
-import { Button, Card, Checkbox, Field, IconX, Input, RangeSlider, Segmented, Select } from "../shared";
+import { type ReactNode, useEffect, useId, useState } from "react";
 
+import { Button, Checkbox, Field, IconChevronRight, IconSearch, Input, RangeSlider, Segmented, Select } from "../shared";
 
 export interface RecommendationOptions {
   skill?: string;
@@ -60,7 +60,7 @@ function ratingTexts(applied: string | undefined): Record<string, string> {
  * ``levels`` (Star Levels: the star rating each skill's playlist is made around, the comfort level moved toward the
  * skill's own level) there is no comfort difficulty, κₛ or relevance to set, and no other skill ratings to try: a skill
  * is a star level, not a 0–100 score (#126). */
-export function RecommendationControls({ current, skills, measured, comfort, levels, levelAr = null, initial = {}, onApply }: {
+export function RecommendationControls({ current, skills, measured, comfort, levels, levelAr = null, initial = {}, onApply, onDraft, after }: {
   current: string;
   /** the skills a playlist can be made for (the rating engine's: Star Levels has no consistency playlist, #166);
    * absent: every skill */
@@ -72,6 +72,10 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
   levelAr?: [number, number] | null;
   initial?: RecommendationOptions;
   onApply: (options: RecommendationOptions) => void;
+  /** told the choices made so far, before they are applied: at the start and whenever one changes */
+  onDraft?: (options: RecommendationOptions) => void;
+  /** what follows the buttons */
+  after?: ReactNode;
 }) {
   const offered = SKILLS.filter(([id]) => !skills?.length || skills.includes(id));
   const [chosen, setSkill] = useState(initial.skill ?? current);
@@ -104,10 +108,10 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
       [minRate, maxRate].every((n) => n.trim() !== "" &&
         Math.abs(Number(n) * 100 - Math.round(Number(n) * 100)) < 1e-8)));
 
-  const showMaps = () => {
+  const choice = (): RecommendationOptions => {
     const manual = Object.fromEntries(Object.entries(ratings).filter(([, value]) => value.trim() !== "")
       .map(([key, value]) => [key, Number(value)]));
-    onApply({
+    return {
       skill,
       assessed: selected.join(","),
       // Star Levels: no ratings to try or comfort; κₛ is unused (the skill's level moves the playlist), and relevance keeps
@@ -123,74 +127,80 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
       min_rate: Number(minRate),
       max_rate: Number(maxRate),
       ar: ar.mode === "level" ? undefined : ar.mode === "any" ? "any" : `${tenth(ar.range[0])}-${tenth(ar.range[1])}`,
-    });
+    };
   };
+  const draft = valid ? JSON.stringify(choice()) : null;
+  useEffect(() => {
+    if (draft) onDraft?.(JSON.parse(draft) as RecommendationOptions);
+  }, [draft, onDraft]);
+
+  const arrow = <IconChevronRight className="turns" />;
+  const kept: [number, number] | null = ar.mode === "choose" ? ar.range : ar.mode === "level" && !modded ? levelAr : null;
 
   return (
-    <Card className="recommendation-controls" title="Choose your practice target" hint="Pick a skill, then explore the warm-up, comfort, and push map tables below.">
-      <div className="recommendation-target">
-        <Field label="Target skill">
-          <Select value={skill} onChange={(event) => {
+    <>
+      <div className="search-form">
+        <Field label="Skill">
+          <Select aria-label="Target skill" value={skill} onChange={(event) => {
             setAssessed((previous) => previous?.filter((id) => id !== skill) ?? null);
             setSkill(event.target.value);
           }}>
             {offered.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </Select>
         </Field>
-        <Button variant="primary" disabled={!valid} onClick={showMaps}>Show maps</Button>
-      </div>
-
-      <div className="recommendation-modes">
-        <button type="button" className={panel === "fine" ? "recommendation-mode active" : "recommendation-mode"}
-          aria-expanded={panel === "fine"} aria-controls={panelId} onClick={() => setPanel(panel === "fine" ? null : "fine")}>⚙ Fine-tune</button>
-        {!byLevel && <button type="button" className={panel === "ratings" ? "recommendation-mode active" : "recommendation-mode"}
-          aria-expanded={panel === "ratings"} aria-controls={panelId} onClick={() => setPanel(panel === "ratings" ? null : "ratings")}>Try other skill ratings</button>}
-      </div>
-
-      {panel && !(byLevel && panel === "ratings") && <div className="recommendation-panel" id={panelId} role="region" aria-label={panel === "fine" ? "Fine-tune" : "Skill ratings"}>
-        <div className="recommendation-panel__head">
-          <h3>{panel === "fine" ? "Fine-tune" : "Try other skill ratings"}</h3>
-          <Button variant="ghost" size="sm" icon aria-label="Close settings" onClick={() => setPanel(null)}>
-            <IconX />
+        <Button variant="primary" size="lg" className="search-form__show" disabled={!valid} onClick={() => onApply(choice())}>
+          <IconSearch /> Show maps
+        </Button>
+        <Button aria-expanded={panel === "fine"} aria-controls={panelId} onClick={() => setPanel(panel === "fine" ? null : "fine")}>
+          Fine-tune {arrow}
+        </Button>
+        {!byLevel && (
+          <Button aria-expanded={panel === "ratings"} aria-controls={panelId} onClick={() => setPanel(panel === "ratings" ? null : "ratings")}>
+            Try other skill ratings {arrow}
           </Button>
-        </div>
-        {panel === "fine" ? <>
-          {byLevel ? (
-            <p className="small muted">
-              Difficulty:{" "}
-              {levels[skill] !== undefined
-                ? `${levels[skill].toFixed(2)}★: your comfort level moved toward your ${skillName(skill)} level, as far as it is likely at least and half a star at most.`
-                : `your comfort level (${skillName(skill)} has no measured star level).`}
-            </p>
-          ) : (
-            <div className="recommendation-grid">
-              <Field label="Comfort difficulty" help="Your starting difficulty in stars.">
-                <Input type="number" min="0.1" step="0.01" value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
-              </Field>
-              <Field label="Skill star adjustment κₛ (stars)" help="How much your skill rating shifts the star target.">
-                <Input type="number" min="0" step="0.1" value={kappa} onChange={(event) => setKappa(event.target.value)} />
-              </Field>
-              <Field label="Minimum target-skill relevance" help="Only maps with at least this much material for the target skill (0–1).">
-                <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(event) => setRelevance(event.target.value)} />
-              </Field>
+        )}
+        {after}
+      </div>
+
+      {panel === "fine" && (
+        <div className="fine-tune" id={panelId} role="region" aria-label="Fine-tune">
+          <div>
+            <h3>Maps</h3>
+            <div className="fine-tune__checks fine-tune__checks--column">
+              <Checkbox checked={excludePlayed} onChange={setExcludePlayed}>Hide maps I have already completed</Checkbox>
+              <Checkbox checked={allowHr} onChange={setAllowHr}>Allow Hard Rock</Checkbox>
+              <Checkbox checked={allowHd} onChange={setAllowHd}>Allow Hidden</Checkbox>
+              <Checkbox checked={adjustableDt} onChange={setAdjustableDt}>Search adjustable DT</Checkbox>
             </div>
-          )}
-          <Checkbox checked={excludePlayed} onChange={setExcludePlayed}>
-            Hide maps I have already completed
-          </Checkbox>
-          <div className="recommendation-grid">
-            <Checkbox checked={allowHr} onChange={setAllowHr}>Allow Hard Rock</Checkbox>
-            <Checkbox checked={allowHd} onChange={setAllowHd}>Allow Hidden</Checkbox>
-            <Checkbox checked={adjustableDt} onChange={setAdjustableDt}>Search adjustable DT</Checkbox>
+            {adjustableDt && (
+              <div className="fine-tune__fields">
+                <Field label="Minimum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
+                <Field label="Maximum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
+              </div>
+            )}
+            {byLevel ? (
+              <p className="fine-tune__note">
+                Difficulty:{" "}
+                {levels[skill] !== undefined
+                  ? `${levels[skill].toFixed(2)}★: your comfort level moved toward your ${skillName(skill)} level, as far as it is likely at least and half a star at most.`
+                  : `your comfort level (${skillName(skill)} has no measured star level).`}
+              </p>
+            ) : (
+              <div className="fine-tune__fields">
+                <Field label="Star adjustment" hint="How far the maps may move from your comfort level towards your level in this skill, in stars.">
+                  <Input type="number" min="0" step="0.1" value={kappa} onChange={(event) => setKappa(event.target.value)} />
+                </Field>
+                <Field label="Min. relevance" hint="How much a map must train this skill.">
+                  <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(event) => setRelevance(event.target.value)} />
+                </Field>
+              </div>
+            )}
           </div>
-          {adjustableDt && <div className="recommendation-grid">
-            <Field label="Minimum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
-            <Field label="Maximum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
-          </div>}
-          <div className="recommendation-assessed">
-            <h4>Approach rate</h4>
+          <div>
+            <h3>Approach rate</h3>
             <Segmented
               label="Approach rate"
+              size="sm"
               value={ar.mode}
               onChange={(mode) => setAr({ mode, range: mode === "choose" && ar.mode !== "choose" ? (levelAr ?? AR_DEFAULT) : ar.range })}
               options={[
@@ -203,42 +213,45 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
               <RangeSlider label="AR (with mods)" min={5} max={11} step={0.1} value={ar.range} format={tenth}
                 onChange={(range) => setAr({ mode: "choose", range })} />
             )}
-            <p className="small muted">
-              {ar.mode === "level"
-                ? modded
-                  ? "With mods, a map's AR changes with each mod and speed, so any AR is kept: choose a range to limit it."
-                  : "Maps at the approach rate typical of your level, 0.3 either way."
-                : ar.mode === "any"
-                  ? "Maps at any approach rate."
-                  : "Only maps whose approach rate (with the mods: HR and DT raise it) is in this range."}
+            <p className="fine-tune__ar">{kept ? `AR ${tenth(kept[0])} to ${tenth(kept[1])}` : "Any AR"}</p>
+            <p className="fine-tune__note">
+              Counted with mods. HR and DT raise it.
+              {ar.mode === "level" && modded && " With mods on, any AR is kept. Choose a range to limit it."}
             </p>
           </div>
-          <div className="recommendation-assessed">
-            <h4>Skills to assess</h4>
-            <p className="small muted">Every skill with a rating is checked: a map that asks one for more than half a star beyond your rating (a warm-up: beyond your rating) is left out, and one that asks it for more than your rating ranks lower. The target skill is always included; unchecked demands are unassessed; a checked skill with unknown player ability excludes the map. Accuracy, reading and consistency aren't checked: accuracy can't be trained apart from the rest, the approach rate above takes reading's place, and consistency is rated by how steadily you hold combo and accuracy, not against what a map asks.</p>
-            <div className="recommendation-skills">
+          <div>
+            <h3>Skills to check</h3>
+            <div className="fine-tune__checks">
               {SKILLS.filter(([id]) => id === skill || !NOT_ASSESSED.has(id)).map(([id, label]) => (
                 <Checkbox key={id} checked={selected.includes(id)} disabled={id === skill}
                   onChange={(on) => setAssessed(on ? [...selected, id] : selected.filter((value) => value !== id))}>
-                  {label}{id === skill ? " · target" : ""}
+                  {label}
                 </Checkbox>
               ))}
             </div>
+            <p className="fine-tune__note">
+              A map that asks for more than half a star above your level in one of these is left out. The skill you practise is always checked.
+            </p>
           </div>
-        </> : <>
-          <p className="small muted">Measured values come from your replay analysis. Edits override them for the next search; blank keeps the measured value or unknown.</p>
-          <div className="recommendation-grid recommendation-grid--ratings">
-            {SKILLS.map(([id, label]) => (
-              <Field key={id} label={label} help={`Measured: ${measured[id] === undefined ? "unknown" : measured[id].toFixed(0)}`}>
-                <Input type="number" min="0" max="100" step="1"
-                  value={ratings[id] ?? (measured[id] === undefined ? "" : String(Math.round(measured[id])))}
-                  onChange={(event) => setRatings({ ...ratings, [id]: event.target.value })} />
-              </Field>
-            ))}
-          </div>
-        </>}
-        <p className="small muted">Changes affect the next search when you select Show maps.</p>
-      </div>}
-    </Card>
+        </div>
+      )}
+      {panel === "ratings" && !byLevel && (
+        <div className="fine-tune fine-tune--ratings" id={panelId} role="region" aria-label="Skill ratings">
+          <Field label="Comfort difficulty" help="Your starting difficulty in stars.">
+            <Input type="number" min="0.1" step="0.01" value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
+          </Field>
+          {SKILLS.map(([id, label]) => (
+            <Field key={id} label={label} help={`Measured: ${measured[id] === undefined ? "unknown" : measured[id].toFixed(0)}`}>
+              <Input type="number" min="0" max="100" step="1"
+                value={ratings[id] ?? (measured[id] === undefined ? "" : String(Math.round(measured[id])))}
+                onChange={(event) => setRatings({ ...ratings, [id]: event.target.value })} />
+            </Field>
+          ))}
+          <p className="fine-tune__note">
+            The measured values come from your replays. What you type is used instead for the next search. Leave a field empty to use the measured value.
+          </p>
+        </div>
+      )}
+    </>
   );
 }

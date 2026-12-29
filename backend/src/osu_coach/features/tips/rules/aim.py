@@ -108,7 +108,7 @@ def _aim_miss_where(p: Profile) -> dict[str, int]:
 
 def _aim_miss_actions(p: Profile) -> list[str]:
     jump_advice = [
-        "Focus practice on aim first (the 'Jumps' playlist in Goals & Training).",
+        "Focus practice on aim first (the 'Jumps' playlist in Practice).",
         "If Setup Tips says to keep your tablet area / sensitivity, it's precision, not your setup.",
     ]
     where = _aim_miss_where(p)
@@ -125,7 +125,7 @@ def _aim_miss_actions(p: Profile) -> list[str]:
         return [
             f"Most of them are in streams and bursts ({split}): you keep tapping but the cursor falls "
             "behind or cuts corners.",
-            f"Slow streams down (HT, or the '{playlist}' playlist in Goals & Training) until the cursor stays "
+            f"Slow streams down (HT, or the '{playlist}' playlist in Practice) until the cursor stays "
             "on every note, then raise the speed step by step.",
             "Move with the stream's shape — a steady motion through the notes, not small jumps between them.",
         ]
@@ -153,7 +153,7 @@ def _speed_aim_actions(p: Profile) -> list[str]:
     acts += [
         ("Your flow-aim score is low. " if flow is not None and flow < 45 else "")
         + "Practise spaced streams below the tempo where they break (the 'Spaced streams' playlist "
-        "in Goals & Training, or the same map with HT / a lower rate), then raise the speed by ~10 BPM.",
+        "in Practice, or the same map with HT / a lower rate), then raise the speed by ~10 BPM.",
         "Move with the stream's shape — a steady motion through the notes, not small jumps between them; "
         "keep the arm loose so the cursor can follow the tempo.",
     ]

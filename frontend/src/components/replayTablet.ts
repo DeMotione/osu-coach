@@ -4,42 +4,34 @@
 import { C, type ChartTheme } from "../charts/palette";
 import { frameAt, type Playback } from "../lib/replay";
 import { penAt } from "../lib/replayStats";
-import { layout, type Layout, type Rect, type TabletView } from "../lib/tablet";
+import type { TabletView } from "../lib/tablet";
+import { drawingLayout, drawingOnBox } from "./tabletLayout";
 
 const PEN_TRAIL_MS = 600; // real time
 const MOUSE_TRAIL_MS = 1500; // longer: how the hand moved from note to note
-const MOUSE = { w: 16, h: 26 }; // the mouse on its map, px: a sign of where it is, not its size
-const MAX_H = 320; // the drawing's height at most (px)
-/** The tablet's body around its active area, of the active area's width (a Wacom CTL-472 is about this). */
-const BODY = 0.18;
-const MARGINS = {
-  mm: { left: 34, top: 30, right: 40, bottom: 30 }, // the rulers left and above, the area's height right, its width below
-  px: { left: 6, top: 6, right: 6, bottom: 6 },
-};
+const MOUSE = { w: 22, h: 34 }; // the mouse on its map, px: a sign of where it is, not its size
 
-/** The drawing of ``view`` ``width`` px wide: its layout, the tablet's ``body`` (null: no tablet known, or a screen). */
-export interface TabletDrawing extends Layout {
-  body: Rect | null;
+/** Where the pen goes on the drawing of TabletDrawing.tsx in a box ``width`` × ``height`` px (as it is drawn there): px
+ * per mm of the tablet (``k``) and where its 0, 0 is (``ox``, ``oy``). */
+export interface PenPlace {
+  k: number;
+  ox: number;
+  oy: number;
 }
 
-export function tabletDrawing(view: TabletView, width: number): TabletDrawing {
-  const { frame, surface } = view;
-  const pad = surface.w * BODY;
-  const body = view.tablet ? { x: surface.x - pad, y: surface.y - pad, w: surface.w + 2 * pad, h: surface.h + 2 * pad } : null;
-  const box = body ? union(body, frame) : frame;
-  return { ...layout(box, width, MAX_H, MARGINS[view.unit]), body };
-}
-
-function union(a: Rect, b: Rect): Rect {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+export function penPlace(view: TabletView, width: number, height: number): PenPlace {
+  const l = drawingLayout(view, width); // the drawing measures its width as this box's
+  const b = drawingOnBox(width, height);
+  const x0 = l.playfield.x - view.playfield.x * l.k; // the drawing's units where the tablet's 0, 0 is
+  const y0 = l.playfield.y - view.playfield.y * l.k;
+  return { k: l.k * b.s, ox: b.x + x0 * b.s, oy: b.y + y0 * b.s };
 }
 
 /** Draw the pen (on a mouse map the mouse, with a dot at each press) at ``t``: its path over the last moment, fading,
- * and the pen, pink while a key is held, on the drawing ``d`` of ``view``; the canvas is ``width`` × ``height`` css px. */
+ * and the pen, pink while a key is held, where ``d`` puts it on the drawing of ``view``; the canvas is ``width`` ×
+ * ``height`` css px. */
 export function drawPen(
-  ctx: CanvasRenderingContext2D, view: TabletView, d: TabletDrawing, frames: Playback["frames"], rate: number, t: number,
+  ctx: CanvasRenderingContext2D, view: TabletView, d: PenPlace, frames: Playback["frames"], rate: number, t: number,
   width: number, height: number, theme: ChartTheme,
 ): void {
   ctx.clearRect(0, 0, width, height);
@@ -52,7 +44,8 @@ export function drawPen(
   ctx.save();
   ctx.strokeStyle = theme.text;
   ctx.lineCap = "round";
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = view.mouse ? 2.5 : 4;
+  ctx.lineJoin = "round";
   const presses: { x: number; y: number; a: number }[] = [];
   let p = penAt(frames.x[from], frames.y[from], playfield);
   for (let i = from + 1; i <= to; i++) {
@@ -71,7 +64,7 @@ export function drawPen(
     for (const at of presses) {
       ctx.globalAlpha = at.a;
       ctx.beginPath();
-      ctx.arc(X(at.x), Y(at.y), 3, 0, Math.PI * 2);
+      ctx.arc(X(at.x), Y(at.y), 5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -81,7 +74,7 @@ export function drawPen(
   }
   ctx.globalAlpha = 1;
   ctx.beginPath();
-  ctx.arc(X(p.x), Y(p.y), pressed ? 3.5 : 3, 0, Math.PI * 2);
+  ctx.arc(X(p.x), Y(p.y), pressed ? 9 : 8, 0, Math.PI * 2);
   ctx.fillStyle = pressed ? C.accent : theme.text;
   ctx.fill();
   ctx.restore();

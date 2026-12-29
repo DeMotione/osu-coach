@@ -1,48 +1,167 @@
 /* components/SetupForm.css: the styles of SetupForm.tsx (#165) */
 
-/* ------------------------------------------------------------------ forms */
-/* the fields follow the room their card gives them: two columns, four in a wide one, one in a narrow one */
-.setup-form { container-type: inline-size; min-width: 0; }
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-3-5) var(--s-4);
+/* in the setup guide: the aim's fields, then the keys' */
+.setup-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
 }
 
-.form-grid .span-2 {
+/* the fields: two columns (four on a wide Gear page), or three for a SayoDevice's rows; both beside a drawing on Gear
+ * and in the setup guide's narrow window */
+.setup-form {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.form-grid,
+.setup-form__size {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  align-items: end; /* the lines under the fields of a row meet, with a "?" at the label or without */
+}
+
+.setup-form__size {
+  margin-top: 18px;
+}
+
+.form-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid > .span-2 {
   grid-column: span 2;
 }
 
-.sayo-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-3-5) var(--s-4);
+.setup-form .field {
+  gap: 0;
 }
 
-.sayo-toggle {
-  justify-content: flex-end;
-  padding-bottom: var(--s-2);
+.setup-form .field__label {
+  gap: var(--s-0-5);
+  min-height: 28px;
+  line-height: 18px;
 }
 
-@container (min-width: 760px) {
-  .form-grid {
+.setup-form .hint {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.setup-form .input,
+.setup-form .select {
+  height: 44px;
+  padding-inline: 0;
+}
+
+/* a long tablet name takes a second line rather than running into the label */
+.setup-form .select {
+  height: auto;
+  min-height: 44px;
+}
+
+.setup-form .segmented {
+  align-items: center;
+  min-height: 44px;
+  gap: 0 28px;
+}
+
+.setup-form .segmented__option {
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--t-field);
+}
+
+.setup-form .segmented__option.checked,
+.setup-form .segmented__option:hover {
+  color: var(--text);
+}
+
+.setup-form__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--s-0-5);
+  height: 44px;
+}
+
+.setup-form__switch .switch {
+  gap: var(--s-3-5);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* not used now (rapid trigger is off, or works over the whole key): faded, its value kept */
+.setup-form__off {
+  opacity: 0.4;
+}
+
+.setup-form__off .input:hover {
+  border-color: var(--line-strong);
+}
+
+/* what is wrong with a number stands in the gap under its field, a moment after the typing stops being a number */
+.setup-form__field {
+  position: relative;
+  min-width: 0;
+}
+
+.setup-form__problem {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  color: var(--bad-text);
+  font-size: var(--t-sm);
+  line-height: 18px;
+  white-space: nowrap;
+  animation: setup-problem var(--dur) var(--dur-slow) both;
+}
+
+@keyframes setup-problem {
+  from {
+    opacity: 0;
+  }
+}
+
+.setup-form .input[aria-invalid="true"] {
+  border-color: var(--bad);
+  transition-delay: var(--dur-slow);
+}
+
+.setup-form__note {
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 21px;
+}
+
+@container page (min-width: 1240px) {
+  .form-grid:not(.form-grid--2, .form-grid--3) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@container (max-width: 480px) {
-  .sayo-grid {
-    grid-template-columns: minmax(0, 1fr);
+/* narrow columns: "Full Stroke" and its "?" keep out of the next one */
+@container (max-width: 560px) {
+  .setup-form__switch .switch {
+    gap: var(--s-2);
   }
 }
 
-@container (max-width: 340px) {
-  .form-grid {
-    grid-template-columns: minmax(0, 1fr);
+/* a switch takes a line of its own: the two fields it rules stand side by side under it */
+@container (max-width: 480px) {
+  .form-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .form-grid .span-2 {
-    grid-column: span 1;
+  .setup-form__switch {
+    grid-column: 1 / -1;
+  }
+
+  .form-grid,
+  .setup-form__size {
+    column-gap: var(--s-5);
   }
 }

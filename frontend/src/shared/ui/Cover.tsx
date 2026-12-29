@@ -6,7 +6,7 @@ import { AnalysingArt } from "./AnalysingArt";
 /**
  * Covers the app while long work runs that the pages wait for (an analysis, the skills recalculated, a playlist being
  * made): what is going on, under the art, and its progress (``children``). Esc doesn't close it: it closes when the
- * work ends (``open`` false). The same dialog as every other (#165), with a stronger blur behind it.
+ * work ends (``open`` false). The same dialog as every other (#165), over a darker page.
  */
 export function Cover({ open, title, text, children }: {
   open: boolean;

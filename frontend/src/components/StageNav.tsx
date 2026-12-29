@@ -1,30 +1,27 @@
-import { canGoBack, canGoForward, type Rounds } from "../lib/playlist";
-import { Button, IconArrowLeft, IconArrowRight, IconRefresh } from "../shared";
+import { int } from "../lib/format";
+import { canGoBack, type Rounds } from "../lib/playlist";
+import { Button, Hint, IconChevronLeft, IconRefresh } from "../shared";
 
-/** Which five of a stage's ``total`` maps are on screen, with Back / Forward through the groups shown before and
- * Other maps for a new one. Both arrows stay in place, so the buttons never shift under the pointer: Back is off at
- * the first group and Forward at the newest one (#150: nothing is ahead of it; Other maps brings a new group). */
-export function StageNav({ rounds, first, count, total, onMove }: {
+/** Which five of a stage's ``total`` maps are on screen, with Back through the groups shown before and Other maps for
+ * the next one. Back stays in place, dimmed at the first group, so the buttons never shift under the pointer. */
+export function StageNav({ rounds, first, count, total, about, onMove }: {
   rounds: Rounds;
   first: number;
   count: number;
   total: number;
-  onMove: (to: "back" | "forward" | "other") => void;
+  /** what the stage's maps were picked by, shown on hover */
+  about?: string;
+  onMove: (to: "back" | "other") => void;
 }) {
+  const shown = `showing ${first + 1}–${first + count} of ${int(total)}`;
   return (
     <div className="stage-nav">
-      <span className="small muted">
-        showing {first + 1}–{first + count} of {total}
-      </span>
-      <Button size="sm" icon aria-label="Back" title="The maps shown before these"
+      <span className="stage-nav__count">{about ? <Hint text={about}>{shown}</Hint> : shown}</span>
+      <Button variant="ghost" icon className="stage-nav__back" aria-label="Back" title="The maps shown before these"
         disabled={!canGoBack(rounds)} onClick={() => onMove("back")}>
-        <IconArrowLeft />
+        <IconChevronLeft />
       </Button>
-      <Button size="sm" icon aria-label="Forward" title="The maps shown after these"
-        disabled={!canGoForward(rounds)} onClick={() => onMove("forward")}>
-        <IconArrowRight />
-      </Button>
-      <Button size="sm" title="Show the next five maps of this stage" onClick={() => onMove("other")}>
+      <Button onClick={() => onMove("other")}>
         <IconRefresh /> Other maps
       </Button>
     </div>

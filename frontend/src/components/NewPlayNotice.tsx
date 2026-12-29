@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 
 import { useJobs } from "../api/jobs";
-import { Button, IconCheck, IconX } from "../shared";
+import { Button, ButtonLink, IconCheck, IconX } from "../shared";
 
 const SHOW_MS = 20_000;
 
@@ -30,9 +29,9 @@ export function NewPlayNotice() {
       <div className="notice__body">
         <strong>{plays.length === 1 ? "New play analysed" : `${plays.length} new plays analysed`}</strong>
         <span className="notice__text">{last.map} · your pages are up to date.</span>
-        <Link to={`/check?path=${encodeURIComponent(last.path)}`} onClick={close}>
+        <ButtonLink variant="white" to={`/check?path=${encodeURIComponent(last.path)}`} onClick={close}>
           Open in Detailed Map Analysis
-        </Link>
+        </ButtonLink>
       </div>
       <Button variant="ghost" size="sm" aria-label="Close" onClick={close}>
         <IconX />

@@ -7,7 +7,7 @@ import { localTime, pct } from "../lib/format";
 import { goalMods, modsText } from "../lib/playGoals";
 import { useReplays } from "../lib/replaySearch";
 import { ReplayPicker } from "./ReplayPicker";
-import { Alert, Button, Dialog, Dropzone, Field, Input } from "../shared";
+import { Alert, Button, Dialog, Dropzone, Field, IconPlus, Input } from "../shared";
 
 type Request = Schemas["PlayGoalRequest"];
 type Replay = Schemas["CheckReplay"];
@@ -24,10 +24,10 @@ export function FcTargetPicker({ request, update }: { request: Request; update: 
   const replays = useReplays(request.replay_path ?? null);
   const chosen = replays.all.find((r) => r.path === request.replay_path);
   return (
-    <div className="stack">
+    <div className="fc-picker">
       <ReplayPicker replays={replays} label="Find the map you want to FC" selected={request.replay_path ?? null} analysableOnly
         onPick={(r) => update(r ? replayTarget(r) : { replay_path: null })} otherwise="use a replay file or a beatmap link"
-        aside={<Button onClick={() => setOther(true)}>Replay file or beatmap link…</Button>} />
+        aside={<Button onClick={() => setOther(true)}><IconPlus /> Replay file or beatmap link</Button>} />
       <p className="fc-target">
         {request.replay_path ? (
           <span>Target: <strong>{chosen?.map ?? request.replay_path.split(/[\\/]/).pop()}</strong>

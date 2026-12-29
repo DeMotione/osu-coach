@@ -1,24 +1,15 @@
 /* shared/ui/Dialog.css: the styles of Dialog.tsx (#165) */
 
-/* the dialog's frame (.dialog), at the calendar's own width */
-.dialog.calendar {
-  --band: color-mix(in srgb, var(--accent) 24%, transparent);
-  width: min(100% - 32px, 360px);
-  max-height: min(100% - 32px, 640px);
-  overflow-y: auto;
-}
-
 /* dialogs (Dialog; Cover; the calendar): one frame. A Dialog's body scrolls, its head and foot stay */
 .dialog {
-  width: min(100% - 32px, 620px);
-  max-height: min(100% - 32px, 720px);
+  width: min(100% - 32px, 760px);
+  max-height: calc(100% - 32px);
   padding: 0;
   border: 0;
   border-radius: var(--radius);
-  background: var(--grain), var(--sheen), var(--pane-dense);
-  backdrop-filter: var(--blur-glass);
+  background: var(--ground);
   color: var(--text);
-  box-shadow: var(--glass-edge), var(--elev-4);
+  box-shadow: var(--shadow-window);
 }
 
 .dialog[open] {
@@ -28,7 +19,6 @@
 
 .dialog::backdrop {
   background: var(--overlay);
-  backdrop-filter: blur(6px);
 }
 
 .dialog__head,
@@ -37,11 +27,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-2);
-  padding: var(--s-4) var(--s-5);
+  padding: var(--s-5) 28px var(--s-4);
 }
 
 .dialog__foot {
   justify-content: flex-end;
+  padding-block: var(--s-4) 28px;
 }
 
 .dialog__body {
@@ -49,17 +40,48 @@
   flex-direction: column;
   gap: var(--s-4);
   min-height: 0;
-  padding: 0 var(--s-5);
+  padding: 0 28px;
   overflow-y: auto;
 }
 
 /* ------------------------------------------------------------------ the cover over long work (Cover: analysis, playlist) */
 .dialog--cover {
-  width: min(100% - 32px, 520px);
+  width: min(100% - 32px, 540px);
   max-height: calc(100% - 32px);
   overflow: auto;
 }
 
 .dialog--cover::backdrop {
-  backdrop-filter: blur(10px);
+  background: var(--overlay-cover);
+}
+
+/* ------------------------------------------------------------------ the calendar (DateRangePicker) */
+.dialog.calendar {
+  --band: color-mix(in srgb, var(--accent) 22%, var(--popup-dark));
+  width: min(100% - 32px, 380px);
+  overflow-y: auto;
+  background: var(--popup-dark);
+}
+
+.dialog.calendar::backdrop {
+  background: none;
+}
+
+/* under its button, over it, or half-way down the window beside it: where there is room. In the middle of the window
+   where the browser can't place it by the button */
+@supports (anchor-scope: --date-range) {
+  .dialog.calendar {
+    position-anchor: --date-range;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, --calendar-beside, --calendar-beside flip-inline;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin: var(--s-1) 0;
+  }
+
+  @position-try --calendar-beside {
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+  }
 }

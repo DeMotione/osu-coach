@@ -3,8 +3,6 @@
 /* ------------------------------------------------------------------ tables */
 .table-wrap {
   overflow: auto;
-  border-radius: var(--radius-btn);
-  box-shadow: inset 0 0 0 1px var(--edge);
   max-height: var(--table-max, 520px);
 }
 
@@ -17,47 +15,36 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: var(--t-sm);
+  font-size: var(--t-cell);
+  line-height: 20px;
 }
 
 .table th,
 .table td {
-  padding: var(--s-2-5) var(--s-3);
+  padding: var(--s-2) var(--s-3);
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
-/* on the thead, not per cell: a blur per cell showed seams between the headers */
+/* the head keeps still while the rows scroll under it: solid, with a white line under it */
 .table thead {
   position: sticky;
   top: 0;
   z-index: var(--z-raised);
-  /* the blur doesn't reach rows under it, so any more transparency lets them read through */
-  background: var(--table-head);
-  backdrop-filter: blur(12px);
+  background: var(--ground);
 }
 
-/* no backdrop-filter here: per cell, it drew seams between the headers, and the row fade below already hides rows */
-.is-mica-desktop .table thead {
-  position: static;
-  background: none;
-  backdrop-filter: none;
-}
-
-.is-mica-desktop .table th {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-raised);
-  background: var(--table-head-mica);
-  backdrop-filter: none;
+.table tbody td {
+  height: 52px;
+  background: var(--chart-ground);
 }
 
 .table th {
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-weight: 650;
-  letter-spacing: 0.02em;
+  border-bottom: 2px solid var(--text);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  font-weight: 400;
 }
 
 .table th button {
@@ -79,7 +66,7 @@
 }
 
 .table tbody tr:hover td {
-  background: var(--row);
+  background: var(--row-hover);
 }
 
 .table tr.selectable {
@@ -87,7 +74,7 @@
 }
 
 .table tr.selected td {
-  background: var(--accent-soft) !important;
+  background: var(--tile-on) !important;
 }
 
 .table td.num,

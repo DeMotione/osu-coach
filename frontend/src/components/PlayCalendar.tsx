@@ -7,7 +7,7 @@ const WEEKS = 53;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
- * The last year as a calendar, a column per week (Monday on top) and a square per day, the darker the more you played
+ * The last year as a calendar, a column per week (Monday on top) and a square per day, the brighter the more you played
  * that day: when you play, how often, and the breaks, at a glance.
  */
 export function PlayCalendar({ plays, today = new Date() }: { plays: Map<string, number>; today?: Date }) {
@@ -44,11 +44,11 @@ export function PlayCalendar({ plays, today = new Date() }: { plays: Map<string,
         ))}
       </div>
       <div className="play-calendar__key" aria-hidden="true">
-        less
-        {[0, 1, 2, 3, 4].map((l) => (
+        Less
+        {[0, 1, 2].map((l) => (
           <span key={l} className={`play-calendar__day play-calendar__day--${l}`} />
         ))}
-        more
+        More
       </div>
     </div>
   );

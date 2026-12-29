@@ -6,6 +6,7 @@ import { JobsProvider } from "../api/jobs";
 import { useSettings } from "../api/queries";
 import { ThemeProvider } from "../lib/theme";
 import { Layout } from "./Layout";
+import { OldPlayGoalsPage, OldSkillsPage, StartPage } from "./redirects";
 import { makeQueryClient } from "./queryClient";
 
 const ReplaysPage = lazy(() => import("../pages/ReplaysPage"));
@@ -15,12 +16,10 @@ const ProgressPage = lazy(() => import("../pages/ProgressPage"));
 const AimPage = lazy(() => import("../pages/AimPage"));
 const TappingPage = lazy(() => import("../pages/TappingPage"));
 const SlidersReadingPage = lazy(() => import("../pages/SlidersReadingPage"));
-const TipsPage = lazy(() => import("../pages/TipsPage"));
-const SetupTipsPage = lazy(() => import("../pages/SetupTipsPage"));
+const PracticePage = lazy(() => import("../pages/PracticePage"));
+const GoalsPage = lazy(() => import("../pages/GoalsPage"));
+const GearPage = lazy(() => import("../pages/SetupTipsPage"));
 const MapPoolPracticePage = lazy(() => import("../pages/MapPoolPracticePage"));
-const MapsPage = lazy(() => import("../pages/MapsPage"));
-const SkillsPage = lazy(() => import("../pages/SkillsPage"));
-const PlayGoalsPage = lazy(() => import("../pages/PlayGoalsPage"));
 const SettingsPage = lazy(() => import("../pages/SettingsPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
 
@@ -40,7 +39,7 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route element={<Layout />}>
-                <Route index element={<Navigate to="/replays" replace />} />
+                <Route index element={<StartPage />} />
                 <Route path="replays" element={<ReplaysPage />} />
                 <Route path="check" element={<CheckPage />} />
                 <Route path="overview" element={<OverviewPage />} />
@@ -48,13 +47,17 @@ export function App() {
                 <Route path="aim" element={<AimPage />} />
                 <Route path="tapping" element={<TappingPage />} />
                 <Route path="sliders-reading" element={<SlidersReadingPage />} />
-                <Route path="tips" element={<TipsPage />} />
-                <Route path="setup" element={<SetupTipsPage />} />
+                <Route path="practice" element={<PracticePage />} />
+                <Route path="goals" element={<GoalsPage />} />
+                <Route path="gear" element={<GearPage />} />
                 <Route path="map-pool-practice" element={<TournamentPage />} />
-                <Route path="maps" element={<MapsPage />} />
-                <Route path="skills" element={<SkillsPage />} />
-                <Route path="play-goals" element={<PlayGoalsPage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                {/* the pages before the redesign: their addresses still lead somewhere sensible */}
+                <Route path="maps" element={<Navigate to="/practice" replace />} />
+                <Route path="tips" element={<Navigate to="/practice" replace />} />
+                <Route path="setup" element={<Navigate to="/gear" replace />} />
+                <Route path="skills" element={<OldSkillsPage />} />
+                <Route path="play-goals" element={<OldPlayGoalsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

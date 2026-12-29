@@ -29,7 +29,7 @@ export function clicksCaption(c: Schemas["Clicks"]): string {
   const r = s.radius ?? 0;
   const where = `${Math.abs(ox).toFixed(1)} px ${ox < 0 ? "left" : "right"} and ${Math.abs(oy).toFixed(1)} px ${oy < 0 ? "above" : "below"}`;
   const drawn =
-    c.n <= DRAWN ? `${int(c.n)} clicks` : `${int(DRAWN)} picked at random from ${int(c.n)}, so the share of yellow dots is the real one`;
+    c.n <= DRAWN ? `${int(c.n)} clicks` : `${int(DRAWN)} picked at random from ${int(c.n)}, so the share of red dots is the real one`;
   return (
     `Each dot is one click (${drawn}). Average of all clicks: ${where} the centre (± ${(s.ci_px ?? 0).toFixed(1)} px), ` +
     `${r ? ((Math.hypot(ox, oy) / r) * 100).toFixed(0) : "–"}% of the circle radius (${r.toFixed(0)} px). Spread: ` +
