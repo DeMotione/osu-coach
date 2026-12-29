@@ -33,12 +33,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-1-5) var(--s-3);
-  color: var(--muted);
-  font-size: var(--t-xs);
-  font-variant-numeric: tabular-nums;
+  gap: var(--s-1) var(--s-2);
+  color: var(--text-2);
+  font-size: var(--t-base);
+  line-height: 20px;
 }
 
-.jump-heat__key { display: inline-flex; align-items: center; gap: var(--s-1-5); }
+.jump-heat__key { display: inline-flex; align-items: center; gap: var(--s-1-5); margin-left: var(--s-2); }
 
 .jump-heat__key::before { content: ""; width: var(--s-2); height: var(--s-2); border-radius: var(--radius-pill); background: var(--text); }

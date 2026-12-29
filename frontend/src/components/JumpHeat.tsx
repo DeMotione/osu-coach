@@ -109,16 +109,26 @@ function JumpMap({ title, where, way, misses, view, tone }: { title: string; whe
           </svg>
         )}
       </div>
-      <div className="jump-heat__legend" aria-hidden="true">
-        <span>as usual</span>
-        <svg width={LEGEND.length * 14} height="14">
+    </section>
+  );
+}
+
+/** What the colours of the two maps mean, in one line under them. */
+export function JumpHeatLegend() {
+  const { dark } = useTheme();
+  const theme = useMemo(() => chartTheme(dark), [dark]);
+  return (
+    <div className="jump-heat__legend" aria-hidden="true">
+      <span>As usual</span>
+      {(["pink", "blue"] as const).map((tone) => (
+        <svg key={tone} width={LEGEND.length * 14} height="14">
           {LEGEND.map((h, i) => (
             <path key={h} d={hexPath(7 + i * 14, 7, 6.5)} fill={hexTone(h, theme, tone)} />
           ))}
         </svg>
-        <span>2.5× as often or more</span>
-        <span className="jump-heat__key">where the jump starts</span>
-      </div>
-    </section>
+      ))}
+      <span>2.5x as often or more</span>
+      <span className="jump-heat__key">Jump starts</span>
+    </div>
   );
 }

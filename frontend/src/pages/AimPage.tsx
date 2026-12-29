@@ -9,7 +9,7 @@ import type { ChartTheme } from "../charts/palette";
 import { ClicksView } from "../components/Clicks";
 import { DirectionWheel } from "../components/DirectionWheel";
 import { Fact, Facts, TabletFacts } from "../components/Facts";
-import { JumpHeat } from "../components/JumpHeat";
+import { JumpHeat, JumpHeatLegend } from "../components/JumpHeat";
 import { TabletHeat } from "../components/TabletHeat";
 import {
   ANGLE_SHORT, averageAlong, clicksSay, distanceWord, jumpAngle, jumpDistance, jumpName, type JumpKind, overshoot, screenPart, timesAs, weakJumps,
@@ -392,7 +392,7 @@ function OverUnder({ setup, error, retry, dates, plays }: {
       <Facts>
         <PlaysFact counted={d.plays} all={plays} />
       </Facts>
-      <ChartPanel className="drawing aim__jumpmaps">
+      <ChartPanel className="drawing aim__jumpmaps" legend={<JumpHeatLegend />}>
         <JumpHeat view={view} data={d} />
       </ChartPanel>
       <div className="aim__text">
