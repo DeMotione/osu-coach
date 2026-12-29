@@ -38,8 +38,11 @@ export function TabletDrawing({ view, label, legend, children, over, className }
   const down = area && `${mm(area.h)} mm`;
   const across = area && `${mm(area.w)} mm`;
   const wide = (words: string) => words.length * text * 0.6; // about as wide as the words are
+  // the line that measures the width leaves out its number in the middle (an area narrower than the number: no line)
+  const beside = a && across ? (a.width - wide(across)) / 2 - 12 : 0;
+  const ruler = a && m && beside > 0 ? `M${a.x} ${m.across}h${beside}M${a.x + a.width} ${m.across}h${-beside}` : "";
   return (
-    <ChartPanel dark className={className ? `drawing ${className}` : "drawing"} legend={legend}>
+    <ChartPanel className={className ? `drawing ${className}` : "drawing"} legend={legend}>
       <div className="tablet-drawing" ref={box} role="img" aria-label={label}>
         <svg viewBox={`0 0 ${DRAWING.w} ${DRAWING.h}`} aria-hidden="true" fontSize={text}>
           <rect className={area && !view.tablet ? "tablet-drawing__edge tablet-drawing__edge--unknown" : "tablet-drawing__edge"} {...s} rx={10} />
@@ -57,15 +60,12 @@ export function TabletDrawing({ view, label, legend, children, over, className }
               />
               <path
                 className="tablet-drawing__measure"
-                d={`M${a.x} ${m.across}H${a.x + a.width}M${a.x} ${m.across - 10}v20M${a.x + a.width} ${m.across - 10}v20M${m.down} ${a.y}V${a.y + a.height}M${m.down - 10} ${a.y}h20M${m.down - 10} ${a.y + a.height}h20`}
+                d={`${ruler}M${a.x} ${m.across - 10}v20M${a.x + a.width} ${m.across - 10}v20M${m.down} ${a.y}V${a.y + a.height}M${m.down - 10} ${a.y}h20M${m.down - 10} ${a.y + a.height}h20`}
               />
               {across && (
-                <>
-                  <rect className="tablet-drawing__gap" x={a.x + a.width / 2 - wide(across) / 2 - 12} y={m.across - text * 0.8} width={wide(across) + 24} height={text * 1.6} />
-                  <text className="tablet-drawing__number" x={a.x + a.width / 2} y={m.across + text * 0.35} textAnchor="middle">
-                    {across}
-                  </text>
-                </>
+                <text className="tablet-drawing__number" x={a.x + a.width / 2} y={m.across + text * 0.35} textAnchor="middle">
+                  {across}
+                </text>
               )}
               <text className="tablet-drawing__number" x={m.down + 16} y={a.y + a.height / 2 + text * 0.35}>
                 {down}

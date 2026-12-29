@@ -2,17 +2,16 @@ import type { ReactNode } from "react";
 
 import { cx } from "../../lib/cx";
 
-/** The ground a chart stands on, the triangles just visible through it. ``dark``: a solid one, for a drawing (the
- * tablet, the playfield, clicks). ``legend`` and what the chart says (Verdict) stand under it, on the background. */
-export function ChartPanel({ dark = false, legend, className, children }: {
-  dark?: boolean;
+/** The ground a chart or a drawing (the tablet, the playfield, clicks) stands on, the same for all of them (#216): the
+ * triangles are just visible through it. ``legend`` and what the chart says (Verdict) stand under it, on the background. */
+export function ChartPanel({ legend, className, children }: {
   legend?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className="chart-block">
-      <div className={cx("chart-panel", dark && "chart-panel--dark", className)}>{children}</div>
+      <div className={cx("chart-panel", className)}>{children}</div>
       {legend}
     </div>
   );

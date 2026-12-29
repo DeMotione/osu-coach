@@ -40,7 +40,7 @@
   padding: var(--s-1);
   border: 1px solid var(--well-edge);
   border-radius: var(--radius-btn);
-  background: var(--well-deep);
+  background: var(--chart-ground);
 }
 
 .pool-upload__list ul {

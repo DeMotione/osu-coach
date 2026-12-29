@@ -14,10 +14,6 @@
   background: var(--chart-ground);
 }
 
-.chart-panel--dark {
-  background: var(--drawing);
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;

@@ -1,18 +1,16 @@
 import type { Schemas } from "../api/client";
 import { base, circle, valueAxis } from "./base";
 import type { Option } from "./echarts";
-import { alpha, C, chartTheme } from "./palette";
+import { alpha, C, type ChartTheme } from "./palette";
 
 const PLUS = "path://M4,0H6V4H10V6H6V10H4V6H0V4H4Z";
 /** How far from the circle's centre the chart reaches, in radii: sideways, and up and down. Its plot has their shape,
  * so a circle is round (the drawing is 1000 : 620, see .clicks in TabletHeat.css). */
 const REACH = { x: 4, y: 272 / 112 };
 const PLOT = { left: "5.2%", right: "5.2%", top: "3.87%", bottom: "8.39%" };
-const GROUND = "#0e0f11"; // --drawing: dark in both themes, so the chart is always the dark one
 
 /** Where clicks land, in circle radii (y down, as on screen); the circle and half its radius drawn in. */
-export function clicksChart(c: Schemas["Clicks"]): Option {
-  const t = chartTheme(true);
+export function clicksChart(c: Schemas["Clicks"], t: ChartTheme): Option {
   const hits: [number, number][] = [];
   const misses: [number, number][] = [];
   c.x.forEach((x, i) => (c.hit[i] ? hits : misses).push([x, c.y[i]]));
@@ -50,7 +48,7 @@ export function clicksChart(c: Schemas["Clicks"]): Option {
     data: circle(r),
     showSymbol: false,
     silent: true,
-    lineStyle: { color: "#ffffff", width: dashed ? 1.5 : 3, type: dashed ? [5, 5] : "solid" },
+    lineStyle: { color: t.text, width: dashed ? 1.5 : 3, type: dashed ? [5, 5] : "solid" },
     z: 4,
   });
   const cross = (size: number, color: string, z: number, edge = 0) => ({
@@ -83,8 +81,8 @@ export function clicksChart(c: Schemas["Clicks"]): Option {
       ring(1, false),
       ring(0.5, true),
       { name: "aim miss", type: "scatter", data: misses, symbolSize: 9, itemStyle: { color: C.bad, opacity: 1 }, silent: true, z: 5 },
-      cross(22, GROUND, 6, 5),
-      { ...cross(22, "#ffffff", 7), name: "average" },
+      cross(22, t.surface, 6, 5),
+      { ...cross(22, t.text, 7), name: "average" },
       {
         // what the axes count, in the plot's corner
         type: "scatter",
@@ -99,7 +97,7 @@ export function clicksChart(c: Schemas["Clicks"]): Option {
           color: t.muted,
           fontSize: 14,
           textBorderWidth: 3,
-          textBorderColor: GROUND,
+          textBorderColor: t.surface,
           formatter: c.view === "movement" ? "Circle radii, right is past the note" : "Circle radii",
         },
       },
