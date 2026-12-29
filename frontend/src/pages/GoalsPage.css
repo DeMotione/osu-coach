@@ -350,16 +350,20 @@ div.goals__pick {
   background: var(--chart-ground);
 }
 
+/* columns: the skill, its level now, "to" and the goal, each right under the one above (#210) */
 .goals__plan ul {
+  display: grid;
+  grid-template-columns: minmax(0, auto) repeat(3, auto);
+  gap: var(--s-1-5) var(--s-4);
   padding: 0;
   list-style: none;
 }
 
 .goals__plan li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  gap: 0 var(--s-4);
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--t-xl);
@@ -367,8 +371,10 @@ div.goals__pick {
   line-height: 28px;
 }
 
-.goals__plan li + li {
-  margin-top: var(--s-1-5);
+.goals__plan li > span + span,
+.goals__plan small + span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .goals__plan small {

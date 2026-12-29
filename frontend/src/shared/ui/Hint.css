@@ -33,9 +33,11 @@
 }
 
 /* beside a heading: a target as large as a small button */
+/* the negative margins keep a heading with a "?" as tall as one without, so cards side by side start in line (#210) */
 .card__title .hint:not(.hint--inline) {
   width: 32px;
   height: 32px;
+  margin-block: calc(-1 * var(--s-1));
 }
 
 /* a value as the hover target (Hint with children): keeps the value's own look */
