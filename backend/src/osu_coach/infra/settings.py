@@ -6,19 +6,41 @@ import datetime as dt
 import json
 import math
 import os
-from collections.abc import Mapping
+import threading
+import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from pydantic import TypeAdapter, ValidationError
 
 from osu_coach.config import default_cache_dir
 
+T = TypeVar("T")
+# Windows doesn't replace a file another thread is reading, nor open one being replaced, and the app reads its settings
+# all the time: a change of a setting was now and then lost with a server error. The app's threads take turns (the
+# lock, for the moment the file is open); another program that has it open (an antivirus, a sync) is waited for.
+_FILE = threading.Lock()
+BUSY_TRIES, BUSY_WAIT_S = 20, 0.01
+
+
+def _when_free(act: Callable[[], T]) -> T:
+    """``act`` on settings.json, while no other thread has it open; tried again for a moment while it is refused."""
+    for _ in range(BUSY_TRIES - 1):
+        try:
+            with _FILE:
+                return act()
+        except PermissionError:
+            time.sleep(BUSY_WAIT_S)
+    with _FILE:
+        return act()
+
 
 def load_settings(cache_dir=None) -> dict:
+    path = Path(cache_dir or default_cache_dir()) / "settings.json"
     try:
-        settings = json.loads((Path(cache_dir or default_cache_dir()) / "settings.json").read_text(encoding="utf-8"))
+        settings = json.loads(_when_free(lambda: path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return {}
     return settings if isinstance(settings, dict) else {}
@@ -30,7 +52,7 @@ def save_settings(settings: dict, cache_dir=None) -> None:
     # written beside the file and swapped in, so a crash mid-write can't leave a truncated settings.json behind
     tmp = p / "settings.json.tmp"
     tmp.write_text(json.dumps(settings, indent=2), encoding="utf-8")
-    os.replace(tmp, p / "settings.json")
+    _when_free(lambda: os.replace(tmp, p / "settings.json"))
 
 
 # the type checks: settings.json can be edited by hand, so a value that isn't of the setting's type reads as

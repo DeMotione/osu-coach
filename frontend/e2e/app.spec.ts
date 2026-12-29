@@ -28,6 +28,14 @@ function stableInstall(): string {
   return root;
 }
 
+/** Add a folder to read on the Replays page: Add folder opens the field its path is pasted in. */
+async function addFolder(page: Page, folder: string) {
+  await page.getByRole("button", { name: "Add folder" }).click();
+  await page.getByRole("textbox", { name: /^Folder/ }).fill(folder);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText(folder, { exact: true })).toBeVisible();
+}
+
 /** The setup guide's dialog fits the window: nothing scrolls sideways, in the page or in the step. */
 async function guideProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
@@ -125,14 +133,14 @@ test.describe("after the setup", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
     await page.goto("/replays");
-    await page.getByLabel("Extra folders (one per line)").fill(playsFolder());
+    await addFolder(page, playsFolder());
     await page.getByRole("button", { name: "Scan" }).click();
     await expect(page.getByText(/^Found 10 osu!standard replays/)).toBeVisible({ timeout: 120_000 });
     // the scan finds every replay; how many of them to analyse is chosen in the Analyse card (#36)
     const card = (title: string) => page.locator(".card", { has: page.getByRole("heading", { name: title }) });
     await expect(card("1 · Find replays").getByRole("radiogroup", { name: "Replays to read" })).toHaveCount(0);
     await expect(card("2 · Analyse").getByRole("radiogroup", { name: "Replays to read" })).toBeVisible();
-    await page.getByLabel("Player").selectOption("*");
+    await page.getByRole("combobox", { name: "Player" }).selectOption("*");
     await expect(page.getByText(/10 replays of all players will be analysed/)).toBeVisible();
     await page.getByRole("button", { name: "Analyse replays" }).click();
     await expect(page.getByText(/^Analysed 10 replays/)).toBeVisible({ timeout: 300_000 });
@@ -457,47 +465,54 @@ test.describe("after the setup", () => {
     const files = (r: (typeof INDEX)[number]) => [path.join(RES, "replays", r.replay), path.join(RES, "maps", `${r.md5}.osu`)];
     const library = async () => (await (await request.get("/api/library")).json()) as { replays: number; files: unknown[] };
     await page.goto("/replays");
-    await page.getByText("Only these files", { exact: true }).click();
-    // the drop zone of this mode replaces the other one: drop only once it is there
-    await expect(page.getByText(/^Drop the replay files to analyse/)).toBeVisible();
     const drop = page.locator(".dropzone input[type=file]");
+    const mode = async () => (await (await request.get("/api/settings")).json()).source_mode;
     await drop.setInputFiles([...files(mine[0]), ...files(mine[1])]);
+    await page.getByText("Use only the added files", { exact: true }).click();
+    await expect.poll(mode).toBe("files");
     await page.getByRole("button", { name: "Scan", exact: true }).click();
     await expect.poll(async () => (await library()).replays, { timeout: 120_000 }).toBe(2);
     // later (the page opened again): the two are still there, and one more joins them
     await page.reload();
-    await expect(page.getByText("Added files (4)", { exact: true })).toBeVisible();
+    await expect(page.getByText("Added files", { exact: true })).toBeVisible();
+    await expect(page.getByText("4 files", { exact: true })).toBeVisible();
     await drop.setInputFiles(files(mine[2]));
-    await expect(page.getByText(/^Added files \(6\) · 2 new/)).toBeVisible();
+    await expect(page.getByText("6 files, 2 new", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Scan", exact: true }).click();
     await expect.poll(async () => (await library()).replays, { timeout: 120_000 }).toBe(3);
     expect(await layoutProblems(page)).toEqual([]);
-    await page.getByRole("button", { name: "Clear", exact: true }).click();
-    await expect(page.getByText(/^Added files \(/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove the added files" }).click();
+    await expect(page.getByText("Added files", { exact: true })).toHaveCount(0);
     expect((await library()).files).toEqual([]);
-    await page.getByText(/^My replays/).click(); // back to the osu! installs for the tests after this one
+    await expect.poll(mode).toBe("library"); // no files left to read only: back to the osu! installs and folders
   });
 
   test("players of deleted replays leave the Analyse card at the next scan (#35)", async ({ page }) => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "osu-coach-deleted-"));
     for (const r of INDEX.filter((x) => x.replay.startsWith("mot1one__")).slice(0, 2))
       fs.copyFileSync(path.join(RES, "replays", r.replay), path.join(folder, r.replay));
-    const folders = page.getByLabel("Extra folders (one per line)");
+    const removeFolders = async () => {
+      const remove = page.getByRole("button", { name: "Remove this folder" });
+      while (await remove.count()) await remove.first().click();
+    };
     const scan = async (found: number) => {
       await page.getByRole("button", { name: "Scan", exact: true }).click();
       await expect(page.getByText(new RegExp(`^Found ${found} osu!standard replays`))).toBeVisible({ timeout: 120_000 });
     };
     await page.goto("/replays");
-    await folders.fill(folder);
+    await expect(page.getByRole("button", { name: "Add folder" })).toBeVisible();
+    await removeFolders();
+    await addFolder(page, folder);
     await scan(2);
-    await expect(page.getByLabel("Player")).toContainText("Mot1one");
+    await expect(page.getByRole("combobox", { name: "Player" })).toContainText("Mot1one");
     // the replays are deleted, then scanned again: nobody is left to analyse
     for (const f of fs.readdirSync(folder)) fs.rmSync(path.join(folder, f));
     await scan(0);
     await expect(page.getByText(/^No osu!standard replays found there/)).toBeVisible();
-    await expect(page.getByLabel("Player")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Player" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Analyse replays" })).toBeDisabled();
-    await folders.fill(playsFolder()); // back to the sample plays for the tests after this one
+    await removeFolders();
+    await addFolder(page, playsFolder()); // back to the sample plays for the tests after this one
     await scan(10);
   });
 });

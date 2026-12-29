@@ -25,7 +25,11 @@
 
 .replay-step__title .card__title { white-space: nowrap; }
 
-.replay-step__head > .trail:not(.trail--down) { margin-right: -60px; }
+/* the trail crosses the gap to the second step: its last bar is out of the card, and the others spread up to it.
+   contain: that is painted only, so the card isn't wider for it (it would count as overflowing) */
+.replay-step__head > .trail:not(.trail--down) { contain: layout; }
+
+.replay-step__head > .trail:not(.trail--down) i:last-child { margin-right: -60px; }
 
 .replay-step__head > .trail--down { display: none; }
 
@@ -70,7 +74,7 @@
 
 .replays__folder .field { flex: 1; }
 
-.replays__sources { display: grid; gap: var(--s-3-5); min-width: 0; }
+.replays__sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3-5); min-width: 0; }
 
 .replays__sources .switch { justify-self: start; }
 
