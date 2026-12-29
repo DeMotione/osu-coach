@@ -15,6 +15,7 @@ const theme = vi.hoisted(() => ({ dark: false }));
 vi.mock("../lib/theme", () => ({ useTheme: () => theme }));
 
 const styles = import.meta.glob<string>("../**/*.css", { query: "?raw", import: "default", eager: true });
+const sources = import.meta.glob<string>(["../pages/*.tsx", "../components/*.tsx", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true });
 const css = (name: string) => Object.entries(styles).find(([path]) => path.endsWith(name))?.[1] ?? "";
 
 const setup = {
@@ -30,6 +31,13 @@ describe("The ground of charts and drawings (#216)", () => {
     expect(css("ChartPanel.css").match(/\.chart-panel[\w-]*\s*\{/g)).toHaveLength(1);
     expect(css("ChartPanel.css")).toMatch(/\.chart-panel \{[^}]*background: var\(--chart-ground\)/);
     expect(css("TabletHeat.css")).not.toMatch(/color-scheme/);
+  });
+
+  it("is under every chart: none stands on the bare background", () => {
+    const charts = Object.entries(sources).filter(([, text]) => /<Chart\s/.test(text));
+    expect(charts.length).toBeGreaterThan(5);
+    const bare = charts.filter(([, text]) => !text.includes("<ChartPanel")).map(([path]) => path);
+    expect(bare, "draws a chart without a ChartPanel").toEqual([]);
   });
 
   it.each([false, true])("has drawings and clicks in the colours of the version shown (dark: %s)", (dark) => {
