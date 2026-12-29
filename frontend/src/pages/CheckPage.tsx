@@ -15,7 +15,7 @@ import { clicksCaption } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed } from "../lib/format";
 import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
-import { Alert, Button, ButtonAnchor, ButtonLink, Card, DataTable, Dialog, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
+import { Alert, Button, ButtonAnchor, ButtonLink, Card, ChartPanel, DataTable, Dialog, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
 
 type Report = Schemas["CheckReport"];
 
@@ -290,7 +290,9 @@ function TimingCard({ tm }: { tm: Schemas["PlayTiming"] }) {
         <Stat label="Unstable rate" value={fmt(st.ur, 0)} />
         <Stat label="Misses / breaks" value={int(st.marks)} />
       </Tiles>
-      <Chart build={build} height={380} label="Hit timing through the map" events={events} />
+      <ChartPanel>
+        <Chart build={build} height={380} label="Hit timing through the map" events={events} />
+      </ChartPanel>
     </Card>
   );
 }

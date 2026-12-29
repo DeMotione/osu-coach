@@ -99,8 +99,8 @@ export function heat(t: number, theme: ChartTheme): string {
  * (``hot`` 0–1), or blue on the map of underaim, so it isn't taken for the overaim's beside it — no other colour. */
 export function hexTone(hot: number, theme: ChartTheme, tone: "pink" | "blue" = "pink"): string {
   const grey = theme.dark ? "#333336" : "#dadadd";
-  // on light: the pink of heat cells, and a blue as dark
-  const full = tone === "blue" ? (theme.dark ? C.info : "#0f6ca8") : theme.dark ? C.accent : "#be2e6e";
+  // on light: a pink as bright as the page's but strong enough on the grey (#208), and a blue as strong
+  const full = tone === "blue" ? (theme.dark ? C.info : "#0f6ca8") : theme.dark ? C.accent : "#ee2a7b";
   return faded(full, Math.max(0, Math.min(1, hot)), grey);
 }
 
