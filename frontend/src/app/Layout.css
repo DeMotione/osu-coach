@@ -174,8 +174,9 @@
   margin-left: auto;
   padding: 1px var(--s-2);
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
+  text-shadow: var(--action-shadow);
   font-size: var(--t-sm);
   font-weight: 600;
 }

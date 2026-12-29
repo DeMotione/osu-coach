@@ -168,7 +168,15 @@
   --accent-text: light-dark(#c2246c, #ff8fc1);
   --accent-soft: light-dark(hsl(333 90% 50% / 0.09), hsl(332 100% 72% / 0.13));
   --accent-line: light-dark(hsl(333 80% 47% / 0.4), hsl(332 100% 72% / 0.45));
-  --on-accent: light-dark(#2b0a1a, #2b0a1a);
+  /* what is pressed or dragged (the main buttons, switches, sliders): on white a light pink with white words and a white
+     ball (#209), the words on a soft deeper shadow (--action-shadow), which they need to be read on it; on dark the accent with dark text */
+  --action: light-dark(#fb7bb0, #ff66aa);
+  --action-hover: light-dark(#f2609d, #ff85bb);
+  --on-action: light-dark(#fff, #2b0a1a);
+  --action-shadow: 0 1px 2px light-dark(rgb(150 20 80 / 0.55), transparent);
+  --knob: light-dark(#fff, #ff66aa); /* a slider's ball, and its edge */
+  --knob-edge: light-dark(#fb7bb0, #f4f4f5);
+  --on-rank: #2b0a1a; /* the letter on a rank's colour */
   --accent-2: light-dark(hsl(255 55% 50%), hsl(255 100% 80%)); /* violet: the second end of gradients */
   --accent-3: light-dark(hsl(200 85% 36%), hsl(200 100% 70%)); /* osu! 300 blue */
   --accent-ring: light-dark(hsl(335 76% 47% / 0.12), hsl(332 100% 72% / 0.1)); /* a field's hover ring, a focused option */

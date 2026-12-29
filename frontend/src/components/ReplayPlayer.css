@@ -147,7 +147,7 @@
 .replay__played {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--accent);
+  background: var(--action);
   transform: translateX(-100%);
 }
 
@@ -158,9 +158,9 @@
   z-index: var(--z-raised);
   width: var(--s-4);
   height: var(--s-4);
-  border: 2px solid var(--surface);
+  border: 2px solid light-dark(var(--action), var(--surface));
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--knob);
   box-shadow: 0 0 0 1px var(--accent-line), var(--knob-shadow);
   transform: translate(-50%, -50%);
 }
@@ -332,7 +332,7 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
   padding: 0 var(--s-2-5);
   border-radius: var(--radius-pill);
   background: var(--rank-d);
-  color: var(--on-accent);
+  color: var(--on-rank);
   font-size: var(--t-lg);
   font-weight: 900;
 }

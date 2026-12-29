@@ -35,14 +35,15 @@
 .btn--primary {
   height: 44px;
   padding: 0 28px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
+  text-shadow: var(--action-shadow);
   font-size: var(--t-lg);
   font-weight: 600;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--action-hover);
 }
 
 /* its second action, next to the pink one */
