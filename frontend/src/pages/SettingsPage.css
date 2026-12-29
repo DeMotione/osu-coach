@@ -81,5 +81,20 @@
 
 .settings-installs__yes { color: var(--good-text); }
 
+/* the two switches side by side: heading, switch and text on the same lines, also where a switch's name wraps (#212) */
+@media (min-width: 1121px) {
+  .settings-pair,
+  .settings-pair > .card__body {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  .settings-pair { grid-row: span 4; }
+
+  .settings-pair > .card__body { grid-row: span 3; row-gap: var(--s-3); }
+
+  .settings-pair .switch { align-items: flex-start; }
+}
+
 /* the window that asks before switching the osu! version */
 .dialog.settings-switch { width: min(100% - 32px, 520px); }

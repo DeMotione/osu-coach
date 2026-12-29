@@ -5,15 +5,19 @@
 .tips__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 28px 40px;
-  align-items: start;
+  gap: 0 40px;
+  margin-bottom: -28px; /* the space under the last tips */
 }
 
+/* tips side by side: how much each matters, title, text, what to do and button on the same lines, however long the words
+   are (#212) */
 .tip {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-1);
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  justify-items: start;
+  row-gap: var(--s-1);
+  padding-bottom: 28px;
   min-width: 0;
   color: var(--text-2);
   font-size: var(--t-base);
@@ -25,6 +29,10 @@
 .tip--3 { --sev: var(--bad); }
 
 .tip--2 { --sev: var(--warn); }
+
+.tip__text { display: grid; align-content: start; gap: var(--s-1); }
+
+.tip > .more { grid-row: 4; }
 
 .tip__impact { display: flex; align-items: center; gap: var(--s-2); }
 
@@ -42,6 +50,6 @@
   line-height: 24px;
 }
 
-.tip__practise { height: 36px; margin-top: var(--s-1-5); padding: 0 var(--s-3-5) 0 var(--s-3); }
+.tip__practise { grid-row: 5; height: 36px; margin-top: var(--s-1-5); padding: 0 var(--s-3-5) 0 var(--s-3); }
 
 .tip__practise svg { width: 18px; height: 18px; }

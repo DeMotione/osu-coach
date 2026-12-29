@@ -41,19 +41,21 @@ export function ExportPanel({ maps, name, preferred, title, sub }: {
         hint={sub}
         actions={<Tabs tabs={[{ value: "lazer", label: "osu!lazer" }, { value: "stable", label: "osu!stable" }]} value={tab} onChange={setTab} />}
       />
-      <p className="export__how">{HOW[tab]}</p>
-      {!maps.length ? (
-        <p className="export__how">Find your maps first, then send them from here.</p>
-      ) : tab === "lazer" ? (
-        <ToLazer body={body} preview={preview.data} />
-      ) : (
-        <ToStable
-          body={body}
-          preview={preview.data}
-          setIds={[...new Set(maps.map((m) => m.beatmapset_id).filter((s) => s > 0))]}
-          unknownSets={maps.filter((m) => m.beatmapset_id <= 0).length}
-        />
-      )}
+      <div className="card__body">
+        <p className="export__how">{HOW[tab]}</p>
+        {!maps.length ? (
+          <p className="export__how">Find your maps first, then send them from here.</p>
+        ) : tab === "lazer" ? (
+          <ToLazer body={body} preview={preview.data} />
+        ) : (
+          <ToStable
+            body={body}
+            preview={preview.data}
+            setIds={[...new Set(maps.map((m) => m.beatmapset_id).filter((s) => s > 0))]}
+            unknownSets={maps.filter((m) => m.beatmapset_id <= 0).length}
+          />
+        )}
+      </div>
     </section>
   );
 }

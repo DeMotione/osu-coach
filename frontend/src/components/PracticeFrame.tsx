@@ -49,19 +49,22 @@ function Suggestion({ asked }: { asked: Asked | null }) {
   const status = useAnalysisStatus();
   const analysed = useHasAnalysis();
   const replays = status.data?.profile_replays;
+  const based = !status.isPending && (
+    <p className="practice__based">
+      {replays ? `Based on ${int(replays)} ${replays === 1 ? "replay" : "replays"}. ` : ""}
+      <Link to="/replays">{analysed ? "Manage replays" : "Analyse your replays"}</Link>
+    </p>
+  );
   return (
     <section className="card practice__why">
-      {analysed ? <Weakest asked={asked} /> : (
+      {analysed ? <Weakest asked={asked}>{based}</Weakest> : (
         <>
           <SectionHead title="We suggest to practice your weakest skillset" hint={HINT} />
-          {status.isPending ? <Skeleton height={56} /> : <p className="practice__reason">Your replays are not analysed yet, so your weakest skill is not known.</p>}
+          <div className="card__body">
+            {status.isPending ? <Skeleton height={56} /> : <p className="practice__reason">Your replays are not analysed yet, so your weakest skill is not known.</p>}
+            {based}
+          </div>
         </>
-      )}
-      {!status.isPending && (
-        <p className="practice__based">
-          {replays ? `Based on ${int(replays)} ${replays === 1 ? "replay" : "replays"}. ` : ""}
-          <Link to="/replays">{analysed ? "Manage replays" : "Analyse your replays"}</Link>
-        </p>
       )}
     </section>
   );
@@ -69,7 +72,8 @@ function Suggestion({ asked }: { asked: Asked | null }) {
 
 const HINT = "Your weakest skill, the same one as on Overview.";
 
-function Weakest({ asked }: { asked: Asked | null }) {
+/** ``children``: the line under it, what it is based on. */
+function Weakest({ asked, children }: { asked: Asked | null; children: ReactNode }) {
   const q = useOverview();
   const help = useMeta().data?.skills;
   const ov = q.data;
@@ -86,24 +90,27 @@ function Weakest({ asked }: { asked: Asked | null }) {
       ) : (
         <SectionHead title="We suggest to practice your weakest skillset" hint={HINT} />
       )}
-      {row ? (
-        <>
-          <p className="practice__skill">
-            <span>{row.label}</span>{" "}
-            {row.value !== null && (
-              <span className="practice__value">{row.value.toFixed(digits)}{row.atLeast && "+"}{inStars ? <IconStar /> : " of 100"}</span>
-            )}
-          </p>
-          {asked?.focus && <p className="practice__reason">{spot(asked.focus)}</p>}
-          <p className="practice__reason">{why(row, found, digits, inStars)}</p>
-        </>
-      ) : q.isPending ? (
-        <Skeleton height={56} />
-      ) : !ov ? (
-        <p className="practice__reason">Your skills could not be loaded. {q.error?.message}</p>
-      ) : (
-        <p className="practice__reason">Not enough is measured yet to tell your weakest skill. Play and analyse more maps, or choose a skill below.</p>
-      )}
+      <div className="card__body">
+        {row ? (
+          <>
+            <p className="practice__skill">
+              <span>{row.label}</span>{" "}
+              {row.value !== null && (
+                <span className="practice__value">{row.value.toFixed(digits)}{row.atLeast && "+"}{inStars ? <IconStar /> : " of 100"}</span>
+              )}
+            </p>
+            {asked?.focus && <p className="practice__reason">{spot(asked.focus)}</p>}
+            <p className="practice__reason">{why(row, found, digits, inStars)}</p>
+          </>
+        ) : q.isPending ? (
+          <Skeleton height={56} />
+        ) : !ov ? (
+          <p className="practice__reason">Your skills could not be loaded. {q.error?.message}</p>
+        ) : (
+          <p className="practice__reason">Not enough is measured yet to tell your weakest skill. Play and analyse more maps, or choose a skill below.</p>
+        )}
+        {children}
+      </div>
     </>
   );
 }

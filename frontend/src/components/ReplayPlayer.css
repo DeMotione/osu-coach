@@ -23,7 +23,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(var(--s-5)) brightness(0.2); /* very blurred, dimmed 80 % */
+  filter: blur(var(--s-3)) brightness(0.2); /* blurred half as much as it was (#212), dimmed 80 % */
   transform: scale(1.15); /* the blur's faded edges outside the field */
   pointer-events: none;
 }
@@ -209,34 +209,45 @@
 /* the stretches of the play with many 100s or 50s, and each hit's error */
 .replay__zones { display: block; width: 100%; height: var(--s-6); border-radius: var(--radius-xs); background: var(--well); }
 
-/* under the controls: the map, its stars, mods and client, and its settings with the play's mods and speed */
+/* right over the replay (#212): the map's name on a line of its own, then its stars, mods and client, and its settings
+   with the play's mods and speed */
 .replay__band {
-  display: grid;
-  justify-items: start;
-  gap: var(--s-2-5);
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1-5) var(--s-4);
+  margin-top: var(--s-3);
+  padding: var(--s-2-5) var(--s-3);
+  border-radius: var(--radius-btn);
+  background: var(--chart-ground);
 }
 
 /* the play so far, in the head beside the title: the judgements on one line, accuracy, UR and the hit error under
    them, each a label before its number */
 .replay-card .card__head > div:first-child { flex: 0 1 auto; } /* a long title (the map's name before the replay is loaded) wraps */
 
-.replay-card .card__sub { flex: 1 1 auto; padding-top: var(--s-1); }
+.replay-card .card__sub { container: replay-head / inline-size; }
 
-.replay-card .card__actions { order: 1; }
-
-/* a narrower page: the numbers on their own lines under the title, the map's link beside the title */
-@container page (max-width: 1511px) {
-  .replay-card .card__sub { flex-basis: 100%; order: 2; }
+@container replay-head (max-width: 479px) {
+  .card__sub > .replay__stats { --between: var(--s-4); }
 }
 
+/* the tablet's numbers beside them, line by line on the same lines */
+.tablet-area .card__head,
+.replay-card .card__head { align-content: start; }
+
+.tablet-area .facts { row-gap: var(--s-1); }
+
+.tablet-area .facts__item { min-height: 24px; }
+
 .card__sub > .replay__stats {
-  --judgement: 96px;
+  --between: var(--s-6);
+  --judgement: min(96px, (100% - 3 * var(--between)) / 4); /* the four on one line, also in a narrow replay */
   display: flex;
   flex-wrap: wrap;
-  max-width: calc(4 * var(--judgement) + 3 * var(--s-6)); /* the four judgements fill the first line */
-  gap: var(--s-1) var(--s-6);
+  max-width: calc(4 * 96px + 3 * var(--between)); /* the four judgements fill the first line */
+  gap: var(--s-1) var(--between);
+  margin: 0;
   padding: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -251,50 +262,40 @@
 
 .card__sub .replay__stat dd { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 600; line-height: 24px; }
 
-.replay__about { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1-5) var(--s-2); max-width: 100%; min-width: 0; }
+.replay__about { display: contents; }
 
-.replay__map { overflow: hidden; max-width: 100%; font-size: var(--t-lg); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.replay__map { flex: 1 1 100%; overflow: hidden; min-width: 0; font-size: var(--t-lg); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 
-.replay__tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.replay__tags { display: flex; flex: none; gap: var(--s-1); }
 
-/* the play so far over the map's settings: one well, as wide as the replay, the columns sharing it evenly */
-.replay__panel {
-  display: grid;
-  justify-self: stretch;
-  border-radius: var(--radius-btn);
-  background: var(--well);
+/* the map's settings: each a label before its number, spread over the line */
+.replay__stats--map {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+  max-width: 520px;
+  margin: 0 0 0 auto;
+  padding: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.replay__stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  margin: 0;
-  padding: var(--s-2) 0;
+.replay__stats--map .replay__stat { display: flex; flex: none; align-items: baseline; gap: var(--s-1-5); }
+
+.replay__stats--map .replay__stat dt { color: var(--text-2); font-size: var(--t-sm); font-weight: 400; }
+
+.replay__stats--map .replay__stat dd { font-family: var(--font-display); font-size: var(--t-base); font-weight: 600; }
+
+/* too narrow for the six on one line: three and three, under each other */
+@container replay-head (max-width: 379px) {
+  .replay__stats--map { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, auto); }
 }
 
-.replay__stats--map { padding: var(--s-1-5) 0; border-top: 1px solid var(--border); }
-
-.replay__stat { display: grid; flex: 1 1 0; align-content: start; gap: var(--s-0-5); min-width: max-content; padding: 0 var(--s-3); }
-
-.replay__stat + .replay__stat { border-left: 1px solid var(--border); }
-
-.replay__stat dt { color: var(--muted); font-size: var(--t-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-
-.replay__stat dd { margin: 0; font-size: var(--t-md); font-weight: 800; line-height: 1.2; white-space: nowrap; }
-
-.replay__stats--map .replay__stat dd { font-size: var(--t-sm); font-weight: 700; }
+.replay__stat dt,
+.replay__stat dd { margin: 0; white-space: nowrap; }
 
 .replay__stat dd small { color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
-
-/* the judgements close together, the figures after a stronger line */
-.replay__stat--300,
-.replay__stat--100,
-.replay__stat--50,
-.replay__stat--miss { padding: 0 var(--s-2-5); }
-
-.replay__stat + .replay__stat--figure:nth-child(5) { border-left-color: var(--border-strong); }
 
 .replay__stat--300 dt,
 span.replay__stat--300 { color: var(--chart-info); }
@@ -373,16 +374,6 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
 
 .replay--full .replay__field { display: flex; align-items: center; min-height: 0; }
 
-.replay--full .replay__band { display: none; }
-
-/* side by side: the two heads share a line, so the tablet's drawing and the replay start on the same line */
-@media (min-width: 1121px) {
-  .row--joined:has(> .replay-card) { grid-template-rows: auto 1fr; row-gap: 0; }
-
-  .row--joined > .replay-card,
-  .row--joined > .tablet-area { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: var(--s-4); }
-}
-
 /* one column (the row's breakpoint): the replay first, the tablet under it */
 @media (max-width: 1120px) {
   .row > .tablet-area { order: 1; }
@@ -422,15 +413,4 @@ span.replay__stat--miss { color: var(--chart-miss-red); }
 @media (hover: none) {
   .replay__volume,
   .replay__sound:focus-within .replay__volume { position: static; display: block; width: 72px; padding: 0 var(--s-1); border: 0; background: none; transform: none; }
-}
-
-/* a narrow replay: the judgements on one line, accuracy, UR and the hit error under them */
-@container replay (max-width: 440px) {
-  .replay__stats:not(.replay__stats--map) .replay__stat { flex-basis: 22%; }
-
-  .replay__stats:not(.replay__stats--map) .replay__stat--figure { flex-basis: 30%; margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--border); }
-
-  .replay__stat + .replay__stat--figure:nth-child(5) { border-left: 0; }
-
-  .replay__stats--map .replay__stat { padding: 0 var(--s-2); }
 }

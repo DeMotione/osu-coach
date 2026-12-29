@@ -33,10 +33,6 @@
   color: var(--text);
 }
 
-.slider-breaks > .sliders-text {
-  margin-top: calc(-1 * var(--s-2));
-}
-
 .slider-breaks__panel {
   padding: var(--s-3-5) 20px var(--s-3);
 }

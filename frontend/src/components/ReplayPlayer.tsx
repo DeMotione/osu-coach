@@ -54,8 +54,8 @@ export interface About {
   client?: "stable" | "lazer" | null;
   combo?: number | null;
   mapCombo?: number | null;
-  /** the map's main BPM and settings with the play's mods and speed (``rate``: 1.5 = DT), for the strip under the
-   * stats */
+  /** the map's main BPM and settings with the play's mods and speed (``rate``: 1.5 = DT), for the field over
+   * the replay */
   bpm?: number | null;
   rate?: number | null;
   ar?: number | null;
@@ -63,6 +63,9 @@ export interface About {
   cs?: number | null;
   hp?: number | null;
 }
+
+/** The line between the tablet and the replay: dragged, it makes one of them larger and the other smaller (#212). */
+const SPLIT = { label: "Size of the replay and what is beside it", remember: "osu-coach.replay-split" };
 
 /** What the two cards say around the replay: the right card's ``title``, ``hint`` and ``actions``, the play
  * (``about``) and how to pick another (``onAnother``). */
@@ -118,7 +121,7 @@ export function ReplayView({ path, online = true, empty, ...around }: Around & {
       />
     );
   return (
-    <Row joined>
+    <Row joined resize={SPLIT}>
       <TabletAreaCard view={view} note={note} />
       <Card className="replay-card" title={around.title ?? "Replay"} hint={around.hint} actions={around.actions}>
         {!path ? (
@@ -631,7 +634,7 @@ export function Player({
           : null;
 
   return (
-    <Row joined>
+    <Row joined resize={SPLIT}>
       <TabletAreaCard view={view} note={note} pen={pen} />
       <Card
         className="replay-card"
@@ -639,45 +642,72 @@ export function Player({
         hint={hint}
         actions={actions}
         sub={
-          /* the play so far: the judgements, then accuracy, UR and the hit error */
-          <dl className="replay__stats" aria-label="The play so far">
-            <div className="replay__stat replay__stat--300">
-              <dt>300</dt>
-              <dd>{stats.n300}</dd>
-            </div>
-            <div className="replay__stat replay__stat--100">
-              <dt>100</dt>
-              <dd>{stats.n100}</dd>
-            </div>
-            <div className="replay__stat replay__stat--50">
-              <dt>50</dt>
-              <dd>{stats.n50}</dd>
-            </div>
-            <div className="replay__stat replay__stat--miss">
-              <dt>Miss</dt>
-              <dd>{stats.miss}</dd>
-            </div>
-            <div className="replay__stat replay__stat--figure">
-              <dt>Accuracy</dt>
-              <dd>{pct(stats.accuracy)}</dd>
-            </div>
-            <div className="replay__stat replay__stat--figure">
-              <dt>UR</dt>
-              <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
-            </div>
-            <div className="replay__stat replay__stat--figure">
-              <dt>Hit error</dt>
-              <dd>
-                {stats.meanError === null ? (
-                  "–"
-                ) : (
-                  <>
-                    {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
-                  </>
+          <>
+            {/* the play so far: the judgements, then accuracy, UR and the hit error */}
+            <dl className="replay__stats" aria-label="The play so far">
+              <div className="replay__stat replay__stat--300">
+                <dt>300</dt>
+                <dd>{stats.n300}</dd>
+              </div>
+              <div className="replay__stat replay__stat--100">
+                <dt>100</dt>
+                <dd>{stats.n100}</dd>
+              </div>
+              <div className="replay__stat replay__stat--50">
+                <dt>50</dt>
+                <dd>{stats.n50}</dd>
+              </div>
+              <div className="replay__stat replay__stat--miss">
+                <dt>Miss</dt>
+                <dd>{stats.miss}</dd>
+              </div>
+              <div className="replay__stat replay__stat--figure">
+                <dt>Accuracy</dt>
+                <dd>{pct(stats.accuracy)}</dd>
+              </div>
+              <div className="replay__stat replay__stat--figure">
+                <dt>UR</dt>
+                <dd>{stats.ur === null ? "–" : stats.ur.toFixed(0)}</dd>
+              </div>
+              <div className="replay__stat replay__stat--figure">
+                <dt>Hit error</dt>
+                <dd>
+                  {stats.meanError === null ? (
+                    "–"
+                  ) : (
+                    <>
+                      {Math.abs(stats.meanError).toFixed(1)} <small>ms {early}</small>
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {about && (
+              // the map, right over its replay: its name, stars, mods and client, and its settings with the play's mods and speed (#212)
+              <div className="replay__band">
+                <div className="replay__about">
+                  <strong className="replay__map" title={about.map}>
+                    {about.map}
+                  </strong>
+                  <span className="replay__tags">
+                    {about.stars != null && <Badge tone="info">★ {about.stars.toFixed(2)}</Badge>}
+                    {about.mods && about.mods !== "NM" && <Badge tone="bad">{about.mods}</Badge>}
+                    {about.client && <Badge tone="muted">osu!{about.client}</Badge>}
+                  </span>
+                </div>
+                {mapStats.length > 0 && (
+                  <dl className="replay__stats replay__stats--map" aria-label="The map">
+                    {mapStats.map(([label, value, help]) => (
+                      <div key={label} className="replay__stat" title={help}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 )}
-              </dd>
-            </div>
-          </dl>
+              </div>
+            )}
+          </>
         }
       >
         <div className={full ? "replay replay--full" : "replay"} ref={root}>
@@ -836,33 +866,6 @@ export function Player({
               <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen (Space)" : "Full screen (Space)"} aria-keyshortcuts="Space" onClick={fullScreen}>
                 {full ? <IconShrink /> : <IconExpand />}
               </Button>
-            </div>
-          </div>
-          <div className="replay__band">
-            {about && (
-              <div className="replay__about">
-                <strong className="replay__map" title={about.map}>
-                  {about.map}
-                </strong>
-                <span className="replay__tags">
-                  {about.stars != null && <Badge tone="info">★ {about.stars.toFixed(2)}</Badge>}
-                  {about.mods && about.mods !== "NM" && <Badge tone="bad">{about.mods}</Badge>}
-                  {about.client && <Badge tone="muted">osu!{about.client}</Badge>}
-                </span>
-              </div>
-            )}
-            {/* the map's settings with the play's mods and speed */}
-            <div className="replay__panel">
-              {mapStats.length > 0 && (
-                <dl className="replay__stats replay__stats--map" aria-label="The map">
-                  {mapStats.map(([label, value, help]) => (
-                    <div key={label} className="replay__stat" title={help}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
             </div>
           </div>
         </div>

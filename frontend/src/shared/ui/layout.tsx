@@ -2,6 +2,7 @@
 import { Children, type CSSProperties, type ReactNode } from "react";
 
 import { Hint } from "./Hint";
+import { Split, type Resize } from "./Split";
 
 // ------------------------------------------------------------------ page structure
 /** A page. Its title is a heading for screen readers only: the sidebar and the toolbar show which page this is.
@@ -58,9 +59,12 @@ export function Card({ title, hint, actions, sub, foot, children, className, sty
 }
 
 /** Two equal cards side by side (one column on narrow screens). Exactly two children, so no half row. ``joined``: the
- * two are one panel (no gap, a line between them), for cards that belong together (the tablet beside the replay). */
-export function Row({ children, joined = false }: { children: [ReactNode, ReactNode]; joined?: boolean }) {
-  return <div className={joined ? "row row--joined" : "row"}>{children}</div>;
+ * two are one panel (no gap, a line between them), for cards that belong together (the tablet beside the replay).
+ * ``resize``: a line between the two that the player drags to make one larger and the other smaller (#212).
+ * Side by side, the two heads, the two contents and the two feet stand on shared lines, however long a heading is. */
+export function Row({ children, joined = false, resize }: { children: [ReactNode, ReactNode]; joined?: boolean; resize?: Resize }) {
+  const row = <div className={joined ? "row row--joined" : "row"}>{children}</div>;
+  return resize ? <Split {...resize}>{row}</Split> : row;
 }
 
 export type TileCount = 1 | 2 | 3 | 4 | 6 | 8;

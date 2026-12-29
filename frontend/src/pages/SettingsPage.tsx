@@ -325,7 +325,7 @@ function InstallsCard({ settings, say }: { settings: Settings; say: Say }) {
 function DownloadsCard({ settings, say }: { settings: Settings; say: Say }) {
   const patch = usePatchSettings();
   return (
-    <Card title="Missing beatmaps" hint="A replay can only be analysed together with its map.">
+    <Card className="settings-pair" title="Missing beatmaps" hint="A replay can only be analysed together with its map.">
       <Switch
         checked={settings.download_maps}
         onChange={(download_maps) =>
@@ -349,7 +349,7 @@ function DownloadsCard({ settings, say }: { settings: Settings; say: Say }) {
 function TournamentCard({ settings, say }: { settings: Settings; say: Say }) {
   const patch = usePatchSettings();
   return (
-    <Card title="Tournament Settings">
+    <Card className="settings-pair" title="Tournament Settings">
       <Switch
         checked={settings.tournament_settings}
         onChange={(tournament_settings) =>
