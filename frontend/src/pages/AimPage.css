@@ -202,3 +202,18 @@
     row-gap: var(--s-3);
   }
 }
+
+/* overaim and underaim: two maps side by side on the drawing's ground, as tall as they need (their words wrap) */
+.drawing.chart-panel.aim__jumpmaps {
+  aspect-ratio: auto;
+  align-items: start;
+  padding: var(--s-4);
+}
+
+.aim__jumpmaps .jump-heat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container page (max-width: 639px) {
+  .aim__jumpmaps .jump-heat { grid-template-columns: minmax(0, 1fr); }
+}

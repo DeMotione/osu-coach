@@ -76,6 +76,14 @@
 .background__spark:nth-of-type(4) { left: 2500px; top: 150px; width: 200px; rotate: 0deg; animation-delay: -2.5s; }
 .background__spark:nth-of-type(5) { left: 785px; top: 1243px; width: 130px; rotate: 60deg; animation-delay: -9s; }
 
+/* the middle layer: a light blur (20% of a full 40px one), 10% dimmer, over the whole picture, behind the page's tables and text */
+.background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(8px) brightness(0.9);
+}
+
 @keyframes background-drift {
   from { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1)); }
   to { transform: translate(var(--dx), var(--dy)); }
@@ -110,11 +118,13 @@
 }
 
 /* light mode isn't designed yet: its plain ground, without the dark triangles */
+:root[data-theme="light"] .background::after,
 :root[data-theme="light"] .background > * {
   display: none;
 }
 
 @media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .background::after,
   :root:not([data-theme="dark"]) .background > * {
     display: none;
   }
