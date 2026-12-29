@@ -69,7 +69,7 @@
 .overview__side {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-7) 72px;
+  gap: var(--s-7) var(--column-gap); /* as the two columns under it (#212) */
   min-width: 0;
 }
 
@@ -79,6 +79,15 @@
 
 .focus-now.card {
   gap: var(--s-1-5);
+}
+
+/* what is under the two headings starts on one line (#212) */
+.focus-now .card__head {
+  margin-bottom: var(--s-1-5);
+}
+
+.since-last.card {
+  gap: var(--s-3);
 }
 
 .focus-now__skill {
@@ -263,7 +272,6 @@
 @container page (min-width: 1240px) {
   .overview__side {
     flex-wrap: nowrap;
-    gap: 56px;
   }
 
   .overview__side > .card {

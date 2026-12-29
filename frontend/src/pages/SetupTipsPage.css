@@ -172,8 +172,9 @@ details.disclosure > .disclosure__body {
 }
 
 .gear-tip__result {
-  display: inline-flex;
+  display: flex; /* not inline: its words stand on the row's line (#212) */
   align-items: center;
+  justify-content: flex-end;
   gap: var(--s-2);
   white-space: nowrap;
 }

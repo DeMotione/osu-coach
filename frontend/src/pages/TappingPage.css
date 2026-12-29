@@ -219,6 +219,11 @@
   gap: 20px;
 }
 
+/* what is under the heading starts where the chart beside it does (#212) */
+.tapping .tapping__lengths .card__head {
+  margin-bottom: calc(-1 * var(--s-2));
+}
+
 .tapping__length h3 {
   color: var(--text-2);
   font-size: var(--t-lg);

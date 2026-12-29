@@ -16,6 +16,16 @@
   .practice > * { grid-column: 1 / -1; }
   .practice > .practice__why { grid-column: 1 / 7; }
   .practice > .export { grid-column: 7 / 13; padding-left: var(--s-3-5); }
+
+  /* the two headings on one line and what is under them on the next, also when a heading takes two lines (#212) */
+  .practice > .practice__why,
+  .practice > .export {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    row-gap: var(--s-3);
+  }
 }
 
 @container page (min-width: 1760px) {
@@ -72,6 +82,8 @@
 .export .tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--text); }
 
 .export .card__head { margin-bottom: calc(-1 * var(--s-1)); }
+
+.export > .card__body { gap: var(--s-4); }
 
 .export__how {
   color: var(--text-2);

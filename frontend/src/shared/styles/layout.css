@@ -36,7 +36,13 @@
 
 /* two sections that belong together stand closer */
 .row--joined {
-  gap: var(--s-5);
+  column-gap: var(--s-5);
+}
+
+@media (max-width: 1120px) {
+  .row--joined {
+    row-gap: var(--s-5);
+  }
 }
 
 /* equal tiles; the column count always divides the number of tiles */
@@ -152,6 +158,34 @@
 .card__foot {
   font-size: var(--t-base);
   color: var(--text-2);
+}
+
+/* two cards side by side (Row): the heads of the two on one line, then their contents, then their feet, so a heading that
+   takes two lines moves both contents down, not its own only (#212). ":where": a page's own finer lines (Settings) win */
+@media (min-width: 1121px) {
+  .row {
+    row-gap: 0;
+  }
+
+  :where(.row) > .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    row-gap: var(--s-4);
+  }
+
+  :where(.row:has(> .card > .card__foot)) > .card {
+    grid-row: span 3;
+  }
+
+  :where(.row > .card) > .card__body {
+    grid-row: 2;
+  }
+
+  :where(.row > .card) > .card__foot {
+    grid-row: 3;
+  }
 }
 
 /* a section inside a card with its own small heading */

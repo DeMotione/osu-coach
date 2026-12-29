@@ -1,0 +1,48 @@
+/* shared/ui/Split.css: the styles of Split.tsx (#212) */
+
+/* two cards side by side, each as wide as the line between them leaves it; the line stands in their gap */
+.split-row { min-width: 0; }
+
+.split-row__line { display: none; }
+
+@media (min-width: 1121px) {
+  .split-row {
+    display: grid;
+    grid-template-columns: minmax(320px, var(--left)) minmax(320px, var(--right));
+    column-gap: var(--s-5);
+  }
+
+  .split-row > .row {
+    grid-area: 1 / 1 / auto / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .split-row__line {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    width: var(--s-5);
+    margin-right: calc(-1 * var(--s-5));
+    border-radius: var(--radius-pill);
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  /* the line, and the grip in its middle */
+  .split-row__line::before,
+  .split-row__line::after {
+    content: "";
+    grid-area: 1 / 1;
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+    transition: background var(--dur-fast);
+  }
+
+  .split-row__line::before { width: 1px; height: 100%; }
+
+  .split-row__line::after { width: var(--s-1-5); height: var(--s-7); }
+
+  .split-row__line:is(:hover, :active, :focus-visible)::before,
+  .split-row__line:is(:hover, :active, :focus-visible)::after { background: var(--accent); }
+}

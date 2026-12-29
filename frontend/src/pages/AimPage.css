@@ -30,6 +30,15 @@
   font-weight: inherit;
 }
 
+/* what is shown is chosen on a line of its own under the heading, in both cards at every width (#212) */
+.aim__half .card__head {
+  align-content: start;
+}
+
+.aim__half .card__actions {
+  flex: 1 1 100%;
+}
+
 .aim__wide.card > .card__head {
   min-height: 0;
 }
@@ -168,7 +177,12 @@
 @container page (min-width: 1000px) {
   .aim {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--column-gap);
+    gap: 0 var(--column-gap);
+  }
+
+  /* between the sections: a margin, as a gap would also part the shared rows inside the two cards */
+  .aim > * + * {
+    margin-top: var(--section-gap);
   }
 
   .aim__wide,
@@ -176,12 +190,27 @@
     grid-column: 1 / -1;
   }
 
-  /* heading, dates, numbers, drawing and text of the two on the same lines */
+  /* heading, dates, numbers, drawing, legend and text of the two on the same lines, whichever map is shown (#212) */
   .aim__half {
     display: grid;
-    grid-row: span 5;
+    grid-row: span 6;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);
+  }
+
+  .aim__half > .chart-block { display: contents; }
+
+  .aim__half > .aim__text { grid-row: 6; }
+
+  /* the shorter drawing's ground is as high as the other's, the drawing in its middle in its own shape */
+  .aim__half .drawing.chart-panel {
+    align-self: stretch;
+    width: 100%; /* higher, never wider than its card */
+  }
+
+  .aim__half .clicks .chart {
+    align-self: center;
+    aspect-ratio: 1000 / 620;
   }
 }
 
@@ -206,7 +235,7 @@
 /* overaim and underaim: two maps side by side on the drawing's ground, as tall as they need (their words wrap) */
 .drawing.chart-panel.aim__jumpmaps {
   aspect-ratio: auto;
-  align-items: start;
+  align-items: center;
   padding: var(--s-4);
 }
 

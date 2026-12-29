@@ -41,15 +41,17 @@ function TipCard({ tip, onPractise }: { tip: Tip; onPractise: (skill: string) =>
     <article className={`tip tip--${tip.severity}`}>
       <p className="tip__impact">{IMPACT[tip.severity]}</p>
       <h3 className="tip__title">{tip.title}</h3>
-      <p>{tip.evidence}</p>
-      {tip.settings.length > 0 && (
-        <p>
-          Suggested values:{" "}
-          {tip.settings.map((s, i) => (
-            <span key={s.name}>{i > 0 && ", "}<code>{s.name}</code> = {s.value}</span>
-          ))}
-        </p>
-      )}
+      <div className="tip__text">
+        <p>{tip.evidence}</p>
+        {tip.settings.length > 0 && (
+          <p>
+            Suggested values:{" "}
+            {tip.settings.map((s, i) => (
+              <span key={s.name}>{i > 0 && ", "}<code>{s.name}</code> = {s.value}</span>
+            ))}
+          </p>
+        )}
+      </div>
       {tip.actions.length > 0 && (
         <details className="more">
           <summary><IconChevronRight /> What to do</summary>

@@ -55,6 +55,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs Python 3.11 and 3
 ## Frontend conventions
 
 - Pages are a single column of blocks: a full-width card, a Row (exactly 2 equal-height children), or Tiles (1/2/3/4/6/8 columns, filling the grid evenly). No empty grid rows, sideways scroll, or card overflow; e2e tests check this at desktop and mobile widths.
+- Side by side, things that match stand in line (#212): headings, what starts under them, charts, fields and buttons, however long a text is. `Row` does it for its two cards (`resize` puts a line between them to drag); a page's own grid shares its rows with `subgrid`. `e2e/side-by-side.spec.ts` measures every page.
 - `src/charts/` holds pure ECharts option builders (data + theme in, options out).
 
 ### Shared UI (#165)
