@@ -42,15 +42,13 @@
   vertical-align: -1px;
 }
 
-/* a drawing on its dark ground, in one shape, so two side by side end on the same line; dark in both themes */
+/* a drawing on its ground, in one shape, so two side by side end on the same line */
 .drawing.chart-panel {
   display: grid;
   align-items: center;
   aspect-ratio: 1000 / 620;
   padding: 0;
   overflow: hidden;
-  color-scheme: dark;
-  color: var(--text);
 }
 
 .drawing .chart {
@@ -69,7 +67,7 @@
 }
 
 .tablet-drawing__edge {
-  fill: color-mix(in srgb, var(--n-0) 4%, var(--drawing));
+  fill: color-mix(in srgb, var(--text) 4%, transparent);
   stroke: var(--usual);
   stroke-width: 3;
 }
@@ -85,7 +83,7 @@
 }
 
 .tablet-drawing__size {
-  fill: var(--p-300);
+  fill: var(--accent-text);
 }
 
 .tablet-drawing__lead {
@@ -101,10 +99,6 @@
   stroke-width: 2.5;
 }
 
-.tablet-drawing__gap {
-  fill: var(--drawing);
-}
-
 .tablet-drawing__number {
   fill: var(--text);
 }
@@ -115,12 +109,12 @@
 }
 
 .tablet-drawing__ground {
-  fill: color-mix(in srgb, var(--n-0) 3%, var(--drawing));
+  fill: color-mix(in srgb, var(--text) 3%, transparent);
 }
 
 .tablet-drawing__playfield {
   fill: none;
-  stroke: var(--n-0);
+  stroke: var(--text);
   stroke-width: 2;
   stroke-dasharray: 7 6;
 }

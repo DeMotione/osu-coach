@@ -3,21 +3,21 @@ import { useCallback } from "react";
 import type { Schemas } from "../api/client";
 import { clicksChart } from "../charts/aim";
 import { Chart } from "../charts/Chart";
+import type { ChartTheme } from "../charts/palette";
 import { ChartPanel, EmptyState, Legend } from "../shared";
 
-/** The clicks chart on its dark ground; how to read it (``clicksCaption``) goes in its card's "?" hint. */
+/** The clicks chart on its ground; how to read it (``clicksCaption``) goes in its card's "?" hint. */
 export function ClicksView({ clicks, empty = "Not enough clicks yet" }: { clicks: Schemas["Clicks"]; empty?: string }) {
-  const build = useCallback(() => clicksChart(clicks), [clicks]);
+  const build = useCallback((t: ChartTheme) => clicksChart(clicks, t), [clicks]);
   if (!clicks.enough) {
     return (
-      <ChartPanel dark className="drawing clicks">
+      <ChartPanel className="drawing clicks">
         <EmptyState title={empty} />
       </ChartPanel>
     );
   }
   return (
     <ChartPanel
-      dark
       className="drawing clicks"
       legend={
         <Legend

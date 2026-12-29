@@ -227,7 +227,7 @@ function PlaysFact({ counted, all }: { counted: number; all: number }) {
 function NoDrawing({ error, retry }: { error: unknown; retry?: () => unknown }) {
   if (!error) return <Skeleton className="aim__loading" />;
   return (
-    <ChartPanel dark className="drawing">
+    <ChartPanel className="drawing">
       <EmptyState icon={<IconWarn />} tone="warn" title="This couldn't be loaded" action={retry && <Button onClick={() => void retry()}>Try again</Button>}>
         {error instanceof Error ? error.message : String(error)}
       </EmptyState>
@@ -392,7 +392,7 @@ function OverUnder({ setup, error, retry, dates, plays }: {
       <Facts>
         <PlaysFact counted={d.plays} all={plays} />
       </Facts>
-      <ChartPanel dark className="drawing aim__jumpmaps">
+      <ChartPanel className="drawing aim__jumpmaps">
         <JumpHeat view={view} data={d} />
       </ChartPanel>
       <div className="aim__text">

@@ -287,6 +287,15 @@ const CLEAN = "No misses, combo breaks or missed slider ends: a clean play.";
 
 const pct = (v: number | null) => (v === null ? "–" : `${(v * 100).toFixed(2)}%`);
 
+/** Whether what has the focus does something with Space itself: a field typed in, or a control reached with Tab
+ * (``tabbed``). A button clicked with the mouse keeps the focus too, but Space is then meant for the replay (#207);
+ * :focus-visible doesn't tell them apart, as browsers turn it on at the first key pressed. */
+function usesSpace(target: EventTarget | null, tabbed: boolean): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target.matches("textarea, select, input:not([type=radio], [type=range], [type=checkbox])")) return true;
+  return tabbed && target.matches("a, button, input, summary, [tabindex]");
+}
+
 /** The player of one replay. ``view``: the player's tablet and area, or screen (null: not set up); ``note``: what the
  * tablet's drawing assumes; ``skin``: the skin to draw with (null: osu! coach's own look); ``skinPicker``: where the
  * skin is chosen. */
@@ -559,6 +568,30 @@ export function Player({
     else void root.current?.requestFullscreen?.();
   };
 
+  // Space opens the replay in full screen, and leaves it (#207)
+  const tabbed = useRef(false); // the focus was moved with Tab since the last click
+  useEffect(() => {
+    const onClick = () => void (tabbed.current = false);
+    const onTab = (e: globalThis.KeyboardEvent) => void (e.key === "Tab" && (tabbed.current = true));
+    const onSpace = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== " " || e.repeat || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      const field = box.current?.getBoundingClientRect();
+      const inView = !!field && field.bottom >= 0 && field.top <= window.innerHeight; // else Space scrolls the page
+      if (!inView || usesSpace(e.target, tabbed.current) || document.querySelector("dialog[open]")) return;
+      e.preventDefault(); // neither scrolls the page nor presses the button clicked last
+      if (document.fullscreenElement) void document.exitFullscreen?.();
+      else void root.current?.requestFullscreen?.();
+    };
+    window.addEventListener("pointerdown", onClick, true);
+    window.addEventListener("keydown", onTab, true);
+    window.addEventListener("keydown", onSpace);
+    return () => {
+      window.removeEventListener("pointerdown", onClick, true);
+      window.removeEventListener("keydown", onTab, true);
+      window.removeEventListener("keydown", onSpace);
+    };
+  }, []);
+
   const fromPointer = (e: PointerEvent<HTMLDivElement>) => {
     const r = track.current?.getBoundingClientRect();
     if (!r || r.width <= 0) return;
@@ -569,7 +602,7 @@ export function Player({
     if (e.key in moves) seek(now.current + moves[e.key]);
     else if (e.key === "Home") seek(pb.start);
     else if (e.key === "End") seek(pb.end);
-    else if (e.key === " ") toggle();
+    else if (e.key === " " && usesSpace(e.currentTarget, tabbed.current)) toggle();
     else return;
     e.preventDefault();
   };
@@ -800,7 +833,7 @@ export function Player({
                 </span>
               </span>
               {skinPicker}
-              <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} onClick={fullScreen}>
+              <Button icon size="sm" variant="ghost" aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen (Space)" : "Full screen (Space)"} aria-keyshortcuts="Space" onClick={fullScreen}>
                 {full ? <IconShrink /> : <IconExpand />}
               </Button>
             </div>

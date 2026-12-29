@@ -7,15 +7,20 @@ import type { Schemas } from "../api/client";
 import { chartTheme, hexTone } from "../charts/palette";
 import { hexCells, hexGrid, hexPath, hexSize } from "../lib/hex";
 import type { TabletView } from "../lib/tablet";
+import { useTheme } from "../lib/theme";
 import { TabletDrawing } from "./TabletDrawing";
 import type { DrawingLayout } from "./tabletLayout";
 
 const GAP = 0.86; // a hexagon drawn this much of its cell, so the grid shows
 const LEGEND = [0, 0.25, 0.5, 0.75, 1]; // the heats of the legend's hexagons
-const THEME = chartTheme(true); // the drawing's ground is dark in both themes
 
 /** "1 miss here, 2.4× your usual rate" */
 const said = (misses: number, ratio: number) => `${misses} ${misses === 1 ? "miss" : "misses"} here, ${ratio.toFixed(1)}× your usual rate`;
+
+const useChartTheme = () => {
+  const { dark } = useTheme();
+  return useMemo(() => chartTheme(dark), [dark]);
+};
 
 /** ``what``: what the heat counts ("notes", "slider ends"). */
 export function TabletHeat({ view, data, what }: { view: TabletView; data?: Schemas["AimHeat"]; what: string }) {
@@ -27,15 +32,16 @@ export function TabletHeat({ view, data, what }: { view: TabletView; data?: Sche
 }
 
 function Cells({ layout: { playfield: pf, scale }, data }: { layout: DrawingLayout; data?: Schemas["AimHeat"] }) {
+  const theme = useChartTheme();
   const hex = hexSize(Math.min(pf.width / 512, pf.height / 384) * scale); // small cells, but big enough to see
   const grid = useMemo(() => hexGrid(512, 384, hex).map((h) => hexPath(h.x, h.y, hex * GAP)).join(""), [hex]);
   const cells = useMemo(() => (data ? hexCells(data.x, data.y, data.heat, data.ratio, hex) : []), [data, hex]);
   // the playfield's osu!px on the drawing (an area of another shape than the screen stretches it, as on the tablet)
   return (
     <g transform={`translate(${pf.x} ${pf.y}) scale(${pf.width / 512} ${pf.height / 384})`}>
-      <path d={grid} fill={hexTone(0, THEME)} />
+      <path d={grid} fill={hexTone(0, theme)} />
       {cells.map((c) => (
-        <path key={`${c.q},${c.r}`} className="tablet-heat__hot" d={hexPath(c.x, c.y, hex * GAP)} fill={hexTone(c.heat, THEME)}>
+        <path key={`${c.q},${c.r}`} className="tablet-heat__hot" d={hexPath(c.x, c.y, hex * GAP)} fill={hexTone(c.heat, theme)}>
           <title>{said(c.misses, c.ratio)}</title>
         </path>
       ))}
@@ -45,12 +51,13 @@ function Cells({ layout: { playfield: pf, scale }, data }: { layout: DrawingLayo
 
 /** The colour scale, then what the outlines are. */
 function HeatLegend({ area }: { area: boolean }) {
+  const theme = useChartTheme();
   return (
     <div className="tablet-heat__legend" aria-hidden="true">
       <span>As usual</span>
       <svg width={LEGEND.length * 20 - 6} height="15">
         {LEGEND.map((h, i) => (
-          <path key={h} d={hexPath(7 + i * 20, 7.5, 7)} fill={hexTone(h, THEME)} />
+          <path key={h} d={hexPath(7 + i * 20, 7.5, 7)} fill={hexTone(h, theme)} />
         ))}
       </svg>
       <span>2.5x as often or more</span>
