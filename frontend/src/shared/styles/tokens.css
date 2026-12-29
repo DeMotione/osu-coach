@@ -131,6 +131,7 @@
   --bar-solid: light-dark(#fff, #0e0f11); /* sidebar, top bar, bottom bar */
   --drawing: #0e0f11; /* the ground of drawings: the tablet, the playfield, clicks */
   --chart-ground: light-dark(rgb(255 255 255 / 0.8), rgb(34 36 41 / 0.76)); /* behind charts and table rows: the triangles stay just visible */
+  --drop-ground: light-dark(rgb(255 255 255 / 0.6), #131417); /* the area files are dropped on */
   --row-hover: light-dark(var(--n-100), #25272b);
   --tile: light-dark(var(--n-200), #2b2d33); /* a choice tile */
   --tile-on: light-dark(var(--n-300), #34373e); /* a selected row, a pressed toggle in the bars */

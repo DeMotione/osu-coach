@@ -203,7 +203,8 @@ export function Tabs<T extends string>({
  * Where files are dropped. Without ``action`` the whole area is a button that opens the file chooser; with it, the area
  * only takes drops and the chooser opens from a button labelled ``action``. ``size``: ``large``, the page's main drop
  * area (a bigger icon and title, a primary button), filling the height its container gives it; ``strip``, one line
- * (icon, text, button) under something already added. ``onSkipped`` is told first, on every drop or choice, which
+ * (icon, text, button) under something already added; ``plain``, only its title in a dashed frame, beside
+ * buttons that say what to add. ``onSkipped`` is told first, on every drop or choice, which
  * files don't match ``accept`` (none: an empty list); without it they are left out. ``busy``: the files are being read; nothing more is taken meanwhile.
  */
 export function Dropzone({
@@ -225,7 +226,7 @@ export function Dropzone({
   title: ReactNode;
   help?: ReactNode;
   action?: ReactNode;
-  size?: "large" | "strip";
+  size?: "large" | "strip" | "plain";
   busy?: boolean;
   className?: string;
 }) {
@@ -264,9 +265,9 @@ export function Dropzone({
         take(e.dataTransfer.files);
       }}
     >
-      <IconUpload width={icon} height={icon} className="dropzone__icon" />
+      {size !== "plain" && <IconUpload width={icon} height={icon} className="dropzone__icon" />}
       <span className="dropzone__title">
-        <strong>{title}</strong>
+        {size === "plain" ? title : <strong>{title}</strong>}
         {size === "strip" && help && <> {help}</>}
       </span>
       {help && size !== "strip" && <span className="small">{help}</span>}

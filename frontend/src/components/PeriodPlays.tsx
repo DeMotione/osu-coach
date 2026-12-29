@@ -14,7 +14,7 @@ const RESULT = { "full combo": "Full combo", passed: "Passed", failed: "Failed" 
 
 const COLUMNS: Column<Play>[] = [
   { key: "played", header: "Played", cell: (r) => <PlayedAt iso={r.played_at} />, value: (r) => r.played_at },
-  { key: "map", header: "Map", cell: (r) => <MapName name={r.map} />, value: (r) => r.map },
+  { key: "map", header: "Map", cell: (r) => <PlayMap name={r.map} />, value: (r) => r.map },
   {
     key: "mods",
     header: "Mods",
@@ -107,7 +107,7 @@ function useReplayFile(play: Play | undefined): { path: string | null; pending: 
 }
 
 /** "25 Dec 01:56" on this computer's clock; the year under it when it isn't this one. */
-function PlayedAt({ iso }: { iso: string | null }) {
+export function PlayedAt({ iso }: { iso: string | null }) {
   const d = iso ? new Date(iso) : null;
   if (!d || Number.isNaN(d.getTime())) return <>{NONE}</>;
   const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -121,7 +121,7 @@ function PlayedAt({ iso }: { iso: string | null }) {
 
 /** The title, and under it the artist and the difficulty: a button, so the keyboard reaches the row (the row takes the
  * click). */
-function MapName({ name }: { name: string }) {
+export function PlayMap({ name }: { name: string }) {
   const { title, rest } = mapParts(name);
   return (
     <button type="button" className="period-plays__map" title={name}>
@@ -131,7 +131,7 @@ function MapName({ name }: { name: string }) {
   );
 }
 
-/** "Artist – Title [Difficulty]" in its parts; brackets inside the difficulty belong to it. */
+/** "Artist – Title [Difficulty]" (or with a hyphen) in its parts; brackets inside the difficulty belong to it. */
 function mapParts(name: string): { title: string; rest: string } {
   let open = -1;
   if (name.endsWith("]")) {
@@ -146,7 +146,7 @@ function mapParts(name: string): { title: string; rest: string } {
   }
   const version = open > 0 ? name.slice(open + 1, -1) : "";
   const song = open > 0 ? name.slice(0, open).trim() : name;
-  const dash = song.indexOf(" – ");
+  const dash = song.search(/ [–-] /);
   const artist = dash > 0 ? song.slice(0, dash) : "";
   return { title: dash > 0 ? song.slice(dash + 3) : song, rest: [artist, version].filter(Boolean).join(", ") };
 }

@@ -28,8 +28,13 @@ export function Button({ variant, size, icon, danger, className, type = "button"
   return <button type={type} className={buttonClass({ variant, size, icon, danger }, className)} {...rest} />;
 }
 
-/** A button that opens the file picker and hands over the file picked (``accept``: its types, e.g. ".osk"). */
-export function FileButton({ accept, onFile, ...rest }: Omit<ButtonProps, "onClick" | "type"> & { accept: string; onFile: (file: File) => void }) {
+/** A button that opens the file picker and hands over the file picked (``accept``: its types, e.g. ".osk"), or with
+ * ``onFiles`` every file picked. */
+export function FileButton({ accept, onFile, onFiles, ...rest }: Omit<ButtonProps, "onClick" | "type"> & {
+  accept: string;
+  onFile?: (file: File) => void;
+  onFiles?: (files: File[]) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -38,10 +43,12 @@ export function FileButton({ accept, onFile, ...rest }: Omit<ButtonProps, "onCli
         ref={input}
         type="file"
         accept={accept}
+        multiple={!!onFiles}
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) onFile(file);
+          if (file) onFile?.(file);
+          if (file) onFiles?.(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
