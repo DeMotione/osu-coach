@@ -1,12 +1,39 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { keyDepth } from "./keyDepth";
+import { keyDepth, keyProblems, savableKeys } from "./keyDepth";
 
 const setup = (over: Partial<Schemas["SetupModel"]>) => over as Schemas["SetupModel"];
 const sayo = setup({
   keyboard: "sayo", sayo_stroke_mm: 3.95, sayo_trigger_mm: 0.5, sayo_release_mm: 0.3, sayo_rt: true, sayo_rt_trigger_mm: 0.2,
   sayo_rt_release_mm: 0.25, sayo_full_stroke: false, sayo_rt_upper_mm: 0.7, sayo_rt_lower_mm: 3.85,
+});
+
+describe("key settings that can't work together (#213)", () => {
+  const says = (over: Partial<Schemas["SetupModel"]>) => keyProblems({ ...sayo, ...over }).map((p) => p.text);
+
+  it("finds none in settings that fit, or that aren't entered or in use", () => {
+    expect(says({})).toEqual([]);
+    expect(keyProblems(setup({ keyboard: "sayo" }))).toEqual([]);
+    expect(says({ sayo_trigger_mm: 0.2, sayo_release_mm: 0.2 })).toEqual([]); // the same depth is a choice, not a mistake
+    const bounds = { sayo_rt_upper_mm: 0.2, sayo_rt_lower_mm: 0.2 };
+    expect(says({ ...bounds, sayo_full_stroke: true })).toEqual([]);
+    expect(says({ ...bounds, sayo_rt: false })).toEqual([]);
+    expect(says({ ...bounds, keyboard: "standard" })).toEqual([]);
+  });
+
+  it("names each that doesn't", () => {
+    expect(says({ sayo_rt_upper_mm: 0.2, sayo_rt_lower_mm: 0.2 })).toEqual(["RT Lower Bound must be deeper than RT Upper Bound."]);
+    expect(says({ sayo_release_mm: 0.6 })).toEqual(["Release can't be deeper than Trigger."]);
+    expect(says({ sayo_rt_trigger_mm: 0.3 })).toEqual(["RT Trigger can't be more than RT Release."]);
+    expect(says({ sayo_rt_lower_mm: 4 })).toEqual(["RT Lower Bound can't be more than the Stroke."]);
+  });
+
+  it("keeps the key settings saved before, and saves the rest", () => {
+    const typed = { ...sayo, sayo_release_mm: 0.6, sayo_stroke_mm: 4, area_w_mm: 70 };
+    expect(savableKeys(typed, sayo)).toEqual({ ...sayo, area_w_mm: 70 });
+    expect(savableKeys({ ...sayo, sayo_stroke_mm: 4 }, sayo).sayo_stroke_mm).toBe(4);
+  });
 });
 
 describe("how deep you press", () => {

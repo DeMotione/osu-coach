@@ -6,7 +6,7 @@ import { useSaveSetup, useSetup, useSetupTips } from "../api/queries";
 import { AimSpace } from "../components/AimSpace";
 import { KeyDepth } from "../components/KeyDepth";
 import { AimDetails, ClientField, KeyDetails, KeyNote, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
-import { keyDepth } from "../lib/keyDepth";
+import { keyDepth, keyProblems } from "../lib/keyDepth";
 import { mouseSpace, size } from "../lib/tablet";
 import { cx } from "../lib/cx";
 import { ApplyStatus, BigAnswer, type Column, DataTable, IconCheck, IconWarn, Numbers, Page, QueryView, SectionHead, Segmented, Skeleton, Stat } from "../shared";
@@ -44,7 +44,8 @@ function useGear(saved: Setup) {
   const current = useRef(saved);
   const pending = useRef<Setup | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const sent = useRef(JSON.stringify(setupToSave(saved)));
+  const kept = useRef(saved); // as the server has it
+  const sent = useRef(JSON.stringify(setupToSave(saved, saved)));
 
   const flush = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -52,7 +53,10 @@ function useGear(saved: Setup) {
     pending.current = null;
     setWaiting(false);
     if (!next) return;
-    const body = setupToSave(next);
+    const body = setupToSave(next, kept.current);
+    // only key settings that can't work together were changed: nothing to save
+    if (keyProblems(next).length && JSON.stringify(body) === sent.current) return;
+    kept.current = { ...kept.current, ...body };
     sent.current = JSON.stringify(body);
     send.current(body);
   }, []);
@@ -60,9 +64,10 @@ function useGear(saved: Setup) {
   useEffect(() => flush, [flush]);
   // the setup changed elsewhere (the setup guide): shown here, unless a change made here is on its way
   useEffect(() => {
-    const json = JSON.stringify(setupToSave(saved));
+    const json = JSON.stringify(setupToSave(saved, saved));
     if (json === sent.current || pending.current) return;
     sent.current = json;
+    kept.current = saved;
     current.current = saved;
     setS(saved);
   }, [saved]);
@@ -81,7 +86,9 @@ function useGear(saved: Setup) {
     [flush],
   );
   const status = (where: Part) =>
-    part !== where ? (
+    where === "keys" && keyProblems(s).length ? (
+      <ApplyStatus state="bad">Your keys are saved once these settings fit together.</ApplyStatus>
+    ) : part !== where ? (
       <ApplyStatus>Saved as you change it.</ApplyStatus>
     ) : isError ? (
       <ApplyStatus state="bad">Not saved: {error?.message}</ApplyStatus>

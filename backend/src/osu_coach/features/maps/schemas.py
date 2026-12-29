@@ -35,6 +35,10 @@ class Suggestions(BaseModel):
     unmeasured_skills: list[str] = Field(default_factory=list)
 
 
+# what a playlist can be asked for (#213): no more stars than a goal, and a skill moves it by a few at most
+MAX_COMFORT, MAX_KAPPA = 15.0, 5.0
+
+
 class HideMaps(Request):
     md5s: list[Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]] = Field(min_length=1, max_length=500)
 
@@ -111,10 +115,10 @@ class Playlist(BaseModel):
 
 class PlaylistSearchRequest(Request):
     skill: str | None = None
-    comfort: float | None = Field(None, gt=0)
+    comfort: float | None = Field(None, gt=0, le=MAX_COMFORT)
     assessed: str | None = None
     ratings: str | None = None
-    kappa: float = Field(0.5, ge=0)
+    kappa: float = Field(0.5, ge=0, le=MAX_KAPPA)
     min_relevance: float = Field(0.3, ge=0, le=1)
     exclude_played: bool = True
     allow_hr: bool = False

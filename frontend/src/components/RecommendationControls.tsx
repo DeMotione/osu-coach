@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
 
+import { typed } from "../lib/format";
+import { MAX_COMFORT, MAX_KAPPA } from "../lib/playlist";
 import { Button, Checkbox, Field, IconChevronRight, IconSearch, Input, RangeSlider, Segmented, Select } from "../shared";
 
 export interface RecommendationOptions {
@@ -101,12 +103,15 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
   const modded = allowHr || allowHd || adjustableDt;
   const tenth = (v: number) => v.toFixed(1);
   const byLevel = levels !== undefined;
-  const valid = (byLevel || (Number(stars) > 0 && Number(kappa) >= 0 && Number(relevance) >= 0 && Number(relevance) <= 1 &&
-    [stars, kappa, relevance].every((n) => n.trim() !== "" && Number.isFinite(Number(n))))) &&
-    (byLevel || Object.values(ratings).every((n) => n.trim() === "" || (Number.isFinite(Number(n)) && Number(n) >= 0 && Number(n) <= 100))) &&
-    (!adjustableDt || (Number(minRate) >= 1.10 && Number(maxRate) <= 2.00 && Number(minRate) <= Number(maxRate) &&
-      [minRate, maxRate].every((n) => n.trim() !== "" &&
-        Math.abs(Number(n) * 100 - Math.round(Number(n) * 100)) < 1e-8)));
+  // each number typed is one that can be: a field that isn't is marked, and no maps are searched with it (#213)
+  const starsOk = starsOverride === null || typed(stars, 0.1, MAX_COMFORT);
+  const kappaOk = typed(kappa, 0, MAX_KAPPA);
+  const relevanceOk = typed(relevance, 0, 1);
+  const ratingOk = (n: string) => n.trim() === "" || typed(n, 0, 100);
+  const rateOk = (n: string) => typed(n, 1.1, 2) && Math.abs(Number(n) * 100 - Math.round(Number(n) * 100)) < 1e-8;
+  const inOrder = Number(minRate) <= Number(maxRate);
+  const valid = (byLevel || (starsOk && kappaOk && relevanceOk && Object.values(ratings).every(ratingOk))) &&
+    (!adjustableDt || (rateOk(minRate) && rateOk(maxRate) && inOrder));
 
   const choice = (): RecommendationOptions => {
     const manual = Object.fromEntries(Object.entries(ratings).filter(([, value]) => value.trim() !== "")
@@ -174,8 +179,8 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
             </div>
             {adjustableDt && (
               <div className="fine-tune__fields">
-                <Field label="Minimum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
-                <Field label="Maximum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
+                <Field label="Minimum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" aria-invalid={!rateOk(minRate) || !inOrder || undefined} value={minRate} onChange={(event) => setMinRate(event.target.value)} /></Field>
+                <Field label="Maximum DT rate"><Input type="number" min="1.10" max="2.00" step="0.01" aria-invalid={!rateOk(maxRate) || !inOrder || undefined} value={maxRate} onChange={(event) => setMaxRate(event.target.value)} /></Field>
               </div>
             )}
             {byLevel ? (
@@ -187,11 +192,11 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
               </p>
             ) : (
               <div className="fine-tune__fields">
-                <Field label="Star adjustment" hint="How far the maps may move from your comfort level towards your level in this skill, in stars.">
-                  <Input type="number" min="0" step="0.1" value={kappa} onChange={(event) => setKappa(event.target.value)} />
+                <Field label="Star adjustment" hint="How far the maps may move from your comfort level towards your level in this skill, in stars (up to 5).">
+                  <Input type="number" min="0" max={MAX_KAPPA} step="0.1" aria-invalid={!kappaOk || undefined} value={kappa} onChange={(event) => setKappa(event.target.value)} />
                 </Field>
                 <Field label="Min. relevance" hint="How much a map must train this skill.">
-                  <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(event) => setRelevance(event.target.value)} />
+                  <Input type="number" min="0" max="1" step="0.05" aria-invalid={!relevanceOk || undefined} value={relevance} onChange={(event) => setRelevance(event.target.value)} />
                 </Field>
               </div>
             )}
@@ -237,12 +242,12 @@ export function RecommendationControls({ current, skills, measured, comfort, lev
       )}
       {panel === "ratings" && !byLevel && (
         <div className="fine-tune fine-tune--ratings" id={panelId} role="region" aria-label="Skill ratings">
-          <Field label="Comfort difficulty" help="Your starting difficulty in stars.">
-            <Input type="number" min="0.1" step="0.01" value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
+          <Field label="Comfort difficulty" help="Your starting difficulty in stars, up to 15.">
+            <Input type="number" min="0.1" max={MAX_COMFORT} step="0.01" aria-invalid={!starsOk || undefined} value={stars} onChange={(event) => setStarsOverride(event.target.value)} />
           </Field>
           {SKILLS.map(([id, label]) => (
             <Field key={id} label={label} help={`Measured: ${measured[id] === undefined ? "unknown" : measured[id].toFixed(0)}`}>
-              <Input type="number" min="0" max="100" step="1"
+              <Input type="number" min="0" max="100" step="1" aria-invalid={!ratingOk(ratings[id] ?? "") || undefined}
                 value={ratings[id] ?? (measured[id] === undefined ? "" : String(Math.round(measured[id])))}
                 onChange={(event) => setRatings({ ...ratings, [id]: event.target.value })} />
             </Field>

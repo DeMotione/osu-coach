@@ -159,6 +159,11 @@
   border-color: var(--text);
 }
 
+/* a value that can't be */
+.input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {

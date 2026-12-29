@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Schemas } from "../api/client";
-import { MAX_RATE, MIN_RATE, MOD_PARTS, modsText, toggleMods } from "../lib/playGoals";
+import { MAX_RATE, MIN_RATE, MOD_PARTS, modsText, toggleMods, validRate } from "../lib/playGoals";
 import { Field, Input, Toggle } from "../shared";
 import { ModsIcons } from "./ModsIcons";
 
@@ -45,7 +45,7 @@ export function ModPicker({ label, value, onChange, allowNone = false, rate, onR
       {onRate && value.includes("DT") && (
         <div className="modpicker__speed">
           <Field label="Speed">
-            <Input type="number" inputMode="decimal" step={0.01} min={MIN_RATE} max={MAX_RATE} placeholder="1.5"
+            <Input type="number" inputMode="decimal" step={0.01} min={MIN_RATE} max={MAX_RATE} placeholder="1.5" aria-invalid={!validRate(value, rate) || undefined}
               value={rate ?? ""} onChange={(e) => onRate(e.target.value === "" ? null : Number(e.target.value))} />
           </Field>
         </div>

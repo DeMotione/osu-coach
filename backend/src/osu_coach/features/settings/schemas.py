@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from osu_coach.common.jobs import JobBase
 from osu_coach.common.schemas import Request
@@ -77,6 +77,12 @@ class SettingsPatch(Request):
     download_maps: bool | None = None
     tournament_settings: bool | None = None
     client: Client | None = None
+
+    @model_validator(mode="after")
+    def _dates_in_order(self):
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("The start of the date range is after its end.")
+        return self
 
 
 class SetupUpdate(SetupModel, Request):

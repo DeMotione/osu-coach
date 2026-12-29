@@ -51,6 +51,41 @@ CHECKED_BY = {
 }  # fmt: skip
 
 
+def key_problems(s: Setup) -> list[str]:
+    """Why the SayoDevice settings of ``s`` can't work together, a sentence each (#213); none: they can, as far as
+    they are entered. Every depth is measured from the top of the key. Only what is in use counts: the rapid trigger
+    values while RT Mode is on (it is until switched off), the bounds while Full Stroke is off too. The web app says
+    the same as it is typed (``keyProblems`` in frontend/src/lib/keyDepth.ts): change both."""
+    if s.keyboard != "sayo":
+        return []
+    rt = s.sayo_rt is not False
+    bounds = rt and not s.sayo_full_stroke
+    used = {"Trigger": s.sayo_trigger_mm, "Release": s.sayo_release_mm}
+    if rt:
+        used |= {"RT Trigger": s.sayo_rt_trigger_mm, "RT Release": s.sayo_rt_release_mm}
+    if bounds:
+        used |= {"RT Upper Bound": s.sayo_rt_upper_mm, "RT Lower Bound": s.sayo_rt_lower_mm}
+    stroke = s.sayo_stroke_mm
+    out = [f"{n} can't be more than the Stroke." for n, v in used.items() if stroke and v is not None and v > stroke]
+
+    def over(a: float | None, b: float | None) -> bool:
+        return a is not None and b is not None and a > b
+
+    if over(s.sayo_release_mm, s.sayo_trigger_mm):
+        out.append("Release can't be deeper than Trigger.")
+    if rt and over(s.sayo_rt_trigger_mm, s.sayo_rt_release_mm):
+        out.append("RT Trigger can't be more than RT Release.")
+    upper, lower = s.sayo_rt_upper_mm, s.sayo_rt_lower_mm
+    if bounds and upper is not None and lower is not None and lower <= upper:
+        out.append("RT Lower Bound must be deeper than RT Upper Bound.")
+    return out
+
+
+def same_keys(a: Setup, b: Setup) -> bool:
+    """Whether both have the same key settings."""
+    return all(getattr(a, n) == getattr(b, n) for n in CHECKED_BY["keys"])
+
+
 def _replaced(old: object, new: object) -> bool:
     return old is not None and new is not None and old != new
 

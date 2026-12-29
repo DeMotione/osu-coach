@@ -132,6 +132,14 @@
   transition-delay: var(--dur-slow);
 }
 
+/* settings that can't work together: said under the fields, which are marked */
+.setup-form__clash {
+  margin-top: var(--s-4);
+  color: var(--bad-text);
+  font-size: var(--t-base);
+  line-height: 21px;
+}
+
 .setup-form__note {
   color: var(--text-2);
   font-size: var(--t-base);

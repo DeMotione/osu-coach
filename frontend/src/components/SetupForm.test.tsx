@@ -45,7 +45,7 @@ it("doesn't pass on a number that can't be saved, and says so at the field", () 
   fireEvent.change(screen.getByRole("spinbutton", { name: "Screen width (px)" }), { target: { value: "19" } });
   expect(onChange).not.toHaveBeenCalled();
   expect(width).toHaveAttribute("aria-invalid", "true");
-  expect(width).toHaveAccessibleDescription("Not saved: 0 to 500");
+  expect(width).toHaveAccessibleDescription("Not saved: 1 to 500");
   expect(width).toHaveValue(-1); // left as typed, to be corrected
   fireEvent.change(width, { target: { value: "60.5" } });
   expect(onChange).toHaveBeenCalledExactlyOnceWith({ area_w_mm: 60.5 });
