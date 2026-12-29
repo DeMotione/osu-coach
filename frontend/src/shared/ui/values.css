@@ -86,7 +86,7 @@
 
 .delta--up {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .delta--down {
@@ -133,7 +133,7 @@
 }
 
 .alert--good svg {
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .alert--warn {
@@ -188,7 +188,7 @@
 
 .badge--good {
   background: var(--good-soft);
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .badge--info {

@@ -180,10 +180,10 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 3px solid var(--n-0);
+  border: 3px solid var(--circle-ring);
   border-radius: var(--radius);
-  background: var(--drawing);
-  color: var(--n-0);
+  background: var(--circle-ground);
+  color: var(--circle-text);
   font-size: var(--t-nav);
   font-weight: 600;
 }

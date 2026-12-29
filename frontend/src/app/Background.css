@@ -42,7 +42,7 @@
 .background__layer--front {
   --dx: 40px;
   --dy: -26px;
-  opacity: 0.17;
+  opacity: var(--bg-front-opacity);
   translate: calc(var(--mx) * -64px) calc(var(--my) * -44px);
   animation: background-drift 32s ease-in-out infinite alternate;
 }
@@ -76,12 +76,12 @@
 .background__spark:nth-of-type(4) { left: 2500px; top: 150px; width: 200px; rotate: 0deg; animation-delay: -2.5s; }
 .background__spark:nth-of-type(5) { left: 785px; top: 1243px; width: 130px; rotate: 60deg; animation-delay: -9s; }
 
-/* the middle layer: a light blur (20% of a full 40px one), 10% dimmer, over the whole picture, behind the page's tables and text */
+/* the middle layer: a light blur (20% of a full 40px one), 10% dimmer in dark, over the whole picture, behind the page's tables and text */
 .background::after {
   content: "";
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(8px) brightness(0.9);
+  backdrop-filter: blur(8px) brightness(var(--bg-dim));
 }
 
 @keyframes background-drift {
@@ -117,15 +117,12 @@
   .background__light { transform: translate(60vw, 30vh); }
 }
 
-/* light mode isn't designed yet: its plain ground, without the dark triangles */
-:root[data-theme="light"] .background::after,
-:root[data-theme="light"] .background > * {
-  display: none;
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .background::after,
-  :root:not([data-theme="dark"]) .background > * {
-    display: none;
-  }
-}
+/* the drawing's colours, from the tokens: they win over the ones written in the SVG (Background.tsx) */
+#bg-far stop:first-child { stop-color: var(--bg-far-1); }
+#bg-far stop:last-child { stop-color: var(--bg-far-2); }
+#bg-mid stop:first-child { stop-color: var(--bg-mid-1); }
+#bg-mid stop:last-child { stop-color: var(--bg-mid-2); }
+#bg-pink stop:first-child { stop-color: var(--bg-pink-1); }
+#bg-pink stop:last-child { stop-color: var(--bg-pink-2); }
+#bg-stripe stop:first-child { stop-color: var(--bg-stripe); stop-opacity: 1; }
+.background__layer--middle polygon[filter] { fill: var(--bg-shadow); opacity: var(--bg-shadow-opacity); }

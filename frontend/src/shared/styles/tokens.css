@@ -1,6 +1,6 @@
 /* Design tokens (the redesign): dark, pink, rounded letters, no boxes. The background triangles are the decoration, so
- * everything else is calm: solid grounds, no glass, no blur, no glow. Dark is the design; light keeps readable values
- * until it is designed. Every theme-dependent token is a `light-dark(light, dark)` pair. The charts' colours are
+ * everything else is calm: solid grounds, no glass, no blur, no glow. Light ("daylight") is the same design
+ * in white, pink and soft greys: only colours differ, and no text is black. Every theme-dependent token is a `light-dark(light, dark)` pair. The charts' colours are
  * `--chart-*`, held equal to `src/charts/palette.ts` (canvas cannot read CSS variables). */
 :root {
   --hue: 333; /* osu! pink */
@@ -127,18 +127,18 @@
   --p-900: hsl(338 72% 19%);
 
   /* ---- surfaces */
-  --ground: light-dark(hsl(220 14% 94%), #1a1b1e); /* the page and dialogs */
+  --ground: light-dark(#fffafc, #1a1b1e); /* the page and dialogs */
   --bar-solid: light-dark(#fff, #0e0f11); /* sidebar, top bar, bottom bar */
   --drawing: #0e0f11; /* the ground of drawings: the tablet, the playfield, clicks */
-  --chart-ground: light-dark(rgb(255 255 255 / 0.8), rgb(34 36 41 / 0.76)); /* behind charts and table rows: the triangles stay just visible */
+  --chart-ground: light-dark(rgb(255 255 255 / 0.72), rgb(34 36 41 / 0.76)); /* behind charts and table rows: the triangles stay just visible */
   --drop-ground: light-dark(rgb(255 255 255 / 0.6), #131417); /* the area files are dropped on */
-  --row-hover: light-dark(var(--n-100), #25272b);
-  --tile: light-dark(var(--n-200), #2b2d33); /* a choice tile */
-  --tile-on: light-dark(var(--n-300), #34373e); /* a selected row, a pressed toggle in the bars */
+  --row-hover: light-dark(#f1f2f6, #25272b);
+  --tile: light-dark(#f1f2f6, #2b2d33); /* a choice tile */
+  --tile-on: light-dark(#e1e3e9, #34373e); /* a selected row, a pressed toggle in the bars */
   --popup: light-dark(#fff, #3a3e46); /* help texts, tooltips, the F(m) calculation */
   --popup-dark: light-dark(#fff, #1c1d21); /* the calendar */
-  --line: light-dark(var(--n-300), #3a3d45); /* chart grid lines, between table rows */
-  --line-strong: light-dark(var(--n-500), #7d818b); /* the line under a field */
+  --line: light-dark(#dfe1e8, #3a3d45); /* chart grid lines, between table rows */
+  --line-strong: light-dark(#8b909d, #7d818b); /* the line under a field */
   --bg: var(--ground);
   --surface: light-dark(#fff, #222429);
   --surface-2: light-dark(var(--n-50), #2b2d33);
@@ -160,29 +160,29 @@
   /* outline of bars and wells: none; layers are told apart by fill, light and shadow (restored for more contrast) */
   --edge: transparent;
 
-  --text: light-dark(hsl(0 0% 7%), #f4f4f5);
-  --text-2: light-dark(var(--n-700), #c3c5ca);
-  --muted: light-dark(hsl(0 0% 34%), #a6a9b1);
+  --text: light-dark(#4b4f5a, #f4f4f5);
+  --text-2: light-dark(#5f636f, #c3c5ca);
+  --muted: light-dark(#676b77, #a6a9b1);
 
-  --accent: light-dark(var(--p-600), #ff66aa);
-  --accent-hover: light-dark(var(--p-700), #ff85bb);
-  --accent-press: light-dark(var(--p-800), var(--p-500));
-  --accent-text: light-dark(var(--p-700), #ff8fc1);
+  --accent: light-dark(#ff66aa, #ff66aa);
+  --accent-hover: light-dark(#ff85bb, #ff85bb);
+  --accent-press: light-dark(var(--p-500), var(--p-500));
+  --accent-text: light-dark(#c2246c, #ff8fc1);
   --accent-soft: light-dark(hsl(333 90% 50% / 0.09), hsl(332 100% 72% / 0.13));
   --accent-line: light-dark(hsl(333 80% 47% / 0.4), hsl(332 100% 72% / 0.45));
-  --on-accent: light-dark(#fff, #2b0a1a);
+  --on-accent: light-dark(#2b0a1a, #2b0a1a);
   --accent-2: light-dark(hsl(255 55% 50%), hsl(255 100% 80%)); /* violet: the second end of gradients */
   --accent-3: light-dark(hsl(200 85% 36%), hsl(200 100% 70%)); /* osu! 300 blue */
   --accent-ring: light-dark(hsl(335 76% 47% / 0.12), hsl(332 100% 72% / 0.1)); /* a field's hover ring, a focused option */
   /* the other buttons: white = a page's second action, grey = the rest */
-  --btn-grey: light-dark(var(--n-300), #44474f);
-  --btn-grey-hover: light-dark(var(--n-400), #565a64);
-  --btn-white: light-dark(var(--n-900), #f4f4f5);
-  --btn-white-hover: light-dark(var(--n-700), #fff);
+  --btn-grey: light-dark(#e1e3e9, #44474f);
+  --btn-grey-hover: light-dark(#d3d6de, #565a64);
+  --btn-white: light-dark(#4b4f5a, #f4f4f5);
+  --btn-white-hover: light-dark(#5f636f, #fff);
   --on-white: light-dark(#fff, #1a1b1e);
   --gold: #ffd966; /* milestones: 9★ and up in the star picker, the guide's cursor */
 
-  --good: light-dark(#3a7400, #8fd14f);
+  --good: light-dark(#5cab1c, #8fd14f);
   --good-soft: light-dark(rgb(63 125 0 / 0.11), rgb(143 209 79 / 0.14));
   --bad: light-dark(#c4112a, #ff3d4a);
   --bad-soft: light-dark(rgb(196 17 42 / 0.09), rgb(255 61 74 / 0.15));
@@ -191,20 +191,41 @@
   --info: light-dark(#1a6fa0, #66ccff);
   --info-soft: light-dark(rgb(29 120 173 / 0.09), rgb(102 204 255 / 0.14));
 
+  --good-ink: light-dark(#3a7400, #8fd14f); /* green words and icons: the bars' green is too pale to read on white */
   --good-text: light-dark(#3a7400, #a5e065); /* small green text */
   --bad-text: light-dark(#c4112a, #ff5f69); /* small red text */
   /* bars, by meaning: the quiet shade is the one not chosen */
-  --good-quiet: #5f8a38;
-  --below: #66ccff; /* below your level, best control, a 300 */
-  --below-quiet: #3f7f9f;
+  --good-quiet: light-dark(#a4d977, #5f8a38);
+  --below: light-dark(#1e9be6, #66ccff); /* below your level, best control, a 300 */
+  --below-quiet: light-dark(#93d3f5, #3f7f9f);
   --usual: #6d717b; /* neither good nor bad */
-  --pink-quiet: #a34d77;
+  --pink-quiet: light-dark(#ffb0d2, #a34d77);
+  /* a skill's row, chosen and pointed at */
+  --row-chosen: light-dark(rgb(31 32 38 / 0.08), color-mix(in srgb, var(--text) 9%, transparent));
+  --row-over: light-dark(rgb(31 32 38 / 0.05), color-mix(in srgb, var(--text) 6%, transparent));
+  /* hit circles that hold a number, and the trail between them */
+  --circle-ring: light-dark(#a3a8b4, #fff);
+  --circle-ground: light-dark(#fff, #0e0f11);
+  --circle-text: light-dark(#4b4f5a, #fff);
+  --trail: light-dark(#8b909d, #fff);
 
   /* the background (app/Background.css) */
-  --bg-light: rgb(255 130 185 / 0.14);
-  --bg-light-edge: rgb(255 130 185 / 0.05);
-  --bg-spark: #fff;
-  --bg-spark-edge: rgb(255 190 220 / 0.55);
+  --bg-far-1: light-dark(#ffe3ef, #2d2a32);
+  --bg-far-2: light-dark(#fff3f8, #1d1d21);
+  --bg-mid-1: light-dark(#ffd3e5, #312c35);
+  --bg-mid-2: light-dark(#ffe6f0, #232228);
+  --bg-pink-1: #ff8fc1;
+  --bg-pink-2: light-dark(#ff5fa5, #b8447c);
+  --bg-stripe: light-dark(rgb(255 143 193 / 0.6), rgb(255 143 193 / 0.24));
+  --bg-shadow: light-dark(#8d93a1, #0a0a0c);
+  --bg-light: light-dark(rgb(255 120 180 / 0.24), rgb(255 130 185 / 0.14));
+  --bg-light-edge: light-dark(rgb(255 120 180 / 0.09), rgb(255 130 185 / 0.05));
+  --bg-spark: light-dark(#ff2f8a, #fff);
+  --bg-spark-edge: light-dark(rgb(255 102 170 / 0.6), rgb(255 190 220 / 0.55));
+  --bg-shadow-opacity: 0.55; /* light-dark() takes only colours: daylight sets these three below */
+  --bg-front-opacity: 0.17;
+  --bg-dim: 0.9; /* the background 10% dimmer; daylight: not dimmed */
+
   /* a tournament pool's slots (Map Pool Practice): each mod's colour and the soft fill of a slot that holds a map */
   --slot-nm: light-dark(hsl(205 85% 34%), #8fd0ff);
   --slot-nm-soft: light-dark(hsl(205 85% 45% / 0.12), #26343e);
@@ -255,17 +276,20 @@
   --elev-0: none;
   --elev-1: 0 1px 2px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)), 0 2px 8px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.18));
   --elev-2: 0 1px 2px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)), 0 4px 14px light-dark(rgb(0 0 0 / 0.09), rgb(0 0 0 / 0.3));
-  --elev-3: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3)), 0 10px 28px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.5));
+  --elev-3: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3)), 0 10px 28px light-dark(rgb(80 84 95 / 0.32), rgb(0 0 0 / 0.5));
   --elev-4: 0 24px 64px light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.65));
   --hover: light-dark(rgb(60 30 90 / 0.07), rgb(255 255 255 / 0.08));
   --knob-shadow: 0 1px 2px rgb(0 0 0 / 0.3); /* a slider's thumb */
   --menu: var(--popup-dark);
   --table-head: var(--surface);
-  --focus: 0 0 0 2px var(--ground), 0 0 0 4px light-dark(hsl(335 76% 47% / 0.9), #66ccff);
+  --focus-ring: light-dark(#1e9be6, #66ccff);
+  --focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--focus-ring);
   --overlay: light-dark(rgb(0 0 0 / 0.45), rgb(8 8 10 / 0.76));
 
   --overlay-cover: light-dark(rgb(0 0 0 / 0.5), rgb(8 8 10 / 0.8)); /* behind the loading window */
-  --shadow-bar: 0 6px 18px light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.6));
+  --shadow-bar: 0 6px 18px light-dark(rgb(80 84 95 / 0.18), rgb(0 0 0 / 0.6));
+  --shadow-sidebar: 4px 0 18px light-dark(rgb(80 84 95 / 0.14), transparent);
+  --shadow-status: 0 2px 14px light-dark(rgb(80 84 95 / 0.2), transparent);
   --shadow-window: 0 18px 60px rgb(0 0 0 / 0.7);
 
   color-scheme: dark;
@@ -307,11 +331,17 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
+    --bg-shadow-opacity: 0.42;
+    --bg-front-opacity: 0.32;
+    --bg-dim: 1;
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --bg-shadow-opacity: 0.42;
+  --bg-front-opacity: 0.32;
+  --bg-dim: 1;
 }
 
 @media (max-width: 760px) {

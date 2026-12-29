@@ -45,13 +45,14 @@
   background: var(--key);
 }
 
-.legend__key--accent { --key: var(--accent); }
+/* as the canvas charts they explain are drawn */
+.legend__key--accent { --key: var(--chart-accent); }
 
-.legend__key--good { --key: var(--good); }
+.legend__key--good { --key: var(--chart-good); }
 
-.legend__key--below { --key: var(--below); }
+.legend__key--below { --key: var(--chart-info); }
 
-.legend__key--bad { --key: var(--bad); }
+.legend__key--bad { --key: var(--chart-bad); }
 
 .legend__key--warn { --key: var(--warn); }
 

@@ -128,10 +128,10 @@
   display: grid;
   place-items: center;
   height: 92px;
-  border: 5px solid var(--n-0);
+  border: 5px solid var(--circle-ring);
   border-radius: 50%;
-  background: var(--drawing);
-  color: var(--n-0);
+  background: var(--circle-ground);
+  color: var(--circle-text);
   font-family: var(--font-display);
   font-size: var(--t-circle);
   font-weight: 600;

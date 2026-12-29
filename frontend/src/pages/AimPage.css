@@ -62,11 +62,11 @@
 }
 
 .wheel__part--worse path {
-  fill: var(--bad);
+  fill: var(--chart-bad);
 }
 
 .wheel__part--better path {
-  fill: var(--good);
+  fill: var(--chart-good);
 }
 
 /* too few jumps to tell */

@@ -23,10 +23,10 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 4px solid var(--n-0);
+  border: 4px solid var(--circle-ring);
   border-radius: 50%;
-  background: var(--drawing);
-  color: var(--n-0);
+  background: var(--circle-ground);
+  color: var(--circle-text);
   font-family: var(--font-display);
   font-size: var(--t-circle);
   font-weight: 600;
@@ -52,7 +52,7 @@
   width: 14px;
   height: 5px;
   border-radius: var(--radius-pill);
-  background: light-dark(var(--n-500), var(--n-0));
+  background: var(--trail);
   animation: trail-follow 2.6s linear infinite;
 }
 

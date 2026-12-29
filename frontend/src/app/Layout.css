@@ -30,6 +30,9 @@
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--bar-solid);
+  box-shadow: var(--shadow-sidebar);
+  /* the shadow falls on the page only, not on the top bar */
+  clip-path: polygon(0 0, 100% 0, 100% var(--toolbar-h), calc(100% + 30px) var(--toolbar-h), calc(100% + 30px) 100%, 0 100%);
   transition: padding-inline var(--sidebar-motion);
 }
 
@@ -155,7 +158,7 @@
 
 .sidenav__link:focus-visible {
   border-radius: var(--radius);
-  box-shadow: inset 0 0 0 2px var(--chart-info);
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
 }
 
 /* nothing to show here until replays are analysed: quiet, but still a link (it explains what to do) */
@@ -404,6 +407,7 @@
   padding: 0 var(--s-4);
   border-radius: var(--radius);
   background: var(--bar-solid);
+  box-shadow: var(--shadow-status);
   color: var(--text-2);
   font-size: var(--t-base);
   white-space: nowrap;
@@ -545,6 +549,7 @@
       transform var(--dur) ease,
       visibility 0s var(--dur);
     box-shadow: var(--elev-4);
+    clip-path: none;
   }
 
   .app.nav-open .sidebar {

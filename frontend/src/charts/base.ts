@@ -41,7 +41,7 @@ export function tooltip(t: ChartTheme, extra: Obj = {}): Obj {
       borderWidth: 1,
       padding: [8, 11],
       textStyle: { color: t.text, fontSize: 14, fontFamily: FONT },
-      extraCssText: "border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:440px;white-space:normal;",
+      extraCssText: `border-radius:4px;box-shadow:0 8px 24px ${t.dark ? "rgba(0,0,0,.5)" : "rgba(80,84,95,.32)"};max-width:440px;white-space:normal;`,
     },
     extra,
   );

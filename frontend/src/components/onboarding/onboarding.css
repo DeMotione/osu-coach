@@ -434,7 +434,7 @@ code.path {
 }
 
 .stages li.done {
-  color: var(--good);
+  color: var(--good-ink);
 }
 
 .stages li.current {

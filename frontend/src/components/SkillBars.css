@@ -88,11 +88,11 @@
 }
 
 .skill-bars__row:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--row-over);
 }
 
 .skill-bars__row[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  background: var(--row-chosen);
 }
 
 .skill-bars__name {

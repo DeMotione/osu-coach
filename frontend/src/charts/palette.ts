@@ -52,12 +52,12 @@ export function chartTheme(dark: boolean): ChartTheme {
       }
     : {
         dark,
-        text: "#121212",
-        muted: "#616161",
-        line: "rgba(0,0,0,0.2)",
-        split: "rgba(0,0,0,0.07)",
+        text: "#4b4f5a",
+        muted: "#5f636f",
+        line: "#8b909d",
+        split: "#dfe1e8",
         tooltipBg: "#ffffff",
-        tooltipBorder: "rgba(0,0,0,0.12)",
+        tooltipBorder: "#dfe1e8",
         surface: "#ffffff",
         heatLow: "rgba(0,0,0,0.06)",
       };
