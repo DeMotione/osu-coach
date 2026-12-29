@@ -45,7 +45,7 @@ export function TabletDrawing({ view, label, legend, children, over, className }
           <rect className={area && !view.tablet ? "tablet-drawing__edge tablet-drawing__edge--unknown" : "tablet-drawing__edge"} {...s} rx={10} />
           {a && m && area && (
             <>
-              <rect className="tablet-drawing__area" {...a} />
+              <rect className="tablet-drawing__area tablet-area__area" {...a} />
               {sized && (pf.y - a.y > text + 14 || pf.x - a.x > wide(sized) + 20) && a.width > wide(sized) + 32 && (
                 <text className="tablet-drawing__size" x={a.x + 16} y={a.y + 9 + text}>
                   {sized}

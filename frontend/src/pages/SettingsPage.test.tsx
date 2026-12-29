@@ -62,7 +62,7 @@ it("enables tournament settings with the shared switch", () => {
   const tournament = screen.getByRole("checkbox", { name: /^Tournament Settings/ });
   expect(tournament).not.toBeChecked();
   fireEvent.click(tournament);
-  expect(patch).toHaveBeenLastCalledWith({ tournament_settings: true });
+  expect(patch).toHaveBeenLastCalledWith({ tournament_settings: true }, expect.anything());
 });
 
 it("switching the engine recalculates the skills in a job, not by saving the setting alone (#157)", () => {

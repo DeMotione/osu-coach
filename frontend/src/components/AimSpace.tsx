@@ -26,9 +26,9 @@ export function AimSpace({ setup: s }: { setup: Setup }) {
     return (
       <div className="aim-space aim-space--mouse">
         {space ? (
-          <TabletDrawing view={bare(spaceView(w, h))} label={`The space your mouse needs, ${size(w, h)} mm`} />
+          <TabletDrawing view={bare(spaceView(w, h))} label="Preview of your mouse map" />
         ) : (
-          <TabletDrawing view={bare({ ...spaceView(1, 1), area: null })} label="The space your mouse needs, not known yet" />
+          <TabletDrawing view={bare({ ...spaceView(1, 1), area: null })} label="Preview of your mouse map" />
         )}
         <p className="gear__note">{space ? `You move your mouse ${mm(space.w / 10)} cm to cross the screen.` : "Fill in your mouse DPI to see how far you move to cross the screen."}</p>
       </div>
@@ -42,14 +42,14 @@ export function AimSpace({ setup: s }: { setup: Setup }) {
     const empty: TabletView = { ...view, unit: "mm", surface, frame: surface, tablet: known };
     return (
       <div className={cx("aim-space", !known && "aim-space--unknown")}>
-        <TabletDrawing view={bare(empty)} label="Your tablet, without your area" />
+        <TabletDrawing view={bare(empty)} label="Preview of your tablet area" />
         <p className="gear__note">Fill in the width and height of your area.</p>
       </div>
     );
   }
   return (
     <div className={cx("aim-space", over && "aim-space--over")}>
-      <TabletDrawing view={bare(view)} label={`Your area on the tablet, ${size(view.area.w, view.area.h)} mm${over ? ", over its edge" : ""}`} />
+      <TabletDrawing view={bare(view)} label="Preview of your tablet area" />
       <p className="gear__note">{areaSays(view, over)}</p>
     </div>
   );
@@ -58,7 +58,7 @@ export function AimSpace({ setup: s }: { setup: Setup }) {
 function areaSays(view: TabletView, over: boolean): string {
   const { area: a, surface } = view;
   if (!a) return "";
-  if (over) return "Your area goes over the edge of the tablet. Check the width, height, X and Y.";
+  if (over) return "Part of your area is off the tablet: the pen can't reach it there. Check the width, height, X and Y.";
   const shape = `Its shape is ${ratio(a.w, a.h)}.`;
   if (!view.tablet) return `Pick your tablet to see where your area lies on it. ${shape}`;
   const covers = `Your area covers ${pct((a.w * a.h) / (surface.w * surface.h), 0)} of the tablet (${size(surface.w, surface.h)} mm).`;

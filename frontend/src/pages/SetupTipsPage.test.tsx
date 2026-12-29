@@ -51,12 +51,12 @@ it("counts the settings that fit and says what is left to do", () => {
 
 it("draws the area as it is typed, and says when it goes over the edge of the tablet", () => {
   page();
-  expect(screen.getByRole("img", { name: "Your area on the tablet, 58 × 42 mm" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Preview of your tablet area" })).toBeInTheDocument();
   expect(screen.getByText(/covers 17% of the tablet/)).toBeInTheDocument();
   const width = screen.getByRole("spinbutton", { name: "Area width (mm)" });
   fireEvent.change(width, { target: { value: "200" } });
-  expect(screen.getByRole("img", { name: /200 × 42 mm, over its edge/ })).toBeInTheDocument();
-  expect(screen.getByText(/goes over the edge of the tablet/)).toBeInTheDocument();
+  expect(document.querySelector(".aim-space--over")).toBeInTheDocument();
+  expect(screen.getByText(/off the tablet/)).toBeInTheDocument();
   fireEvent.change(width, { target: { value: "" } });
   expect(screen.getByText("Fill in the width and height of your area.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("radio", { name: "Mouse" }));
