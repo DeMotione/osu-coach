@@ -14,6 +14,7 @@ from osu_coach.common.errors import Invalid, responses
 from osu_coach.features.dashboard import service as svc
 from osu_coach.features.dashboard.schemas import (
     AimHeat,
+    AimOverUnder,
     AimPage,
     AnalysedReplay,
     Overview,
@@ -61,6 +62,18 @@ def aim_heat(
     if since is not None and until is not None and _utc(since) >= _utc(until):
         raise Invalid("The first day is after the last.", "invalid_date_range")
     return svc.aim_heat(ws, p, kind, since, until)
+
+
+@router.get("/aim-over-under", summary="Which jumps you overaim and underaim", responses=responses(422))
+def aim_over_under(
+    ws: WorkspaceDep, p: ProfileDep, since: dt.datetime | None = None, until: dt.datetime | None = None
+) -> AimOverUnder:
+    """The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they
+    ask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)
+    count; each is open when left out."""
+    if since is not None and until is not None and _utc(since) >= _utc(until):
+        raise Invalid("The first day is after the last.", "invalid_date_range")
+    return svc.over_under(ws, p, since, until)
 
 
 @router.get("/clicks", summary="Where your clicks land", responses=responses(422))

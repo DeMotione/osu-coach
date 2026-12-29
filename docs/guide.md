@@ -49,7 +49,7 @@ The profile covers Jumps, Spaced streams, Tapping speed, Stamina, Accuracy, Slid
 | If you want to know… | Open |
 | --- | --- |
 | Why a particular play broke combo | **Detailed Map Analysis** for misses and timestamps |
-| Whether you land short or overshoot | **Aim** for jump distances, angles, directions and screen areas |
+| Whether you land short or overshoot | **Aim** for the overaim and underaim maps, jump distances, angles, directions and screen areas |
 | Which stream speeds cause trouble | **Tapping** for timing spread, early or late hits, key use and stamina |
 | Why you lose sliders or struggle with dense sections | **Sliders & Reading** for length, slider speed and approach rate |
 | What to change next | **Tips** for advice based on your replays |
@@ -84,7 +84,7 @@ An analysis saves a local progress record. Deleting the original replay later le
 
 ## Check your setup
 
-In **Setup Tips → Your setup**, enter your tablet area and position or mouse sensitivity and DPI. Choose your keyboard type and enter any rapid-trigger or SayoDevice settings. The app uses these values to suggest changes to aim, audio offset or key settings.
+In **Setup Settings**, enter your tablet area and position or mouse sensitivity and DPI; the drawing under them shows your area on the tablet, or how far your mouse moves, as you type. Choose your keyboard type and enter any rapid-trigger or SayoDevice settings. The app uses these values to suggest changes to aim, audio offset or key settings.
 
 Treat a suggestion as an experiment. Change one thing, play about 20 more maps and check again. Lazer records left and right input together across devices, so identifying keyboard versus mouse input requires stable replays.
 

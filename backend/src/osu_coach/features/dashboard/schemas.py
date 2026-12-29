@@ -222,6 +222,33 @@ class AimHeat(BaseModel):
     ratio: list[float] = Field(description="Each one's spot: its miss rate / your average.")
 
 
+class AimedWrong(BaseModel):
+    """The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than
+    usual: one entry per miss of theirs, at where the note was from where the cursor started."""
+
+    average: float | None = Field(description="The share of your jumps missed this way (0–1), weighted by play.")
+    misses: int = Field(description="Jumps missed this way.")
+    x: list[float] = Field(description="The misses of the hot movements: osu!px to the right of the start.")
+    y: list[float] = Field(description="Their osu!px below the start.")
+    heat: list[float] = Field(description="How hot each one's movement is (0–1): how much worse, and how surely.")
+    ratio: list[float] = Field(description="Each one's movement: its share missed this way / your average.")
+
+
+class AimOverUnder(BaseModel):
+    """Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement
+    from where your cursor started (#199): as you saw them, HR / Mirror included."""
+
+    jumps: int = Field(description="Jumps counted (1+ circle widths from the previous note), not weighted.")
+    misses: int = Field(description="Of them missed by aim.")
+    beside: int = Field(description="Of the misses: landed more to the note's side than past or short of it.")
+    plays: int = Field(description="Plays counted.")
+    level: float | None = Field(description="Your level (★) the plays are weighed against.")
+    above_level: float = Field(description="★ above your level from which a play doesn't count.")
+    hard_plays: int = Field(description="Plays more than `above_level` ★ above the player's level: not counted.")
+    over: AimedWrong
+    under: AimedWrong
+
+
 class DirectionRow(BaseModel):
     direction: str
     angle: int = Field(description="Degrees, counter-clockwise from 'right'.")

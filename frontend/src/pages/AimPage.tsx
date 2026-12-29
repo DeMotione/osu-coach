@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link } from "react-router";
 
 import type { Schemas } from "../api/client";
-import { useAim, useAimHeat, useAnalysedReplays, useClicks, useSetup } from "../api/queries";
+import { useAim, useAimHeat, useAimOverUnder, useAnalysedReplays, useClicks, useSetup } from "../api/queries";
 import { Chart } from "../charts/Chart";
 import { judgedBars } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
 import { ClicksView } from "../components/Clicks";
 import { DirectionWheel } from "../components/DirectionWheel";
 import { Fact, Facts, TabletFacts } from "../components/Facts";
+import { JumpHeat } from "../components/JumpHeat";
 import { TabletHeat } from "../components/TabletHeat";
 import {
   ANGLE_SHORT, averageAlong, clicksSay, distanceWord, jumpAngle, jumpDistance, jumpName, type JumpKind, overshoot, screenPart, timesAs, weakJumps,
@@ -16,8 +17,9 @@ import {
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
 import { dayOf, utcRange, type DayRange } from "../lib/dateRange";
 import { fmt, int, pct, signed } from "../lib/format";
+import { CLEAR_HEAT, lean } from "../lib/jumpMap";
 import { aimSpot } from "../lib/practise";
-import { tabletView, type TabletView } from "../lib/tablet";
+import { handView, setupNote, tabletView, type TabletView } from "../lib/tablet";
 import { judge, type Judged, listed, MIN_NOTES, share, weakest } from "../lib/verdict";
 import {
   BigAnswer, Button, ChartPanel, DateRangePicker, EmptyState, IconStar, IconWarn, Legend, type LegendItem, Page, PractiseLink, QueryView, RangeSlider,
@@ -234,8 +236,7 @@ function NoDrawing({ error, retry }: { error: unknown; retry?: () => unknown }) 
 }
 
 type HeatKind = Schemas["AimHeat"]["kind"];
-
-const CLEAR_HEAT = 0.3; // a spot this hot is clearly pink; fainter ones are what chance alone can colour
+type Shown = HeatKind | "over_under";
 
 /** What the map left out: "Left out: 1,204 notes of streams after their first, …". */
 function leftOut(d: Schemas["AimHeat"]): string {
@@ -259,51 +260,77 @@ function SetupNote({ view, setup }: { view: TabletView; setup: Schemas["SetupMod
   return null;
 }
 
-/** Where on the tablet (or the screen) you miss: notes or slider ends, on the days chosen (#199). ``quadrants``: a part
- * of the screen that is a weak spot can be practised here. */
+/** Where on the tablet (or the screen) you miss: notes or slider ends, or the jumps you overaim and underaim, on the
+ * days chosen (#199). A mouse has no place on the screen, only its movement: a mouse player sees the over- and underaim
+ * first. ``quadrants``: a part of the screen that is a weak spot can be practised here. */
 function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
-  const [kind, setKind] = useState<HeatKind>("misses");
+  const [chosen, setChosen] = useState<Shown | null>(null);
   const [dates, setDates] = useState<DayRange | null>(null);
   const { plays, played } = usePlays();
-  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
-  const q = useAimHeat(kind, filter);
   const setup = useSetup();
+  const mouse = setup.data?.device === "mouse";
+  const shown = chosen ?? (mouse ? "over_under" : "misses");
+  const jumps = shown === "over_under";
   const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
-  const misses = kind === "misses";
-  const what = misses ? "notes" : "slider ends";
-  const d = q.data;
   const onScreen = !!view && !view.area;
   const corner = weakest(quadrants)[0];
-  const practise = corner && aimSpot("quadrant", corner.label);
+  const practise = !jumps && corner && aimSpot("quadrant", corner.label);
+  const ways = { value: "over_under" as const, label: "Over / underaim" };
+  const places = [
+    { value: "misses" as const, label: "Misses" },
+    { value: "slider_ends" as const, label: "Slider ends" },
+  ];
   return (
     <section className="card tablet-heat-card aim__half">
       <SectionHead
-        title={onScreen ? "Where you miss on the screen" : "Where you miss on your tablet"}
-        hint={`Every small cell is a part of the playfield, drawn where it lies on your ${onScreen ? "screen" : "tablet"}.`}
+        title={jumps ? "Where you overaim and underaim" : onScreen ? "Where you miss on the screen" : "Where you miss on your tablet"}
+        hint={
+          jumps
+            ? "The jumps you miss past the note and short of it, a map each. The dot in the middle is where your cursor starts; each cell is a jump that far in that direction."
+            : `Every small cell is a part of the playfield, drawn where it lies on your ${onScreen ? "screen" : "tablet"}.`
+        }
         actions={
           <>
             {practise && <PractiseLink practise={practise} />}
-            <Segmented
-              size="sm"
-              label="Show"
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: "misses", label: "Misses" },
-                { value: "slider_ends", label: "Slider ends" },
-              ]}
-            />
+            <Segmented<Shown> size="sm" label="Show" value={shown} onChange={setChosen} options={mouse ? [ways, ...places] : [...places, ways]} />
           </>
         }
       />
       <div className="aim__controls">
         <Played value={dates} onChange={setDates} played={played} label="Heat map dates" />
       </div>
+      {jumps ? (
+        <OverUnder setup={setup.data} error={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} />
+      ) : (
+        <Places kind={shown} view={view} setup={setup.data} setupError={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} corner={corner} />
+      )}
+    </section>
+  );
+}
+
+/** The notes or slider ends missed, where they are on the tablet (or the screen). */
+function Places({ kind, view, setup, setupError, retry, dates, plays, corner }: {
+  kind: HeatKind;
+  view: TabletView | null;
+  setup?: Schemas["SetupModel"];
+  setupError: unknown;
+  retry: () => unknown;
+  dates: DayRange | null;
+  plays: number;
+  corner?: Judged;
+}) {
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const q = useAimHeat(kind, filter);
+  const misses = kind === "misses";
+  const what = misses ? "notes" : "slider ends";
+  const d = q.data;
+  return (
+    <>
       <Facts>
-        {view && setup.data && <TabletFacts view={view} setup={setup.data} />}
-        {d && <PlaysFact counted={d.plays} all={plays.length} />}
+        {view && setup && <TabletFacts view={view} setup={setup} />}
+        {d && <PlaysFact counted={d.plays} all={plays} />}
       </Facts>
-      {view && setup.data && d ? (
+      {view && setup && d ? (
         <>
           <TabletHeat view={view} data={d} what={what} />
           <div className="aim__text">
@@ -329,13 +356,67 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
                 {leftOut(d)}
               </p>
             )}
-            <SetupNote view={view} setup={setup.data} />
+            <SetupNote view={view} setup={setup} />
           </div>
         </>
       ) : (
-        <NoDrawing error={q.error ?? setup.error} retry={q.error ? q.refetch : setup.refetch} />
+        <NoDrawing error={q.error ?? setupError} retry={q.error ? q.refetch : retry} />
       )}
-    </section>
+    </>
+  );
+}
+
+const LEAN = {
+  over: "You overaim more than you underaim",
+  under: "You underaim more than you overaim",
+  even: "You overaim and underaim about as often",
+};
+
+/** The jumps missed past the note and those missed short of it, a map each, measured in how far the hand moves. */
+function OverUnder({ setup, error, retry, dates, plays }: {
+  setup?: Schemas["SetupModel"];
+  error: unknown;
+  retry: () => unknown;
+  dates: DayRange | null;
+  plays: number;
+}) {
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const q = useAimOverUnder(filter);
+  const d = q.data;
+  const view = useMemo(() => (setup ? handView(setup) : null), [setup]);
+  if (!view || !setup || !d) return <NoDrawing error={q.error ?? error} retry={q.error ? q.refetch : retry} />;
+  const note = setupNote(view, setup);
+  const clear = [...d.over.heat, ...d.under.heat].some((h) => h >= CLEAR_HEAT);
+  return (
+    <>
+      <Facts>
+        <PlaysFact counted={d.plays} all={plays} />
+      </Facts>
+      <ChartPanel dark className="drawing aim__jumpmaps">
+        <JumpHeat view={view} data={d} />
+      </ChartPanel>
+      <div className="aim__text">
+        {d.misses === 0 ? (
+          <Verdict tone={d.jumps ? "good" : "muted"}>
+            {d.jumps ? "No jump missed by aim" : "No jumps"} {dates ? "in the plays of these days." : "yet."}
+          </Verdict>
+        ) : (
+          <Verdict tone={clear ? "bad" : "good"}>
+            <strong>{LEAN[lean(d.over.misses, d.under.misses)]}</strong>: {int(d.over.misses)} missed jumps landed past the note, {int(d.under.misses)} short of it.
+          </Verdict>
+        )}
+        <p className="aim__small">
+          {int(d.misses)} missed of {int(d.jumps)} jumps counted; {int(d.beside)} landed beside the note, in neither map.
+          {d.hard_plays > 0 && ` Left out: ${int(d.hard_plays)} ${d.hard_plays === 1 ? "play" : "plays"} more than ${d.above_level}★ above your level${d.level ? ` (${fmt(d.level, 2)}★)` : ""}.`}
+          {note && (
+            <>
+              {" "}
+              {note} <Link to="/gear">Open Gear</Link>
+            </>
+          )}
+        </p>
+      </div>
+    </>
   );
 }
 

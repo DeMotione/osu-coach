@@ -73,6 +73,7 @@ export default function SettingsPage() {
               <EngineCard settings={s} say={say} />
               <InstallsCard settings={s} say={say} />
               <DownloadsCard settings={s} say={say} />
+              <TournamentCard settings={s} say={say} />
             </div>
           </Row>
         )}
@@ -323,6 +324,32 @@ function DownloadsCard({ settings, say }: { settings: Settings; say: Say }) {
           ? "Used when you analyse replays, and by Detailed Map Analysis and Practice."
           : "Off: a replay whose map isn't on this computer can't be analysed."}
       </p>
+      {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+    </Card>
+  );
+}
+
+function TournamentCard({ settings, say }: { settings: Settings; say: Say }) {
+  const patch = usePatchSettings();
+  return (
+    <Card title="Tournament Settings">
+      <Switch
+        checked={settings.tournament_settings}
+        onChange={(tournament_settings) =>
+          patch.mutate(
+            { tournament_settings },
+            {
+              onSuccess: () =>
+                say({
+                  state: "good",
+                  text: `Saved: Map Pool Practice is ${tournament_settings ? "shown" : "hidden"} in Improve.`,
+                }),
+            },
+          )
+        }
+        label="Tournament Settings"
+      />
+      <p className="muted">Show Map Pool Practice in the Improve section.</p>
       {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
     </Card>
   );

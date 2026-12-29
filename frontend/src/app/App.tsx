@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { JobsProvider } from "../api/jobs";
+import { useSettings } from "../api/queries";
 import { ThemeProvider } from "../lib/theme";
 import { Layout } from "./Layout";
 import { OldPlayGoalsPage, OldSkillsPage, StartPage } from "./redirects";
@@ -18,10 +19,17 @@ const SlidersReadingPage = lazy(() => import("../pages/SlidersReadingPage"));
 const PracticePage = lazy(() => import("../pages/PracticePage"));
 const GoalsPage = lazy(() => import("../pages/GoalsPage"));
 const GearPage = lazy(() => import("../pages/SetupTipsPage"));
+const MapPoolPracticePage = lazy(() => import("../pages/MapPoolPracticePage"));
 const SettingsPage = lazy(() => import("../pages/SettingsPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
 
 const queryClient = makeQueryClient();
+
+function TournamentPage() {
+  const settings = useSettings();
+  if (!settings.data) return null;
+  return settings.data.tournament_settings ? <MapPoolPracticePage /> : <Navigate to="/settings" replace />;
+}
 
 export function App() {
   return (
@@ -42,6 +50,7 @@ export function App() {
                 <Route path="practice" element={<PracticePage />} />
                 <Route path="goals" element={<GoalsPage />} />
                 <Route path="gear" element={<GearPage />} />
+                <Route path="map-pool-practice" element={<TournamentPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 {/* the pages before the redesign: their addresses still lead somewhere sensible */}
                 <Route path="maps" element={<Navigate to="/practice" replace />} />

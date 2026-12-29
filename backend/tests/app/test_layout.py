@@ -12,6 +12,7 @@ SLICES = {
     "dashboard",
     "exports",
     "library",
+    "map_pool_practice",
     "maps",
     "play_goals",
     "progress",

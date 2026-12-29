@@ -397,6 +397,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/aim-over-under": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which jumps you overaim and underaim
+         * @description The jumps you miss with your click past the note (``over``) and short of it (``under``), by the movement they
+         *     ask for. Only the plays played from ``since`` up to ``until`` (not included; ISO 8601, UTC without an offset)
+         *     count; each is open when left out.
+         */
+        get: operations["aim_over_under_api_profile_aim_over_under_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile/clicks": {
         parameters: {
             query?: never;
@@ -1035,6 +1057,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-pool/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a map pool's .osu / .osz files
+         * @description Each .osu is one map, each .osz one map with all its osu!standard difficulties; with each difficulty's
+         *     BPM, AR, length, stars with every slot's mod and background image. Only the images are kept (the maps are kept
+         *     with the pool). A file no map could be read from is named in ``skipped``; a map already read from an earlier file
+         *     is left out.
+         */
+        post: operations["read_files_api_map_pool_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/images/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A map's background image */
+        get: operations["image_api_map_pool_images__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The pool open on the Map Pool Practice page
+         * @description Kept across reloads and restarts; no rows: the page shows the upload view.
+         */
+        get: operations["draft_api_map_pool_draft_get"];
+        /** Keep the pool open on the Map Pool Practice page */
+        put: operations["save_draft_api_map_pool_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The saved map pools
+         * @description Names only, in the order they were first saved; ``GET /api/map-pools/{id}`` has a pool's maps.
+         */
+        get: operations["pools_api_map_pools_get"];
+        put?: never;
+        /**
+         * Save a map pool
+         * @description A new pool in the list, whether or not every map has a slot yet.
+         */
+        post: operations["create_pool_api_map_pools_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pools/{pool_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A saved map pool */
+        get: operations["pool_api_map_pools__pool_id__get"];
+        /**
+         * Save a saved map pool again
+         * @description The pool is changed in place, also under a new name: no copy is made.
+         */
+        put: operations["update_pool_api_map_pools__pool_id__put"];
+        post?: never;
+        /** Remove a saved map pool */
+        delete: operations["delete_pool_api_map_pools__pool_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-pool/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maps that play like a map of the pool
+         * @description From the bundled pool, in the slot's mod (read from the table of maps with mods): the same AR, a similar BPM
+         *     and star rating, ranked by how close they are and how they fit your skill ratings (your rating engine's).
+         */
+        post: operations["similar_api_map_pool_similar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1151,6 +1301,50 @@ export interface components {
              */
             jump_along_pct: number | null;
         };
+        /**
+         * AimOverUnder
+         * @description Which jumps you overaim (your click lands past the note) and which you underaim (short of it), by the movement
+         *     from where your cursor started (#199): as you saw them, HR / Mirror included.
+         */
+        AimOverUnder: {
+            /**
+             * Jumps
+             * @description Jumps counted (1+ circle widths from the previous note), not weighted.
+             */
+            jumps: number;
+            /**
+             * Misses
+             * @description Of them missed by aim.
+             */
+            misses: number;
+            /**
+             * Beside
+             * @description Of the misses: landed more to the note's side than past or short of it.
+             */
+            beside: number;
+            /**
+             * Plays
+             * @description Plays counted.
+             */
+            plays: number;
+            /**
+             * Level
+             * @description Your level (★) the plays are weighed against.
+             */
+            level: number | null;
+            /**
+             * Above Level
+             * @description ★ above your level from which a play doesn't count.
+             */
+            above_level: number;
+            /**
+             * Hard Plays
+             * @description Plays more than `above_level` ★ above the player's level: not counted.
+             */
+            hard_plays: number;
+            over: components["schemas"]["AimedWrong"];
+            under: components["schemas"]["AimedWrong"];
+        };
         /** AimPage */
         AimPage: {
             kpis: components["schemas"]["AimKpis"];
@@ -1176,6 +1370,43 @@ export interface components {
              * @description Misses on normal-speed jumps and notes vs expected.
              */
             normal_ratio: number;
+        };
+        /**
+         * AimedWrong
+         * @description The jumps missed one way (past the note, or short of it), and the movements missed that way clearly more than
+         *     usual: one entry per miss of theirs, at where the note was from where the cursor started.
+         */
+        AimedWrong: {
+            /**
+             * Average
+             * @description The share of your jumps missed this way (0–1), weighted by play.
+             */
+            average: number | null;
+            /**
+             * Misses
+             * @description Jumps missed this way.
+             */
+            misses: number;
+            /**
+             * X
+             * @description The misses of the hot movements: osu!px to the right of the start.
+             */
+            x: number[];
+            /**
+             * Y
+             * @description Their osu!px below the start.
+             */
+            y: number[];
+            /**
+             * Heat
+             * @description How hot each one's movement is (0–1): how much worse, and how surely.
+             */
+            heat: number[];
+            /**
+             * Ratio
+             * @description Each one's movement: its share missed this way / your average.
+             */
+            ratio: number[];
         };
         /** AnalysedReplay */
         AnalysedReplay: {
@@ -1471,6 +1702,12 @@ export interface components {
              * @default true
              */
             download_maps: boolean;
+            /**
+             * Tournament Settings
+             * @description Show Map Pool Practice in the Improve navigation.
+             * @default false
+             */
+            tournament_settings: boolean;
         };
         /** ArMissRow */
         ArMissRow: {
@@ -1480,6 +1717,14 @@ export interface components {
             miss_rate: number | null;
             /** Objects */
             objects: number;
+        };
+        /** Body_read_files_api_map_pool_files_post */
+        Body_read_files_api_map_pool_files_post: {
+            /**
+             * Files
+             * @description .osu and .osz files
+             */
+            files: string[];
         };
         /** Body_upload_api_skins_uploads_post */
         Body_upload_api_skins_uploads_post: {
@@ -3568,6 +3813,116 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** PoolDifficulty */
+        PoolDifficulty: {
+            /**
+             * Md5
+             * @description MD5 of the .osu file: the same difficulty is not added twice.
+             */
+            md5: string;
+            /**
+             * Name
+             * @description The difficulty's name ([Version]).
+             */
+            name: string;
+            /**
+             * Bpm
+             * @description BPM of the longest part of the map, without mods.
+             */
+            bpm: number;
+            /**
+             * Ar
+             * @description Approach rate without mods (the overall difficulty on old maps without one).
+             */
+            ar: number;
+            /**
+             * Length
+             * @description Seconds from the first object to the end of the last, without mods.
+             */
+            length: number;
+            stars: components["schemas"]["PoolStars"];
+            /**
+             * Image
+             * @description The difficulty's background image, served at ``GET /api/map-pool/images/{image}``; none: the file names none, or it wasn't in the .osz (a single .osu: in the scanned osu!stable Songs folder).
+             */
+            image?: string | null;
+        };
+        /**
+         * PoolDraft
+         * @description The pool open on the Map Pool Practice page (``map_pool_draft.json`` in the data folder): the page opens it
+         *     again after a reload or a restart. No rows: the upload view.
+         */
+        PoolDraft: {
+            /** Rows */
+            rows?: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @description The id the next map added gets.
+             * @default 1
+             */
+            next_id: number;
+            /**
+             * Pool Id
+             * @description The saved pool it was opened from or saved as: saving updates it.
+             */
+            pool_id?: string | null;
+            /** Pool Name */
+            pool_name?: string | null;
+        };
+        /** PoolDraftRow */
+        PoolDraftRow: {
+            /** Id */
+            id: number;
+            map: components["schemas"]["PoolMap"];
+            /**
+             * Diff
+             * @description Index of the picked difficulty in ``map.difficulties``.
+             * @default 0
+             */
+            diff: number;
+            /**
+             * Slot
+             * @description The picked slot ("NM 1", "TB 1"), or none yet.
+             */
+            slot?: string | null;
+        };
+        /** PoolFiles */
+        PoolFiles: {
+            /** Maps */
+            maps: components["schemas"]["PoolMap"][];
+            /**
+             * Skipped
+             * @description Names of the files no map could be read from.
+             */
+            skipped: string[];
+        };
+        /**
+         * PoolMap
+         * @description One .osu file, or one .osz with all its osu!standard difficulties, hardest first.
+         */
+        PoolMap: {
+            /** Artist */
+            artist: string;
+            /** Title */
+            title: string;
+            /** Difficulties */
+            difficulties: components["schemas"]["PoolDifficulty"][];
+        };
+        /**
+         * PoolStars
+         * @description The difficulty's star rating with each slot's mod (FM and TB play as no mod); ``null``: it couldn't be
+         *     calculated.
+         */
+        PoolStars: {
+            /** Nm */
+            nm: number | null;
+            /** Hr */
+            hr: number | null;
+            /** Hd */
+            hd: number | null;
+            /** Dt */
+            dt: number | null;
+        };
         /** PracticeSection */
         PracticeSection: {
             /** Start */
@@ -3764,6 +4119,48 @@ export interface components {
             end_miss_share: number | null;
             /** End Object Share */
             end_object_share: number | null;
+        };
+        /**
+         * SavePool
+         * @description A pool to save: its name, its maps and each map's difficulty and slot.
+         */
+        SavePool: {
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @default 1
+             */
+            next_id: number;
+        };
+        /**
+         * SavedPool
+         * @description A saved pool (``map_pools.json`` in the data folder).
+         */
+        SavedPool: {
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["PoolDraftRow"][];
+            /**
+             * Next Id
+             * @default 1
+             */
+            next_id: number;
+            /** Id */
+            id: string;
+        };
+        /**
+         * SavedPoolSummary
+         * @description A saved pool in the Map Pools list.
+         */
+        SavedPoolSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ScanJob */
         ScanJob: {
@@ -3963,6 +4360,8 @@ export interface components {
             skipped_installs?: string[] | null;
             /** Download Maps */
             download_maps?: boolean | null;
+            /** Tournament Settings */
+            tournament_settings?: boolean | null;
             /** Client */
             client?: ("stable" | "lazer") | null;
         };
@@ -4200,6 +4599,100 @@ export interface components {
             sayo_rt_upper_mm?: number | null;
             /** Sayo Rt Lower Mm */
             sayo_rt_lower_mm?: number | null;
+        };
+        /**
+         * SimilarMaps
+         * @description Maps of the bundled pool that play like the map to train, in its slot's mod, best first: Similar Maps
+         *     (``maps``) and Learning Fundamentals' two steps, the same patterns made easier.
+         */
+        SimilarMaps: {
+            /** Maps */
+            maps: components["schemas"]["MapRow"][];
+            /**
+             * Step1
+             * @description Step 1: easier patterns, same approach rate (lower stars, about the same BPM).
+             */
+            step1?: components["schemas"]["MapRow"][];
+            /**
+             * Step2
+             * @description Step 2: easier patterns, lower BPM (the same patterns and AR, slower).
+             */
+            step2?: components["schemas"]["MapRow"][];
+            /**
+             * Comfort
+             * @description The comfort level the skill demands are measured from.
+             */
+            comfort: number;
+            /**
+             * Has Profile
+             * @description Ranked by your skill ratings too (else by closeness only).
+             */
+            has_profile: boolean;
+            /**
+             * Patterns
+             * @description The map's patterns were compared (false: its .osu isn't kept, e.g. a pool read before they were; add its file again).
+             */
+            patterns: boolean;
+            /**
+             * Kind
+             * @description What the map is made of: streams, bursts, jumps, sliders.
+             */
+            kind?: string[];
+            /**
+             * Skill
+             * @description The skill the map is about: the Skill demand column's.
+             */
+            skill?: string | null;
+            /**
+             * Adjusted
+             * @description The lists no map at the map's AR fitted: theirs are maps of any AR with its patterns, played with osu!lazer's Difficulty Adjust (mod DA) set to its AR. Only for lazer players.
+             */
+            adjusted?: ("similar" | "step1" | "step2")[];
+        };
+        /**
+         * SimilarRequest
+         * @description The tournament map to train, with its slot's mod: its numbers after the mod (as the pool table shows them).
+         */
+        SimilarRequest: {
+            /**
+             * Mod
+             * @description The slot's mod; FM and TB play as NM.
+             * @enum {string}
+             */
+            mod: "NM" | "HR" | "HD" | "DT" | "FM" | "TB";
+            /**
+             * Stars
+             * @description Stars with the mod.
+             */
+            stars: number;
+            /**
+             * Bpm
+             * @description BPM with the mod.
+             */
+            bpm: number;
+            /**
+             * Ar
+             * @description AR with the mod.
+             */
+            ar: number;
+            /**
+             * Md5S
+             * @description Its difficulties: never suggested as similar to itself.
+             */
+            md5s?: string[];
+            /**
+             * Md5
+             * @description The difficulty picked: its patterns are measured from its kept .osu.
+             */
+            md5?: string | null;
+            /**
+             * Rates
+             * @description A DT slot's speeds to look at (lowest, highest; 1.10–2.00): lazer's DT with a custom speed. Each map is listed once, at its best speed. None, another slot or osu!stable: 1.5× only.
+             */
+            rates?: [
+                number,
+                number
+            ] | null;
         };
         /** SkillMeta */
         SkillMeta: {
@@ -5644,6 +6137,47 @@ export interface operations {
             };
         };
     };
+    aim_over_under_api_profile_aim_over_under_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AimOverUnder"];
+                };
+            };
+            /** @description Not possible right now, e.g. `no_profile` (nothing analysed yet) or `busy` (another task is running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     clicks_api_profile_clicks_get: {
         parameters: {
             query?: {
@@ -7038,6 +7572,349 @@ export interface operations {
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_files_api_map_pool_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_files_api_map_pool_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolFiles"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    image_api_map_pool_images__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    draft_api_map_pool_draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolDraft"];
+                };
+            };
+        };
+    };
+    save_draft_api_map_pool_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoolDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolDraft"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pools_api_map_pools_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPoolSummary"][];
+                };
+            };
+        };
+    };
+    create_pool_api_map_pools_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePool"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pool_api_map_pools__pool_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_pool_api_map_pools__pool_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePool"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPool"];
+                };
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_pool_api_map_pools__pool_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found; `code` says what is missing. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    similar_api_map_pool_similar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarMaps"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Required local data is unavailable or incompatible; `code` identifies it. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

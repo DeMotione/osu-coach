@@ -46,6 +46,8 @@ export interface TabletView {
   playfield: Rect;
   /** the screen, px: the area maps onto it */
   screen: { w: number; h: number };
+  /** drawn for a mouse: ``mm`` is how far it moves per px of the screen (null: its DPI isn't set) */
+  mouse?: { mm: number | null };
 }
 
 /** The playfield inside a screen ``w`` × ``h`` (any unit: the area maps onto the whole screen). */
@@ -106,6 +108,44 @@ export function mouseSpace(s: Setup): { w: number; h: number } | null {
   return { w: (s.screen_w_px || 1920) / pxPerMm, h: (s.screen_h_px || 1080) / pxPerMm };
 }
 
+const MM_PER_INCH = 25.4;
+
+/** The view of a mouse player's movement (``s``): the screen in the mm their mouse moves to cross it, from its DPI and
+ * osu!'s sensitivity (raw input: a count of the mouse is ``sensitivity`` px; 1 when it isn't set); in px without a DPI. */
+export function mouseView(s: Setup): TabletView {
+  const screen = tabletView({ ...s, device: "mouse" });
+  if (!s.mouse_dpi) return { ...screen, mouse: { mm: null } };
+  const mm = MM_PER_INCH / (s.mouse_dpi * (s.ingame_sens || 1));
+  const surface = { x: 0, y: 0, w: screen.screen.w * mm, h: screen.screen.h * mm };
+  return { ...screen, unit: "mm", surface, frame: surface, playfield: playfieldIn(screen.screen.w, screen.screen.h, surface), mouse: { mm } };
+}
+
+/** How the player's hand moves: their mouse, or the pen on their tablet. */
+export const handView = (s: Setup): TabletView => (s.device === "mouse" ? mouseView(s) : tabletView(s));
+
+/** What the settings preview while the setup is typed: the area on the tablet, the tablet alone until the area has a
+ * size (null: neither is known), or the mouse's movement. */
+export function previewView(s: Setup): TabletView | null {
+  const view = handView(s);
+  if (s.device === "mouse" || view.area) return view;
+  if (!s.tablet_w_mm || !s.tablet_h_mm) return null;
+  const surface = { x: 0, y: 0, w: s.tablet_w_mm, h: s.tablet_h_mm };
+  return { ...view, unit: "mm", surface, frame: surface, tablet: true };
+}
+
+/** Whether the area reaches past the edge of the tablet it is on. */
+export function pastEdge({ tablet, area: a, surface: t }: TabletView): boolean {
+  const slack = 0.05; // sizes are typed to a tenth of a mm
+  return tablet && !!a && (a.x < -slack || a.y < -slack || a.x + a.w > t.w + slack || a.y + a.h > t.h + slack);
+}
+
+/** A round step (1, 2 or 5 × 10ⁿ) that cuts ``length`` in at most ``most`` parts: rulers and rings. */
+export function roundStep(length: number, most: number): number {
+  const least = length / most;
+  const ten = 10 ** Math.floor(Math.log10(least));
+  return ([1, 2, 5].find((m) => m * ten >= least - 1e-9) ?? 10) * ten;
+}
+
 /** Ticks every ``step`` from 0 to ``max``: 50 mm on a tablet (as the reference draws them), 500 px on a screen. */
 export function ticks(max: number, step: number): number[] {
   const out: number[] = [];
@@ -154,6 +194,10 @@ export const onDrawing = (l: Layout, r: Rect) => ({ x: l.ox + r.x * l.k, y: l.oy
 /** What a drawing of ``view`` assumes for want of a setting, and where to set it ("" when nothing is missing). */
 export function setupNote(view: TabletView, s?: Setup): string {
   if (!s) return "";
+  if (view.mouse) {
+    if (view.mouse.mm === null) return "Set your mouse DPI in Gear to see how far your hand moves.";
+    return s.ingame_sens ? "" : "osu!'s sensitivity isn't set in Gear, so 1× is assumed.";
+  }
   if (s.device !== "tablet") return "With a mouse, the playfield is drawn on your screen.";
   if (!view.area) return "Set your tablet area in Gear to see it on your tablet.";
   if (!view.tablet) return "Pick your tablet in Gear to see the area on it.";

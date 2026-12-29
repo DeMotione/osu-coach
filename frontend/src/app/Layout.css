@@ -594,6 +594,12 @@
   container: page / inline-size;
 }
 
+/* a wide page: the whole width, from the left (next to the sidebar) */
+.main:has(.page--wide) {
+  width: 100%;
+  margin: 0;
+}
+
 @media (max-width: 1240px) {
   .main {
     padding-inline: 28px;

@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   "/practice": () => import("../pages/PracticePage"),
   "/goals": () => import("../pages/GoalsPage"),
   "/gear": () => import("../pages/SetupTipsPage"),
+  "/map-pool-practice": () => import("../pages/MapPoolPracticePage"),
   "/settings": () => import("../pages/SettingsPage"),
 };
 

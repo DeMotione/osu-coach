@@ -1,0 +1,289 @@
+/* Map Pool Practice, view 1 (map-pool-practice/SPEC.md): the saved pools and the drop area side by side, the same
+ * height; the drop area's card keeps 16:9 up to 960px wide. On a narrow window they stack. */
+.pool-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--s-6);
+}
+
+.pool-upload__pools {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+.pool-upload__pools .card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pool-upload__add {
+  flex: 3 1 480px;
+  align-self: flex-start;
+  max-width: 960px;
+  aspect-ratio: 16 / 9;
+}
+
+.pool-upload__add .card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+}
+
+/* the saved pools sit in their own darker well, which scrolls when the list is long */
+.pool-upload__list {
+  flex: 1 1 0;
+  min-height: 240px;
+  overflow-y: auto;
+  padding: var(--s-1);
+  border: 1px solid var(--well-edge);
+  border-radius: var(--radius-btn);
+  background: var(--well-deep);
+}
+
+.pool-upload__list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool-upload__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-0-5);
+  border-bottom: 1px solid var(--border);
+}
+
+/* a saved pool's name: opens it; a long one is cut with "…" (the whole name shows on hover) */
+.pool-upload__open {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--s-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-base);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.pool-upload__open:hover {
+  background: var(--hover);
+}
+
+.pool-upload__list li > .btn {
+  flex: none;
+  color: var(--muted);
+}
+
+.pool-upload__list li:last-child {
+  border-bottom: 0;
+}
+
+.pool-upload__empty {
+  margin: 0;
+  padding: var(--s-3) var(--s-2);
+  color: var(--muted);
+}
+
+/* the pool's Back button: as wide as its label, at the top left */
+.pool-back {
+  align-self: flex-start;
+}
+
+/* views 3 to 6: the pool's column and the suggestions' column, 32px apart; with results the pool's column narrows
+ * (880px) and the suggestions take the rest. On a narrow window they stack. */
+.pool-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-6);
+}
+
+.pool-config {
+  display: flex;
+  flex: 3 1 min(720px, 100%);
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  max-width: 936px;
+}
+
+.pool-columns > .pool-train {
+  flex: 1 1 min(320px, 100%);
+  max-width: 760px;
+}
+
+/* view 6: what the search found, below the two columns and as wide as both. With room for Step 1 and Step 2 side by
+ * side (each table at least 600px: measured on the space the page really has, so a closed menu counts), Learning
+ * Fundamentals is the whole width, Similar Maps 70% and centred, with room for the route above each; else Step 2
+ * goes under Step 1, Similar Maps is the whole width and the gaps are the page's own. */
+.pool-suggestions {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.pool-suggestions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+@container (min-width: 1280px) {
+  .pool-suggestions__list {
+    gap: var(--pool-route-bottom);
+    padding-top: calc(var(--pool-route-top) - var(--gap));
+  }
+
+  .pool-suggestions__list > .pool-train__similar {
+    align-self: center;
+    width: 70%;
+  }
+}
+
+/* the Map to Train box stays in sight while the table scrolls (before there are results under it) */
+.pool-columns:not(.pool-columns--results) > .pool-train {
+  position: sticky;
+  top: var(--s-6);
+}
+
+/* view 6: the pool's column 880px wide, narrower (it takes the most of what is left) when the window is, so Map to
+ * Train stays beside it (a 1440px window); they stack only when even that doesn't fit */
+.pool-columns--results > .pool-config {
+  flex: 3 1 min(560px, 100%);
+  max-width: 880px;
+}
+
+.pool-columns--results > .pool-train {
+  flex: 1 1 min(320px, 100%);
+  max-width: none;
+}
+
+.pool-config__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.pool-config__title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+
+.pool-config__text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Save Map Pool: the name field slides out to the left of the button, up to the table's left edge */
+.pool-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+}
+
+.pool-save__saved {
+  min-width: 0;
+  margin-right: var(--s-3-5);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--t-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-save__saved strong {
+  color: var(--text);
+}
+
+.pool-save__name {
+  flex: 0 1 0;
+  min-width: 0;
+  margin-right: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: flex-grow var(--dur-slow) ease, opacity var(--dur) ease, margin var(--dur-slow) ease, visibility var(--dur-slow);
+}
+
+.pool-save__name--open {
+  flex-grow: 1;
+  margin-right: var(--s-3);
+  opacity: 1;
+  visibility: visible;
+}
+
+.pool-save__name .input {
+  width: 100%;
+  height: 40px;
+}
+
+/* saved with no name: a red edge, and the field says "Type a name first" */
+.pool-save__name .pool-save__input--missing {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+
+.pool-save__button {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-save__name {
+    transition: none;
+  }
+}
+
+/* view 2: removing a saved pool */
+.pool-remove__text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* files no map could be read from: a big count and which */
+.pool-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--bad);
+  border-radius: var(--radius-btn);
+  background: var(--bad-soft);
+}
+
+.pool-note__title {
+  color: var(--bad);
+  font-size: var(--t-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pool-note__text {
+  flex: 1 1 260px;
+  font-size: var(--t-md);
+  line-height: 1.45;
+}
+
+@media (max-width: 860px) {
+  .pool-upload__pools {
+    max-width: none;
+  }
+
+  .pool-upload__add {
+    aspect-ratio: auto;
+  }
+}

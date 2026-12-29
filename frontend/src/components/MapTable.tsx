@@ -252,8 +252,10 @@ function MapPagination({ page, pages, total, onPageChange }: {
 }
 
 /** Maps with the same columns everywhere (``compact``: fewer, for half-width cards); ``onHide`` adds a button to
- * never suggest a map again. */
-export function MapTable({ maps, maxHeight, onHide, done, leaving, compact = false }: {
+ * never suggest a map again. ``dense``: tables side by side on a wide page (Map Pool Practice): a tighter table on
+ * fixed shares of its width, a table as long as the page has room for one (not only the table: it turns into cards
+ * on a phone, not at 880px of its own). */
+export function MapTable({ maps, maxHeight, onHide, done, leaving, compact = false, dense = false }: {
   maps: MapRow[];
   maxHeight?: number;
   onHide?: (m: MapRow) => void;
@@ -262,6 +264,7 @@ export function MapTable({ maps, maxHeight, onHide, done, leaving, compact = fal
   /** Why a map would leave the list with the choices not searched for yet; null: it wouldn't. */
   leaving?: (m: MapRow) => string | null;
   compact?: boolean;
+  dense?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(maps.length / 5));
@@ -280,17 +283,17 @@ export function MapTable({ maps, maxHeight, onHide, done, leaving, compact = fal
     { key: "link", header: "", value: () => null, align: "right", cell: (m) => <MapLinks map={m} onHide={onHide && (() => onHide(m))} /> },
   ];
   return (
-    <div className={compact ? "map-table map-table--compact" : "map-table"}>
-      <DataTable
-        label="Maps"
-        rows={maps.slice((shownPage - 1) * 5, shownPage * 5)}
-        columns={columns}
-        rowKey={(m) => m.configuration_id ?? m.md5}
-        maxHeight={maxHeight}
-        empty={<EmptyState title="No maps found for this." />}
-        colgroup={!compact} /* the same column widths in every table of a page, so the goals' tables line up */
-      />
-      {maps.length > 5 && <MapPagination page={shownPage} pages={pages} total={maps.length} onPageChange={setPage} />}
+    <div className={compact ? "map-table map-table--compact" : dense ? "map-table map-table--dense" : "map-table"}>
+    <DataTable
+      label="Maps"
+      rows={maps.slice((shownPage - 1) * 5, shownPage * 5)}
+      columns={columns}
+      rowKey={(m) => m.configuration_id ?? m.md5}
+      maxHeight={maxHeight}
+      empty={<EmptyState title="No maps found for this." />}
+      colgroup={!compact} /* the same column widths in every table of a page, so the goals' tables line up */
+    />
+    {maps.length > 5 && <MapPagination page={shownPage} pages={pages} total={maps.length} onPageChange={setPage} />}
     </div>
   );
 }
