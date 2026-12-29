@@ -25,7 +25,8 @@ test.beforeAll(async ({ request }) => {
     fs.copyFileSync(path.join(RES, "replays", r.replay), path.join(dir, r.replay));
     fs.copyFileSync(path.join(RES, "maps", `${r.md5}.osu`), path.join(dir, `${r.replay}.osu`));
   }
-  await request.patch("/api/settings", { data: { onboarded: true, download_maps: false } });
+  // osu!stable: most sample plays are its own, and the spec files before this one leave another version chosen
+  await request.patch("/api/settings", { data: { onboarded: true, download_maps: false, client: "stable" } });
   await job(request, "/api/library/scan", { folders: [dir] });
   await job(request, "/api/analysis", { player: "*" });
   const { replays } = await (await request.get("/api/check/replays")).json();
@@ -88,8 +89,10 @@ test.describe("In line (#212)", () => {
       expect(await outOfLine(page)).toEqual([]);
     });
 
-  for (const width of [1156, 1280, 1440, 1920])
-    test(`every page has its cards, tips and fields in line (${width}px)`, async ({ page }) => {
+  // some cards differ by what you play with (Aim, Gear)
+  for (const [width, device] of [1156, 1280, 1440, 1920].flatMap((w) => [[w, "tablet"], [w, "mouse"]] as const))
+    test(`every page has its cards, tips and fields in line (${width}px, ${device})`, async ({ page, request }) => {
+      expect((await request.put("/api/setup", { data: { device } })).ok()).toBe(true);
       await page.setViewportSize({ width, height: 1000 });
       const off: string[] = [];
       for (const url of ["/overview", "/progress", "/aim", "/tapping", "/sliders-reading", "/practice", "/practice?tab=fc", "/goals", "/gear", "/replays", "/settings"]) {
