@@ -2352,6 +2352,7 @@
             "required": false,
             "schema": {
               "type": "number",
+              "maximum": 5.0,
               "minimum": 0,
               "default": 0.5,
               "title": "Kappa"
@@ -2536,6 +2537,7 @@
               "anyOf": [
                 {
                   "type": "number",
+                  "maximum": 15.0,
                   "exclusiveMinimum": 0
                 },
                 {
@@ -2583,6 +2585,7 @@
             "required": false,
             "schema": {
               "type": "number",
+              "maximum": 5.0,
               "minimum": 0,
               "default": 0.5,
               "title": "Kappa"
@@ -10199,6 +10202,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 15.0,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -10231,6 +10235,7 @@
           },
           "kappa": {
             "type": "number",
+            "maximum": 5.0,
             "minimum": 0.0,
             "title": "Kappa",
             "default": 0.5
@@ -11986,7 +11991,7 @@
               {
                 "type": "number",
                 "maximum": 500.0,
-                "minimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -11999,7 +12004,7 @@
               {
                 "type": "number",
                 "maximum": 500.0,
-                "minimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -12040,7 +12045,7 @@
               {
                 "type": "number",
                 "maximum": 600.0,
-                "minimum": 0.0
+                "minimum": 10.0
               },
               {
                 "type": "null"
@@ -12054,7 +12059,7 @@
               {
                 "type": "number",
                 "maximum": 600.0,
-                "minimum": 0.0
+                "minimum": 10.0
               },
               {
                 "type": "null"
@@ -12082,7 +12087,7 @@
               {
                 "type": "integer",
                 "maximum": 50000.0,
-                "minimum": 0.0
+                "minimum": 50.0
               },
               {
                 "type": "null"
@@ -12095,7 +12100,7 @@
               {
                 "type": "number",
                 "maximum": 10.0,
-                "minimum": 0.0
+                "minimum": 0.1
               },
               {
                 "type": "null"
@@ -12118,7 +12123,7 @@
               {
                 "type": "number",
                 "maximum": 4.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12131,7 +12136,7 @@
               {
                 "type": "number",
                 "maximum": 2.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12144,7 +12149,7 @@
               {
                 "type": "number",
                 "maximum": 2.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12157,7 +12162,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.5
               },
               {
                 "type": "null"
@@ -12170,7 +12175,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12207,7 +12212,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12220,7 +12225,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12257,7 +12262,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12268,7 +12273,7 @@
         },
         "type": "object",
         "title": "SetupModel",
-        "description": "The player's setup: makes the tips concrete (tablet area, sensitivity, keyboard / SayoDevice)."
+        "description": "The player's setup: makes the tips concrete (tablet area, sensitivity, keyboard / SayoDevice). The limits are\nwhat a device can have (#213); a 0 where nothing works at 0 means unknown."
       },
       "SetupTipsPage": {
         "properties": {
@@ -12330,7 +12335,7 @@
               {
                 "type": "number",
                 "maximum": 500.0,
-                "minimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -12343,7 +12348,7 @@
               {
                 "type": "number",
                 "maximum": 500.0,
-                "minimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -12384,7 +12389,7 @@
               {
                 "type": "number",
                 "maximum": 600.0,
-                "minimum": 0.0
+                "minimum": 10.0
               },
               {
                 "type": "null"
@@ -12398,7 +12403,7 @@
               {
                 "type": "number",
                 "maximum": 600.0,
-                "minimum": 0.0
+                "minimum": 10.0
               },
               {
                 "type": "null"
@@ -12426,7 +12431,7 @@
               {
                 "type": "integer",
                 "maximum": 50000.0,
-                "minimum": 0.0
+                "minimum": 50.0
               },
               {
                 "type": "null"
@@ -12439,7 +12444,7 @@
               {
                 "type": "number",
                 "maximum": 10.0,
-                "minimum": 0.0
+                "minimum": 0.1
               },
               {
                 "type": "null"
@@ -12462,7 +12467,7 @@
               {
                 "type": "number",
                 "maximum": 4.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12475,7 +12480,7 @@
               {
                 "type": "number",
                 "maximum": 2.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12488,7 +12493,7 @@
               {
                 "type": "number",
                 "maximum": 2.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12501,7 +12506,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.5
               },
               {
                 "type": "null"
@@ -12514,7 +12519,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12551,7 +12556,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12564,7 +12569,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"
@@ -12601,7 +12606,7 @@
               {
                 "type": "number",
                 "maximum": 6.0,
-                "minimum": 0.0
+                "minimum": 0.01
               },
               {
                 "type": "null"

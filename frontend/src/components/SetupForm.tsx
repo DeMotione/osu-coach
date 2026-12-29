@@ -4,7 +4,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { cx } from "../lib/cx";
-import { rtOn } from "../lib/keyDepth";
+import { keyProblems, rtOn, savableKeys } from "../lib/keyDepth";
 import { size, TABLETS, tabletOf } from "../lib/tablet";
 import { Field, Hint, Input, Segmented, Select, Switch } from "../shared";
 
@@ -12,18 +12,22 @@ export type Setup = Schemas["SetupModel"];
 export type SetupPatch = Partial<Setup>;
 
 /** A number of the setup. Only a number that can be saved is passed on (nothing: null); what is half typed or out of
- * range stays in the field and says so, and the value from before stays saved. ``off``: faded, its value kept. */
-function NumberField({ label, value, onChange, step, min, max, whole = false, hint, placeholder = "unknown", off = false }: {
+ * range stays in the field and says so, and the value from before stays saved. ``least``: the smallest number a device can
+ * have, when the arrows' steps count from another (``min``). ``off``: faded, its value kept; ``clash``: it can't go with
+ * another setting. */
+function NumberField({ label, value, onChange, step, min, max, least = min, whole = false, hint, placeholder = "unknown", off = false, clash = false }: {
   label: string;
   value: number | null | undefined;
   onChange: (v: number | null) => void;
   step: number;
   min: number;
   max: number;
+  least?: number;
   whole?: boolean;
   hint?: string;
   placeholder?: string;
   off?: boolean;
+  clash?: boolean;
 }) {
   const problem = useId();
   const [draft, setDraft] = useState<string | null>(null); // what is being typed
@@ -31,7 +35,7 @@ function NumberField({ label, value, onChange, step, min, max, whole = false, hi
   const before = useRef(value); // the value from before the typing began
   const type = (el: HTMLInputElement) => {
     const n = Number(el.value);
-    const bad = el.validity.badInput || (el.value !== "" && (n < min || n > max || (whole && !Number.isInteger(n))));
+    const bad = el.validity.badInput || (el.value !== "" && (n < least || n > max || (whole && !Number.isInteger(n))));
     if (draft === null) before.current = value;
     setDraft(el.value);
     setWrong(bad);
@@ -50,7 +54,7 @@ function NumberField({ label, value, onChange, step, min, max, whole = false, hi
           max={max}
           placeholder={placeholder}
           disabled={off}
-          aria-invalid={bad || undefined}
+          aria-invalid={bad || (clash && !off) || undefined}
           aria-describedby={bad ? problem : undefined}
           value={draft ?? value ?? ""}
           onChange={(e) => type(e.target)}
@@ -59,7 +63,7 @@ function NumberField({ label, value, onChange, step, min, max, whole = false, hi
       </Field>
       {bad && (
         <p className="setup-form__problem" id={problem}>
-          Not saved: {min} to {max}
+          Not saved: {least} to {max}
         </p>
       )}
     </div>
@@ -91,9 +95,14 @@ const SAYO: [string, keyof Setup, "mm" | "toggle", string, ((s: Setup) => boolea
   ["RT Trigger", "sayo_rt_trigger_mm", "mm", "How far down the key moves to click again.", rtOn],
   ["RT Release", "sayo_rt_release_mm", "mm", "How far up the key moves to let go.", rtOn],
   ["Full Stroke", "sayo_full_stroke", "toggle", "Rapid trigger works over the whole key, so the bounds are not used."],
-  ["RT Upper Bound", "sayo_rt_upper_mm", "mm", "Rapid trigger starts at this depth.", bounded],
-  ["RT Lower Bound", "sayo_rt_lower_mm", "mm", "Rapid trigger stops at this depth.", bounded],
+  ["RT Upper Bound", "sayo_rt_upper_mm", "mm", "Rapid trigger starts at this depth, measured from the top of the key.", bounded],
+  ["RT Lower Bound", "sayo_rt_lower_mm", "mm", "Rapid trigger stops at this depth, measured from the top of the key. It must be deeper than RT Upper Bound.", bounded],
 ];
+
+/** The smallest a SayoDevice value can be: a key that goes nowhere or clicks by itself is none (#213). */
+const LEAST: Partial<Record<keyof Setup, number>> = {
+  sayo_stroke_mm: 0.5, sayo_trigger_mm: 0.01, sayo_rt_trigger_mm: 0.01, sayo_rt_release_mm: 0.01, sayo_rt_lower_mm: 0.01,
+};
 
 /** Which tablet: one we know the size of, or another typed in (the drawings show the area on it, #199). */
 function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
@@ -123,8 +132,8 @@ function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: S
       </Field>
       {choice === "other" && (
         <div className="setup-form__size">
-          <NumberField label="Tablet width (mm)" value={s.tablet_w_mm} onChange={(v) => onChange({ tablet_w_mm: v })} step={0.1} min={0} max={600} />
-          <NumberField label="Tablet height (mm)" value={s.tablet_h_mm} onChange={(v) => onChange({ tablet_h_mm: v })} step={0.1} min={0} max={600} />
+          <NumberField label="Tablet width (mm)" value={s.tablet_w_mm} onChange={(v) => onChange({ tablet_w_mm: v })} step={0.1} min={10} max={600} />
+          <NumberField label="Tablet height (mm)" value={s.tablet_h_mm} onChange={(v) => onChange({ tablet_h_mm: v })} step={0.1} min={10} max={600} />
         </div>
       )}
     </div>
@@ -150,15 +159,15 @@ export function AimDetails({ value: s, onChange }: { value: Setup; onChange: (pa
           <>
             <TabletField value={s} onChange={onChange} />
             <HandField value={s} onChange={onChange} />
-            <NumberField label="Area width (mm)" value={s.area_w_mm} onChange={num("area_w_mm")} step={1} min={0} max={500} />
-            <NumberField label="Area height (mm)" value={s.area_h_mm} onChange={num("area_h_mm")} step={1} min={0} max={500} />
+            <NumberField label="Area width (mm)" value={s.area_w_mm} onChange={num("area_w_mm")} step={1} min={1} max={500} />
+            <NumberField label="Area height (mm)" value={s.area_h_mm} onChange={num("area_h_mm")} step={1} min={1} max={500} />
             <NumberField label="Area X (mm)" value={s.area_x_mm} onChange={num("area_x_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the left edge of the tablet." />
             <NumberField label="Area Y (mm)" value={s.area_y_mm} onChange={num("area_y_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the top edge of the tablet." />
           </>
         ) : (
           <>
-            <NumberField label="Mouse DPI" value={s.mouse_dpi} onChange={num("mouse_dpi")} step={50} min={0} max={50000} whole />
-            <NumberField label="osu! sensitivity" value={s.ingame_sens} onChange={num("ingame_sens")} step={0.05} min={0} max={10} placeholder="1.0" />
+            <NumberField label="Mouse DPI" value={s.mouse_dpi} onChange={num("mouse_dpi")} step={50} min={50} max={50000} whole />
+            <NumberField label="osu! sensitivity" value={s.ingame_sens} onChange={num("ingame_sens")} step={0.05} min={0.1} max={10} placeholder="1.0" />
             <HandField value={s} onChange={onChange} />
           </>
         )}
@@ -176,19 +185,22 @@ export function KeyDetails({ value: s, onChange }: { value: Setup; onChange: (pa
     return (
       <div className="setup-form">
         <div className="form-grid form-grid--2">
-          <NumberField label="Actuation point (mm)" value={s.actuation_mm} onChange={num("actuation_mm")} step={0.05} min={0} max={4} />
+          <NumberField label="Actuation point (mm)" value={s.actuation_mm} onChange={num("actuation_mm")} step={0.05} min={0} least={0.01} max={4} />
           <NumberField
             label="Rapid-trigger sensitivity (mm)"
             value={s.rt_release_mm}
             onChange={(v) => onChange({ rt_press_mm: v, rt_release_mm: v })}
             step={0.05}
             min={0}
+            least={0.01}
             max={2}
           />
         </div>
       </div>
     );
-  if (s.keyboard === "sayo")
+  if (s.keyboard === "sayo") {
+    const problems = keyProblems(s);
+    const clash = new Set(problems.flatMap((p) => p.about));
     return (
       <div className="setup-form">
         <div className="form-grid form-grid--3">
@@ -200,12 +212,18 @@ export function KeyDetails({ value: s, onChange }: { value: Setup; onChange: (pa
                 <Hint text={hint} />
               </div>
             ) : (
-              <NumberField key={key} label={`${label} (mm)`} hint={hint} value={s[key] as number | null} onChange={num(key)} step={0.05} min={0} max={6} off={!!matters && !matters(s)} />
+              <NumberField key={key} label={`${label} (mm)`} hint={hint} value={s[key] as number | null} onChange={num(key)} step={0.05} min={0} least={LEAST[key]} max={6}
+                off={!!matters && !matters(s)} clash={clash.has(key)} />
             ),
           )}
         </div>
+        {/* what can't be right stands under the fields it is about, which are marked */}
+        <div role="status">
+          {problems.length > 0 && <p className="setup-form__clash">Not saved. {problems.map((p) => p.text).join(" ")}</p>}
+        </div>
       </div>
     );
+  }
   return null;
 }
 
@@ -237,5 +255,9 @@ export function SetupDetails({ value, onChange }: { value: Setup; onChange: (pat
   );
 }
 
-/** The setup as it is saved: rapid trigger counts as on for a SayoDevice until it is switched off. */
-export const setupToSave = (s: Setup): Schemas["SetupUpdate"] => ({ ...s, sayo_rt: s.keyboard === "sayo" ? rtOn(s) : s.sayo_rt });
+/** The setup as it is saved: rapid trigger counts as on for a SayoDevice until it is switched off. Key settings that can't
+ * work together stay as they were ``saved``. */
+export function setupToSave(typed: Setup, saved: Setup): Schemas["SetupUpdate"] {
+  const s = savableKeys(typed, saved);
+  return s === typed && s.keyboard === "sayo" ? { ...s, sayo_rt: rtOn(s) } : s;
+}

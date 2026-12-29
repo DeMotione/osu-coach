@@ -9,6 +9,8 @@ from osu_coach.common.errors import responses
 from osu_coach.common.jobs import job_view
 from osu_coach.features.maps import service as svc
 from osu_coach.features.maps.schemas import (
+    MAX_COMFORT,
+    MAX_KAPPA,
     CompletedMap,
     HideMaps,
     Playlist,
@@ -23,7 +25,7 @@ router = APIRouter(tags=["Maps"])
 @router.get("/maps/suggestions", summary="Comfort-level maps for measured weak skills", responses=responses(422, 503))
 def suggestions(
     ws: WorkspaceDep,
-    kappa: Annotated[float, Query(ge=0)] = 0.5,
+    kappa: Annotated[float, Query(ge=0, le=MAX_KAPPA)] = 0.5,
     min_relevance: Annotated[float, Query(ge=0, le=1)] = 0.3,
 ) -> Suggestions:
     """Rank comfort-level maps for skills below the player's expected level."""
@@ -55,10 +57,10 @@ def unhide(ws: WorkspaceDep) -> int:
 def playlist(
     ws: WorkspaceDep,
     skill: str | None = None,
-    comfort: Annotated[float | None, Query(gt=0)] = None,
+    comfort: Annotated[float | None, Query(gt=0, le=MAX_COMFORT)] = None,
     assessed: str | None = None,
     ratings: str | None = None,
-    kappa: Annotated[float, Query(ge=0)] = 0.5,
+    kappa: Annotated[float, Query(ge=0, le=MAX_KAPPA)] = 0.5,
     min_relevance: Annotated[float, Query(ge=0, le=1)] = 0.3,
     exclude_played: bool = True,
     focus: str | None = None,

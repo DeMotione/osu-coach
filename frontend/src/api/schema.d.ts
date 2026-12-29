@@ -4410,7 +4410,8 @@ export interface components {
         };
         /**
          * SetupModel
-         * @description The player's setup: makes the tips concrete (tablet area, sensitivity, keyboard / SayoDevice).
+         * @description The player's setup: makes the tips concrete (tablet area, sensitivity, keyboard / SayoDevice). The limits are
+         *     what a device can have (#213); a 0 where nothing works at 0 means unknown.
          */
         SetupModel: {
             /**

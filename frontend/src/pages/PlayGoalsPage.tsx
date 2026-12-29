@@ -75,6 +75,8 @@ function usePractise() {
   }, [navigate]);
 }
 
+const MAX_PP = 5000; // no play gives more: the server refuses it
+
 /** Whether the form asks for something else than the result was made with (the server fills in the client when none was asked for). */
 const changed = (form: Request, used: Request) =>
   (Object.keys(form) as (keyof Request)[]).some((k) =>
@@ -122,7 +124,8 @@ function GoalForm({ goal, tabs, options, path, beatmap, client, mods }: {
     started.current = true;
     void run(() => unwrap(api.POST("/api/play-goals", { body: request })));
   }, [goal, path, beatmap, request, run]);
-  const invalid = (goal === "fc" && !request.replay_path && !request.beatmap?.trim())
+  const ppOk = (request.min_pp ?? 0) <= MAX_PP;
+  const invalid = (goal === "farm" && !ppOk) || (goal === "fc" && !request.replay_path && !request.beatmap?.trim())
     || !validRate(request.mods ?? "NM", request.rate) || !validRate(request.training_mod ?? "HD", request.training_rate);
   const { rounds, move } = useRounds(result ? (job.job?.id ?? null) : null);
   const { maps: shown, first } = stageMaps(result?.recommendations ?? [], rounds("plays").at);
@@ -148,7 +151,7 @@ function GoalForm({ goal, tabs, options, path, beatmap, client, mods }: {
             <FarmMods value={request.farm_mods ?? []} onChange={(farm_mods) => update({ farm_mods })} />
             <div className="goal-form__pp">
               <Field label="Minimum PP">
-                <Input type="number" min={0} max={5000} step={10} placeholder="Any" value={request.min_pp ?? ""}
+                <Input type="number" min={0} max={MAX_PP} step={10} placeholder="Any" aria-invalid={!ppOk || undefined} value={request.min_pp ?? ""}
                   onChange={(e) => update({ min_pp: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })} />
               </Field>
             </div>

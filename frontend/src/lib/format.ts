@@ -78,3 +78,6 @@ export function mapName(m: { artist: string; title: string; version: string }): 
 export function esc(text: string | number): string {
   return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
+
+/** Whether ``text``, typed in a field, is a number from ``min`` to ``max``. */
+export const typed = (text: string, min: number, max: number) => text.trim() !== "" && Number(text) >= min && Number(text) <= max;

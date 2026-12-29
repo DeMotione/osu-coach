@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { usePatchSettings, useSaveSetup, useSetup } from "../../api/queries";
+import { keyProblems } from "../../lib/keyDepth";
 import { setupToSave, type Setup, type SetupPatch } from "../SetupForm";
 import { ClientStep } from "./ClientStep";
 import { DoneStep } from "./DoneStep";
@@ -81,8 +82,8 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
     if (to) void navigate(to);
   };
 
-  /** Steps 1 and 2 save the setup on the way out, so it is on Gear right away. */
-  const saveFoot = (back: StepKey | null, next: StepKey) => (
+  /** Steps 1 and 2 save the setup on the way out, so it is on Gear right away; not while it doesn't fit together (#213). */
+  const saveFoot = (back: StepKey | null, next: StepKey, fits = true) => (
     <>
       {back && (
         <Button variant="ghost" onClick={() => go(back)}>
@@ -97,8 +98,8 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
       <span className="grow" />
       <Button
         variant="primary"
-        disabled={!setup || save.isPending}
-        onClick={() => setup && save.mutate(setupToSave(setup), { onSuccess: () => go(next) })}
+        disabled={!setup || save.isPending || !fits}
+        onClick={() => setup && save.mutate(setupToSave(setup, saved.data ?? setup), { onSuccess: () => go(next) })}
       >
         {save.isPending ? "Saving…" : "Continue"} <IconArrowRight />
       </Button>
@@ -108,7 +109,7 @@ export function Onboarding({ first, onClose }: { first: boolean; onClose: () => 
   let content;
   if (!setup) content = <div className="onboarding__step onboarding__content"><Skeleton height={260} /></div>;
   else if (state.step === "client") content = <ClientStep setup={setup} onChange={change} foot={saveFoot(null, "playstyle")} />;
-  else if (state.step === "playstyle") content = <PlaystyleStep setup={setup} onChange={change} foot={saveFoot("client", "replays")} />;
+  else if (state.step === "playstyle") content = <PlaystyleStep setup={setup} onChange={change} foot={saveFoot("client", "replays", !keyProblems(setup).length)} />;
   else if (state.step === "replays")
     content = <ReplaysStep client={setup.client} r={r} onBack={() => go("playstyle")} onNext={() => go("guide")} />;
   else if (state.step === "guide") content = <GuideStep onBack={() => go("replays")} onNext={() => go("done")} />;

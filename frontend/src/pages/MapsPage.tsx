@@ -5,7 +5,8 @@ import { useHideMaps, useSuggestions } from "../api/queries";
 import { ExportPanel } from "../components/ExportPanel";
 import { MapTable } from "../components/MapTable";
 import { StageNav } from "../components/StageNav";
-import { loadSuggestions, saveSuggestions, STAGE_SIZE, stageMaps, useRounds, type SavedSuggestions } from "../lib/playlist";
+import { typed } from "../lib/format";
+import { loadSuggestions, MAX_KAPPA, saveSuggestions, STAGE_SIZE, stageMaps, useRounds, type SavedSuggestions } from "../lib/playlist";
 import { speedFitNotice } from "../lib/recommendationFit";
 import { Alert, Button, Card, Field, Input, Page, QueryView } from "../shared";
 
@@ -32,8 +33,8 @@ function Body({ s, options, applied, onApply }: {
   const hide = useHideMaps();
   const [kappa, setKappa] = useState(String(options.kappa ?? 0.5));
   const [relevance, setRelevance] = useState(String(options.min_relevance ?? 0.3));
-  const valid = kappa.trim() !== "" && relevance.trim() !== "" && Number.isFinite(Number(kappa)) &&
-    Number(kappa) >= 0 && Number.isFinite(Number(relevance)) && Number(relevance) >= 0 && Number(relevance) <= 1;
+  const kappaOk = typed(kappa, 0, MAX_KAPPA);
+  const relevanceOk = typed(relevance, 0, 1);
   // which group of five each skill shows: back to the best ones when new settings are applied, not when a map is
   // hidden, and the same again after another page (#107)
   const [saved] = useState(loadSuggestions);
@@ -53,12 +54,12 @@ function Body({ s, options, applied, onApply }: {
       <Card title="Tune your suggestions" hint="Weak skills and player ratings come from your replay analysis. Results update when you apply these values.">
         <div className="controls">
           <Field label="Skill star adjustment κₛ (stars)">
-            <Input type="number" min="0" step="0.1" value={kappa} onChange={(e) => setKappa(e.target.value)} />
+            <Input type="number" min="0" max={MAX_KAPPA} step="0.1" aria-invalid={!kappaOk || undefined} value={kappa} onChange={(e) => setKappa(e.target.value)} />
           </Field>
           <Field label="Minimum target-skill relevance">
-            <Input type="number" min="0" max="1" step="0.05" value={relevance} onChange={(e) => setRelevance(e.target.value)} />
+            <Input type="number" min="0" max="1" step="0.05" aria-invalid={!relevanceOk || undefined} value={relevance} onChange={(e) => setRelevance(e.target.value)} />
           </Field>
-          <Button disabled={!valid} onClick={() => onApply({ kappa: Number(kappa), min_relevance: Number(relevance) })}>Show maps</Button>
+          <Button disabled={!kappaOk || !relevanceOk} onClick={() => onApply({ kappa: Number(kappa), min_relevance: Number(relevance) })}>Show maps</Button>
         </div>
       </Card>
       {!s.has_profile ? <Alert tone="info">Analyze replays to measure weak skills before map suggestions can be made.</Alert> :

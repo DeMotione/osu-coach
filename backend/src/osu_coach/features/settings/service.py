@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from osu_coach.domain.player.setup import Setup, changed_groups
+from osu_coach.common.errors import Invalid
+from osu_coach.common.setup import setup_model
+from osu_coach.domain.player.setup import Setup, changed_groups, key_problems, same_keys
 from osu_coach.domain.replays.selection import MOST_REPLAYS
 from osu_coach.features.settings.schemas import AppSettings
 from osu_coach.infra import clock
@@ -34,11 +36,16 @@ def recalculate(ws: Workspace, report: Reporter) -> dict:
 def save_setup(ws: Workspace, values: dict) -> None:
     """Save the setup. The groups of settings this save changes (:func:`changed_groups`) are stamped with the time,
     so their Setup Tips wait for plays made with the new values (#131); the first save describes the setup and
-    changes nothing."""
+    changes nothing. Key settings that can't work together are refused (#213); ones saved before that was checked
+    don't keep the rest of the setup from being saved."""
     s = ws.settings()
     entered = {k: v for k, v in values.items() if k in Setup.__dataclass_fields__}
     before = ws.setup()
-    changed = changed_groups(before, dataclasses.replace(before, **entered)) if s.setup_saved else set()
+    after = dataclasses.replace(before, **entered)
+    shown = Setup(**setup_model(before).model_dump())  # as the form had it
+    if (problems := key_problems(after)) and not same_keys(shown, after):
+        raise Invalid(" ".join(problems), "impossible_setup")
+    changed = changed_groups(before, after) if s.setup_saved else set()
     now = clock.now().isoformat()
     stamps = {g: t.isoformat() for g, t in s.setup_changed.items()} | dict.fromkeys(changed, now)
     ws.update_settings(setup_saved=True, setup_changed=stamps, **entered)

@@ -92,6 +92,20 @@ export const NO_PLAYLIST: SavedPlaylist = {
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** The most a playlist can be asked for, as the server checks it (#213): the comfort difficulty and how far a skill may
+ * move it, in stars. */
+export const MAX_COMFORT = 15;
+export const MAX_KAPPA = 5;
+
+/** Choices saved before those limits, within them: a playlist can still be made from them. */
+function withinLimits<T extends { kappa?: number; comfort?: number }>(o: T): T {
+  return {
+    ...o,
+    ...(typeof o.kappa === "number" ? { kappa: Math.min(o.kappa, MAX_KAPPA) } : {}),
+    ...(typeof o.comfort === "number" ? { comfort: Math.min(o.comfort, MAX_COMFORT) } : {}),
+  };
+}
+
 const isRounds = (v: unknown): v is Rounds => isRecord(v) && Number.isInteger(v.at) && Number.isInteger(v.latest);
 const roundsOf = (v: unknown): Record<string, Rounds> =>
   Object.fromEntries(isRecord(v) ? Object.entries(v).filter((e): e is [string, Rounds] => isRounds(e[1])) : []);
@@ -159,7 +173,7 @@ function readPlaylist(storage: Pick<Storage, "getItem">): SavedPlaylist {
   const p = v.playlist;
   const playlist = isRecord(p) && typeof p.skill === "string" && Array.isArray(p.stages) ? (p as unknown as Schemas["Playlist"]) : null;
   return {
-    options: v.options as RecommendationOptions,
+    options: withinLimits(v.options as RecommendationOptions),
     controls,
     job: typeof v.job === "string" ? v.job : null,
     playlist,
@@ -192,10 +206,10 @@ export function loadSuggestions(storage: Pick<Storage, "getItem"> = sessionStora
   if (!isRecord(v) || !isRecord(v.options) || !Number.isInteger(v.applied)) return NO_SUGGESTIONS;
   const { kappa, min_relevance } = v.options;
   return {
-    options: {
+    options: withinLimits({
       ...(typeof kappa === "number" ? { kappa } : {}),
       ...(typeof min_relevance === "number" ? { min_relevance } : {}),
-    },
+    }),
     applied: v.applied as number,
     rounds: roundsOf(v.rounds),
   };
