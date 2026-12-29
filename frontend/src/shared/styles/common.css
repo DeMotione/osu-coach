@@ -2,7 +2,7 @@
 
 input[type="range"] {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--action);
 }
 
 @keyframes slide {

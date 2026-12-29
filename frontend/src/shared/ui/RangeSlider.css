@@ -25,7 +25,7 @@
 .range-slider__track::after {
   left: var(--low);
   right: calc(100% - var(--high));
-  background: var(--accent);
+  background: var(--action);
 }
 
 .range-slider__track input[type="range"] {
@@ -52,9 +52,9 @@
   width: 20px;
   height: 20px;
   box-sizing: border-box;
-  border: 3px solid var(--text);
+  border: 3px solid var(--knob-edge);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--knob);
   appearance: none;
   cursor: grab;
   pointer-events: auto;
@@ -63,9 +63,9 @@
 .range-slider__track input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  border: 3px solid var(--text);
+  border: 3px solid var(--knob-edge);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--knob);
   cursor: grab;
   pointer-events: auto;
 }

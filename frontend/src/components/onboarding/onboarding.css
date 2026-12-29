@@ -344,8 +344,8 @@ code.path {
 }
 
 .choice.checked .choice__icon {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
 }
 
 .choice__icon svg {

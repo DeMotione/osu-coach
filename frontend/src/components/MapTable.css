@@ -315,7 +315,7 @@
 
 .map-pagination__step:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.map-pagination__page.is-current { background: var(--accent); color: var(--on-accent); }
+.map-pagination__page.is-current { background: var(--action); color: var(--on-action); text-shadow: var(--action-shadow); }
 
 .map-pagination__step:focus-visible,
 .map-pagination__page:focus-visible,

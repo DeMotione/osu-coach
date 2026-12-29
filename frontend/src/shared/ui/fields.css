@@ -259,7 +259,7 @@
   height: 20px;
   margin: 3px 0 0;
   opacity: 1;
-  accent-color: var(--accent);
+  accent-color: var(--action);
 }
 
 .segmented__words { display: grid; gap: var(--s-1); min-width: 0; }
@@ -315,12 +315,12 @@
 }
 
 .switch input:checked + .switch__track {
-  background: var(--accent);
+  background: var(--action);
 }
 
 .switch input:checked + .switch__track::after {
   transform: translateX(22px);
-  background: var(--on-accent);
+  background: var(--on-action);
 }
 
 .switch input:focus-visible + .switch__track {
@@ -348,7 +348,7 @@
   width: 20px;
   height: 20px;
   margin: var(--s-0-5) 0 0;
-  accent-color: var(--accent);
+  accent-color: var(--action);
 }
 
 .check__text {

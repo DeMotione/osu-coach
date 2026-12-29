@@ -181,8 +181,9 @@
 .calendar__day.is-end,
 .calendar__day.is-end:hover:not(:disabled) {
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
+  text-shadow: var(--action-shadow);
 }
 
 .calendar__day.is-end > span {
