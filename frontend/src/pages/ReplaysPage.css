@@ -255,6 +255,11 @@
 
   .replay-step__title .card__title { white-space: normal; }
 
+  /* the two buttons side by side with room to spare on a phone, one under the other where they still don't fit */
+  .analysed-replays .card__actions { flex-wrap: wrap; }
+
+  .analysed-replays .card__actions .btn { flex: 1 1 auto; padding-inline: var(--s-3); }
+
   .analysed-replays .table,
   .analysed-replays .table tbody { display: block; }
 
