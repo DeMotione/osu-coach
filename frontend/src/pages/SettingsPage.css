@@ -5,15 +5,36 @@
 
 .settings-head .apply-status { margin: 0; }
 
-/* the two columns: the osu! version, then the rest */
-.settings__column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--section-gap);
-  min-width: 0;
+.settings-choice__more { display: grid; gap: var(--s-3); }
+
+.settings-choice__more:empty { display: none; }
+
+/* the osu! version and the skill measurement side by side: heading, tiles, panel and every line in it stand on the same
+   rows, whatever their words take (#210) */
+@media (min-width: 1121px) {
+  .settings-choice,
+  .settings-choice > .card__body,
+  .settings-choice .settings-changes,
+  .settings-choice dl {
+    display: grid;
+    grid-template-rows: subgrid;
+    align-content: stretch;
+  }
+
+  .settings-choice { grid-row: span 8; row-gap: var(--s-4); }
+
+  .settings-choice > .card__body { grid-row: span 7; row-gap: var(--s-3); }
+
+  .settings-choice .settings-changes { grid-row: span 5; row-gap: 0; }
+
+  .settings-choice dl { grid-row: span 4; row-gap: 0; }
+
+  .settings-changes__note { grid-row: 1 / -1; }
+
+  .row:has(> .settings-choice) { row-gap: 0; }
 }
 
-/* what the osu! version chosen changes, page by page */
+/* the panel under a choice: what the osu! version changes, how the skill measurement works */
 .settings-changes {
   padding: 20px;
   border-radius: var(--radius);
