@@ -538,3 +538,26 @@ def test_is_osu_running_never_raises(monkeypatch):
     monkeypatch.setattr(detect.os, "listdir", listdir)
     monkeypatch.setattr(detect.subprocess, "run", lambda *a, **k: listdir(a))
     assert is_osu_running() is False
+
+
+# ------------------------------------------------------------------ is_osu_open
+@pytest.mark.parametrize(
+    ("programs", "is_open"),
+    [(["explorer.exe", "osu!.exe"], True), (["osu!"], True), (["osu-coach.exe", "osu_coach", "python"], False)],
+)
+def test_is_osu_open_knows_osu_by_its_programs_name(monkeypatch, programs, is_open):
+    monkeypatch.setattr(detect, "_program_names", lambda: iter(programs))
+    assert detect.is_osu_open() is is_open
+
+
+def test_is_osu_open_never_raises(monkeypatch):
+    def names():
+        raise OSError("no list")
+
+    monkeypatch.setattr(detect, "_program_names", names)
+    assert detect.is_osu_open() is False
+
+
+@pytest.mark.skipif(sys.platform not in ("win32", "linux"), reason="not told on this system")
+def test_the_running_programs_are_listed():
+    assert any("py" in name.lower() for name in detect._program_names())  # this one, at least

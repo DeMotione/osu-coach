@@ -42,7 +42,7 @@ from osu_coach.infra import clock, progress, summaries
 from osu_coach.infra.beatmaps import sources
 from osu_coach.infra.exports import lazer_import
 from osu_coach.infra.exports.collection_db import merge_into, write_collection_db
-from osu_coach.infra.library import Library
+from osu_coach.infra.library import Library, cached_summaries
 from osu_coach.infra.map_pool import load_pool
 from osu_coach.infra.replays import detect
 from osu_coach.infra.settings import load_settings, read_settings, save_settings
@@ -469,6 +469,8 @@ PROGRESS_COLUMNS = [  # (header, column, format)
 
 
 def cmd_progress(args) -> int:
+    cache = args.cache or default_cache_dir()
+    progress.catch_up(cache, lambda keys: cached_summaries(cache, keys))  # what the app left for later
     conn = progress.connect(args.cache)
     try:
         names = progress.players(conn)

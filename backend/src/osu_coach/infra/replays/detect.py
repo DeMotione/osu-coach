@@ -13,6 +13,7 @@ import getpass
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -199,3 +200,57 @@ def is_osu_running() -> bool:
     except Exception:  # noqa: BLE001
         return False
     return False
+
+
+def is_osu_open() -> bool:
+    """Whether either osu! (stable, also under Wine, or lazer) runs, cheap enough to ask every few seconds: no
+    program is started for it, as :func:`is_osu_running` does. False where it can't be told (macOS)."""
+    try:
+        return any(name.lower() in ("osu!", "osu!.exe") for name in _program_names())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _program_names() -> Iterator[str]:
+    """The file names of the running programs."""
+    if os.name != "nt":
+        for pid in os.listdir("/proc"):
+            if pid.isdigit():
+                try:
+                    yield Path(f"/proc/{pid}/comm").read_text(encoding="utf-8", errors="replace").strip()
+                except OSError:  # it ended meanwhile
+                    continue
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Entry(ctypes.Structure):  # PROCESSENTRY32W
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", wintypes.LONG),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", wintypes.WCHAR * 260),
+        ]
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(Entry)]
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    snapshot = k.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if snapshot == wintypes.HANDLE(-1).value:
+        return
+    try:
+        entry = Entry(dwSize=ctypes.sizeof(Entry))
+        more = k.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            yield entry.szExeFile
+            more = k.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        k.CloseHandle(snapshot)

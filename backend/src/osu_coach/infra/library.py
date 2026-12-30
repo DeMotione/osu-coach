@@ -25,7 +25,7 @@ from osu_coach.domain.player import PlaySummary
 from osu_coach.domain.player import summarize as summarize_play
 from osu_coach.domain.replays import eligibility
 from osu_coach.domain.replays.eligibility import analysable
-from osu_coach.infra import summaries
+from osu_coach.infra import priority, summaries
 from osu_coach.infra.analysis import analyze
 from osu_coach.infra.beatmaps import sources
 from osu_coach.infra.beatmaps.parser import parse_beatmap_bytes
@@ -514,13 +514,6 @@ def default_workers() -> int:
     return max(1, min(8, os.cpu_count() or 2))
 
 
-def _lower_priority() -> None:
-    try:
-        os.nice(5)  # POSIX; on Windows the workers keep the normal priority
-    except (AttributeError, OSError):
-        pass
-
-
 def _summaries_in_workers(cache: Path, jobs: list[tuple], fn, workers, progress, done_before: int = 0):
     """Run ``fn(*args)`` for each (ref, key, args) of ``jobs`` (one per key) in worker processes, or in this one when
     there are few: {key: summary} of those that gave one, stored as they come, and [(ref, error)] of those that
@@ -553,7 +546,7 @@ def _summaries_in_workers(cache: Path, jobs: list[tuple], fn, workers, progress,
         try:
             ctx = multiprocessing.get_context("spawn")
             with cf.ProcessPoolExecutor(
-                max_workers=min(workers, len(jobs)), mp_context=ctx, initializer=_lower_priority
+                max_workers=min(workers, len(jobs)), mp_context=ctx, initializer=priority.lower_process
             ) as ex:
                 futs = {ex.submit(fn, *args): (ref, key) for ref, key, args in jobs}
                 for fut in cf.as_completed(futs):

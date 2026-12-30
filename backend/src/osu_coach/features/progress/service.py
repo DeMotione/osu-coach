@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import uuid
 from typing import TYPE_CHECKING
 
@@ -30,11 +31,13 @@ from osu_coach.features.progress.schemas import (
     SuggestedGoal,
 )
 from osu_coach.infra import clock, progress
+from osu_coach.infra.library import cached_summaries
 
 if TYPE_CHECKING:
     from osu_coach.app.workspace import Workspace
     from osu_coach.domain.player import PlaySummary
 
+log = logging.getLogger(__name__)
 PLAN_WEEKS = 4
 PLAN_SKILLS = 3
 HISTORY_LEAD_DAYS = 14
@@ -52,6 +55,18 @@ def _version(ws: Workspace) -> str | None:
     if ws.chosen_client() is None and not ws.analysed_any:
         return None
     return ws.preferred_client()
+
+
+def catch_up(ws: Workspace) -> bool:
+    """Rate the saved skill scores an automatic analysis left for later (whether there were any): called before they
+    are shown, and once osu! is closed."""
+    try:
+        return progress.catch_up(
+            ws.cache_dir, lambda keys: cached_summaries(ws.cache_dir, keys, ws.config.analysis_workers)
+        )
+    except Exception:  # noqa: BLE001 - the page shows the scores saved before instead
+        log.warning("could not rate the progress history", exc_info=True)
+        return False
 
 
 def players(ws: Workspace) -> list[ProgressPlayer]:
@@ -152,6 +167,8 @@ def by_period(
         if replays == "analysed" and chosen is not None:
             keys = [a.key for a in chosen]
             metrics = _analysed_metrics(ws, name, chosen, period)
+        elif make_engine(ws.rating_engine()).uses_level:
+            catch_up(ws)  # the saved skill scores are shown (with Star Levels: the star levels, never left for later)
         client = _version(ws)
         days = progress.by_period(conn, name, "day", keys=keys, metrics=metrics, client=client)
         first = dt.date.fromisoformat(str(days["month"].iloc[0])) if len(days) else None
@@ -358,6 +375,8 @@ def _history(ws: Workspace, gl: list[dict], values: dict, engine: str) -> list[G
 
     m = pd.DataFrame()
     if any(saved(g) for g in gl):
+        if any((saved(g) or "").startswith("skill_") for g in gl):
+            catch_up(ws)
         conn = progress.connect(ws.cache_dir)
         try:
             client = _version(ws)

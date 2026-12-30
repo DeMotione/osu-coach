@@ -34,7 +34,7 @@ If no replays appear, open **Replays** and try the following steps.
 
 For **osu!stable**, look in `Data/r` and `Replays` under your installation, often `%LOCALAPPDATA%\osu!` or `C:\osu!`. The app also checks common Wine locations. For **osu!lazer**, select the data folder, usually `%APPDATA%\osu` or `~/.local/share/osu`. The app can read lazer’s file store and check `storage.ini` for a moved location.
 
-While the app is open, **Analyse new plays automatically** watches scanned installations for newly saved replays. A play must produce a replay file for it to appear. You can switch this off on **Replays**. The app remembers your last analysis and reuses cached results.
+While the app is open, **Analyse new plays automatically** watches scanned installations for newly saved replays. A play must produce a replay file for it to appear. You can switch this off on **Replays**. It gives way to osu!: the analysis runs at a low priority, and the skill scores of your older months are rated again once you close osu!, or when you open a page that shows them. The app remembers your last analysis and reuses cached results.
 
 ## Understand your scores
 
