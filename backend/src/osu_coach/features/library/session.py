@@ -151,14 +151,18 @@ def _restore_analyses(ws: Workspace, saved: object) -> None:
         log.warning("could not restore the analysed replays", exc_info=True)
 
 
-def run_analysis(ws: Workspace, req: AnalysisRequest, report: Reporter) -> AnalysisResult:
+def run_analysis(ws: Workspace, req: AnalysisRequest, report: Reporter, scores_later: bool = False) -> AnalysisResult:
+    """The analysis job. ``scores_later``: the skill scores of the progress history, most of the work after a single
+    new play, are left for when osu! is closed or a page shows them (``progress.catch_up``)."""
     sel, plays, errors = analyze_selection(ws, req, report)
     lib = ws.library
     warnings = []
     report.note("Saving your progress…")
     workers = ws.config.analysis_workers
     try:  # the history is SQLite; it stays when replays or caches are deleted
-        progress.update(lib.cache, plays, lambda keys: cached_summaries(ws.cache_dir, keys, workers))
+        progress.update(
+            lib.cache, plays, lambda keys: cached_summaries(ws.cache_dir, keys, workers), scores_later=scores_later
+        )
     except Exception as exc:  # noqa: BLE001 - the analysis matters more than the history
         warnings.append(f"Could not save your progress: {exc}")
     ws.set_plays(plays, errors, "All players" if sel.player == "*" else sel.player, clock.now().isoformat())

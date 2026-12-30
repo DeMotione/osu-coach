@@ -12,6 +12,10 @@ when replays or the analysis cache are deleted later. Per month and player:
   period's plays. They need no common reference, so a period is fitted again only when its own plays (or the code)
   changed (``star_basis``): a new play refits its day, week, month and rolling days, not the whole history.
 
+A new play has every period's skill scores rated again (seconds of work), so after an automatic analysis, while the
+player may be in the next map, they are left for later: ``scores_due`` names the histories that wait, and
+:func:`catch_up` does them once osu! is closed, or before a page shows them.
+
 Each osu! version (``client``: stable / lazer) has a history of its own (#189): the numbers worked out from the plays
 are kept per player and version, and a history is read for one version (by default the one the player saved most
 plays of). A row saved before the version was kept counts as stable.
@@ -23,6 +27,7 @@ import datetime as dt
 import hashlib
 import math
 import sqlite3
+import threading
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
@@ -107,7 +112,9 @@ CREATE TABLE IF NOT EXISTS star_basis (
     player TEXT NOT NULL, client TEXT NOT NULL, month TEXT NOT NULL, basis TEXT NOT NULL,
     PRIMARY KEY (player, client, month)
 );
+CREATE TABLE IF NOT EXISTS scores_due (player TEXT NOT NULL, client TEXT NOT NULL, PRIMARY KEY (player, client));
 """
+_working = threading.Lock()  # one rebuild at a time: a page that needs the scores waits for the one that runs
 _CLIENT = "COALESCE(client, 'stable')"  # a saved play's osu! version (rows saved before it was kept: stable)
 _NOT_STARS = (
     f"substr(name, 1, {len(STAR_PREFIX)}) != '{STAR_PREFIX}'"  # the metrics the star levels' rebuild leaves alone
@@ -309,33 +316,68 @@ def update(
     analyses: Sequence[PlaySummary],
     load_cached: Callable[[list[str]], Iterable[PlaySummary]] | None = None,
     tz=None,
+    scores_later: bool = False,
 ) -> list[str]:
     """Store new plays and recompute the months of their players, on the osu! versions they were played on.
-    ``load_cached(keys)`` returns the summaries of plays stored before but not analysed this time."""
-    conn = connect(cache_dir)
+    ``load_cached(keys)`` returns the summaries of plays stored before but not analysed this time. ``scores_later``:
+    the star levels now, the skill scores when :func:`catch_up` is called."""
     zone = tz or clock.local_tz()
+    with _working:
+        conn = connect(cache_dir)
+        try:
+            record(conn, analyses, zone)
+            histories = sorted({(a.meta.player, a.meta.client or "stable") for a in analyses})
+            for who in histories:
+                have = {a.key: a for a in analyses if (a.meta.player, a.meta.client or "stable") == who}
+                _rate(conn, who, have, load_cached, zone, scores_later)
+            return sorted({player for player, _ in histories})
+        finally:
+            conn.close()
+
+
+def catch_up(cache_dir, load_cached: Callable[[list[str]], Iterable[PlaySummary]], tz=None) -> bool:
+    """Rate the skill scores an :func:`update` left for later; False when none waited (then it costs next to
+    nothing)."""
+    if not db_path(cache_dir).exists():
+        return False
+    due = "SELECT player, client FROM scores_due ORDER BY player, client"
+    conn = connect(cache_dir)
     try:
-        record(conn, analyses, zone)
-        histories = sorted({(a.meta.player, a.meta.client or "stable") for a in analyses})
-        for who in histories:
-            have = {a.key: a for a in analyses if (a.meta.player, a.meta.client or "stable") == who}
-            keys = [k for (k,) in conn.execute(f"SELECT key FROM replays WHERE player = ? AND {_CLIENT} = ?", who)]
-            # every month is rated against all the player's plays of the version: built again only when they (or the
-            # code) changed, not on every analysis of the same replays (it was most of a repeated analysis, #95)
-            basis = _basis(keys, zone)
-            same = conn.execute("SELECT basis FROM month_basis WHERE player = ? AND client = ?", who).fetchone()
-            stars = conn.execute("SELECT 1 FROM star_basis WHERE player = ? AND client = ? LIMIT 1", who).fetchone()
-            if same == (basis,) and stars:
-                continue
-            older = load_cached([k for k in keys if k not in have]) if load_cached else []
-            plays = list(have.values()) + list(older)
-            rebuild_months(conn, who[0], plays, zone, who[1])
-            rebuild_stars(conn, who[0], plays, zone, who[1])
-            with conn:
-                conn.execute("INSERT OR REPLACE INTO month_basis VALUES (?, ?, ?)", (*who, basis))
-        return sorted({player for player, _ in histories})
+        if not conn.execute(due).fetchone():
+            return False
+        with _working:
+            waiting = conn.execute(due).fetchall()  # again: another call may have done them meanwhile
+            for who in waiting:
+                _rate(conn, who, {}, load_cached, tz or clock.local_tz())
+        return bool(waiting)
     finally:
         conn.close()
+
+
+def _rate(
+    conn: sqlite3.Connection, who: tuple[str, str], have: dict[str, PlaySummary], load_cached, zone, scores_later=False
+) -> None:
+    """The skill scores and star levels of one history (player, osu! version), unless they are up to date. ``have``:
+    the summaries at hand; the history's others come from ``load_cached``."""
+    keys = [k for (k,) in conn.execute(f"SELECT key FROM replays WHERE player = ? AND {_CLIENT} = ?", who)]
+    # every month is rated against all the player's plays of the version: built again only when they (or the
+    # code) changed, not on every analysis of the same replays (it was most of a repeated analysis, #95)
+    basis = _basis(keys, zone)
+    same = conn.execute("SELECT basis FROM month_basis WHERE player = ? AND client = ?", who).fetchone()
+    stars = conn.execute("SELECT 1 FROM star_basis WHERE player = ? AND client = ? LIMIT 1", who).fetchone()
+    if same != (basis,) or not stars:
+        older = load_cached([k for k in keys if k not in have]) if load_cached else []
+        plays = list(have.values()) + list(older)
+        if not scores_later:
+            rebuild_months(conn, who[0], plays, zone, who[1])
+        rebuild_stars(conn, who[0], plays, zone, who[1])
+        if scores_later:
+            with conn:
+                conn.execute("INSERT OR IGNORE INTO scores_due VALUES (?, ?)", who)
+            return
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO month_basis VALUES (?, ?, ?)", (*who, basis))
+        conn.execute("DELETE FROM scores_due WHERE player = ? AND client = ?", who)
 
 
 def monthly(conn: sqlite3.Connection, player: str, client: str | None = None) -> pd.DataFrame:

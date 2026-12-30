@@ -10,6 +10,10 @@ Off with the ``auto_analyse`` setting; nothing to watch in files-only mode or be
 Once, after the first scan (at start-up, the last session's): the plays osu! saved while osu! coach was closed, which
 the choices take in and which aren't analysed, are analysed the same way (#97) — only when something was analysed
 before, so a first scan is never followed by an analysis nobody asked for.
+
+osu! goes first: the player may be in the next map already. The thread and its jobs run at a low priority, and the
+skill scores of the progress history (most of the work after one new play) wait until osu! is closed; a page that
+shows them before that works them out when it is opened.
 """
 
 from __future__ import annotations
@@ -24,7 +28,10 @@ from osu_coach.common.errors import ApiError, Busy
 from osu_coach.features.library import session
 from osu_coach.features.library.schemas import AnalysisRequest, AnalysisResult, NewPlay
 from osu_coach.features.library.service import select
+from osu_coach.features.progress.service import catch_up
 from osu_coach.features.settings.service import app_settings
+from osu_coach.infra import priority
+from osu_coach.infra.replays import detect
 from osu_coach.infra.replays.watch import ReplayWatcher
 
 if TYPE_CHECKING:
@@ -61,6 +68,7 @@ class AutoAnalyzer:
         self._new: list[tuple[Path, str]] = []  # noticed, not in the library yet
         self._ready: list[str] = []  # in the library and in the analysis choices: to analyse
         self._caught_up = False  # the plays saved while osu! coach was closed were looked for
+        self._scores_wait = True  # skill scores of the progress history may be due (from the last session, too)
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._run, name="auto-analyse", daemon=True)
@@ -72,9 +80,11 @@ class AutoAnalyzer:
             self._thread.join(timeout=5)
 
     def _run(self) -> None:
+        priority.lower_thread()
         while not self._stop.wait(self.interval):
             try:
                 self.tick()
+                self.rate_scores()
             except Exception:  # noqa: BLE001 - one bad poll must not end the watching
                 log.exception("auto-analyse failed")
 
@@ -118,6 +128,14 @@ class AutoAnalyzer:
         self._ready = []
         return job
 
+    def rate_scores(self) -> bool:
+        """The skill scores left for later, once osu! is closed; whether there were any. Tried once per analysis: a
+        page that shows them tries again."""
+        if not self._scores_wait or self.ws.restoring or detect.is_osu_open():
+            return False
+        self._scores_wait = False
+        return catch_up(self.ws)
+
     def _add(self, found: list[tuple[Path, str]]) -> list[str]:
         """Add the replays to the library; the ones the analysis choices take in (player, time range)."""
         lib = self.ws.library
@@ -152,7 +170,11 @@ class AutoAnalyzer:
         ]
 
     def _analyze(self, paths: list[str], report: Reporter) -> AnalysisResult:
-        result = session.run_analysis(self.ws, saved_request(self.ws), report)
+        priority.lower_thread()  # the job's own thread
+        try:
+            result = session.run_analysis(self.ws, saved_request(self.ws), report, scores_later=True)
+        finally:
+            self._scores_wait = True
         by_key = {a.key: a for a in self.ws.plays}
         new = []
         for path in paths:

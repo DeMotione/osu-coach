@@ -420,3 +420,40 @@ def test_star_levels_are_fitted_again_only_where_the_plays_changed(tmp_path, nm,
     assert progress.rebuild_stars(conn, "Mot1one", plays, UTC) == 2  # and back: its week and month; its days go
     days = {k for (k,) in conn.execute("SELECT month FROM star_basis WHERE player = 'Mot1one'")}
     assert "day:2026-09-20" not in days and "day:2026-09-14" in days
+
+
+def test_scores_left_for_later_are_rated_when_asked_for(tmp_path, monkeypatch):
+    """After a new play the skill scores of every period may wait (the star levels don't); caught up, the history is
+    the one an update in one go gives."""
+    monkeypatch.setattr(domain_progress, "FEW_PLAYS", 3)
+    lib = Library(tmp_path / "cache")
+    lib.add_folder(_plays_folder(tmp_path))
+    plays, _ = lib.summarize_replays(lib.eligible("Mot1one"), workers=1)
+    real = progress.period_metrics
+    built = []
+    monkeypatch.setattr(progress, "period_metrics", lambda a, tz: built.append(len(a)) or real(a, tz))
+
+    def older(keys):
+        return summaries.summaries_of(lib.cache, keys, lib.load_cached)
+
+    assert not progress.catch_up(tmp_path / "nothing", older, UTC)
+    assert not (tmp_path / "nothing").exists()
+    progress.update(tmp_path / "at-once", plays, tz=UTC)
+    progress.update(lib.cache, plays[1:], older, UTC)
+    assert not progress.catch_up(lib.cache, older, UTC)  # nothing was left
+    built.clear()
+    progress.update(lib.cache, [plays[0]], older, UTC, scores_later=True)
+    assert built == []
+    history = progress.monthly(progress.connect(lib.cache), "Mot1one")
+    assert history["plays"].sum() == 3 and history["stars_aim"].notna().any()
+    assert progress.catch_up(lib.cache, older, UTC) and built == [3]
+    assert not progress.catch_up(lib.cache, older, UTC) and built == [3]  # once
+    want = progress.monthly(progress.connect(tmp_path / "at-once"), "Mot1one")
+    pd.testing.assert_frame_equal(progress.monthly(progress.connect(lib.cache), "Mot1one"), want, check_like=True)
+
+
+def test_a_full_update_leaves_nothing_for_later(tmp_path, nm):
+    plays = [summarize(a) for a in _months(nm)[0]]
+    progress.update(tmp_path, plays[:-1], tz=UTC, scores_later=True)
+    progress.update(tmp_path, plays, tz=UTC)
+    assert not progress.catch_up(tmp_path, lambda keys: [], UTC)
