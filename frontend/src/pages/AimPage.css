@@ -122,6 +122,11 @@
   min-height: 70px;
 }
 
+/* as high as the days beside it, their lines on one line */
+.aim__controls .segmented__option {
+  min-height: 44px;
+}
+
 .aim__controls .range-slider {
   flex: 0 1 220px;
   min-width: 150px;

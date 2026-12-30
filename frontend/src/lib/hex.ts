@@ -3,13 +3,14 @@
 
 export const HEX_R = 6; // osu!px from a hexagon's centre to a corner: about 49 × 43 of them over the playfield
 export const MIN_HEX_PX = 3; // but never smaller than this on the screen (px), so a pink one is easy to see
+export const CLOSE_HEX_PX = 6; // nor than this up close, where there is room for larger ones (#214)
 const SQRT3 = Math.sqrt(3);
 
 /** The hexagons' radius (osu!px) on a playfield drawn ``scale`` px per osu!px: ``HEX_R``, larger where the playfield is
- * drawn small (a small tablet area), in half osu!px so resizing does not make a new grid at every pixel. */
-export function hexSize(scale: number): number {
+ * drawn small (a small tablet area) so none is under ``least`` px, in half osu!px so resizing does not make a new grid at every pixel. */
+export function hexSize(scale: number, least = MIN_HEX_PX): number {
   if (!(scale > 0)) return HEX_R;
-  return Math.max(HEX_R, Math.ceil((2 * MIN_HEX_PX) / scale) / 2);
+  return Math.max(HEX_R, Math.ceil((2 * least) / scale) / 2);
 }
 
 export interface Hex {

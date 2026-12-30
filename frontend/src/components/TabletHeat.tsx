@@ -1,11 +1,11 @@
 /** The map of the Aim page (#199): the tablet, its area and the playfield in it, the playfield a grid of small
  * hexagons, grey, and pink where the player misses clearly more than usual (the pinker, the more). Without the area it
- * is drawn on the screen. The hexagons only draw it: each miss was measured at its own position. */
+ * is drawn on the screen. Up close the playfield fills the drawing (#214). The hexagons only draw it: each miss was measured at its own position. */
 import { useMemo } from "react";
 
 import type { Schemas } from "../api/client";
 import { chartTheme, hexTone } from "../charts/palette";
-import { hexCells, hexGrid, hexPath, hexSize } from "../lib/hex";
+import { CLOSE_HEX_PX, hexCells, hexGrid, hexPath, hexSize, MIN_HEX_PX } from "../lib/hex";
 import type { TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 import { TabletDrawing } from "./TabletDrawing";
@@ -22,18 +22,19 @@ const useChartTheme = () => {
   return useMemo(() => chartTheme(dark), [dark]);
 };
 
-/** ``what``: what the heat counts ("notes", "slider ends"). */
-export function TabletHeat({ view, data, what }: { view: TabletView; data?: Schemas["AimHeat"]; what: string }) {
+/** ``what``: what the heat counts ("notes", "slider ends"); ``close``: the playfield alone, as large as fits. */
+export function TabletHeat({ view, data, what, close = false }: { view: TabletView; data?: Schemas["AimHeat"]; what: string; close?: boolean }) {
   return (
-    <TabletDrawing view={view} label={`The ${what} you miss, on ${view.area ? "your tablet area" : "your screen"}`} legend={<HeatLegend area={!!view.area} />}>
-      {(l) => <Cells layout={l} data={data} />}
+    <TabletDrawing view={view} close={close} label={`The ${what} you miss, on ${view.area ? "your tablet area" : "your screen"}`} legend={<HeatLegend area={!!view.area && !close} />}>
+      {(l) => <Cells layout={l} data={data} least={close ? CLOSE_HEX_PX : MIN_HEX_PX} />}
     </TabletDrawing>
   );
 }
 
-function Cells({ layout: { playfield: pf, scale }, data }: { layout: DrawingLayout; data?: Schemas["AimHeat"] }) {
+/** ``least``: a hexagon's radius on the screen at least (px). */
+function Cells({ layout: { playfield: pf, scale }, data, least }: { layout: DrawingLayout; data?: Schemas["AimHeat"]; least: number }) {
   const theme = useChartTheme();
-  const hex = hexSize(Math.min(pf.width / 512, pf.height / 384) * scale); // small cells, but big enough to see
+  const hex = hexSize(Math.min(pf.width / 512, pf.height / 384) * scale, least); // small cells, but big enough to see
   const grid = useMemo(() => hexGrid(512, 384, hex).map((h) => hexPath(h.x, h.y, hex * GAP)).join(""), [hex]);
   const cells = useMemo(() => (data ? hexCells(data.x, data.y, data.heat, data.ratio, hex) : []), [data, hex]);
   // the playfield's osu!px on the drawing (an area of another shape than the screen stretches it, as on the tablet)

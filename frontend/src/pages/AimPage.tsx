@@ -237,6 +237,7 @@ function NoDrawing({ error, retry }: { error: unknown; retry?: () => unknown }) 
 
 type HeatKind = Schemas["AimHeat"]["kind"];
 type Shown = HeatKind | "over_under";
+type Zoom = "close" | "whole";
 
 /** What the map left out: "Left out: 1,204 notes of streams after their first, …". */
 function leftOut(d: Schemas["AimHeat"]): string {
@@ -265,6 +266,7 @@ function SetupNote({ view, setup }: { view: TabletView; setup: Schemas["SetupMod
  * first. ``quadrants``: a part of the screen that is a weak spot can be practised here. */
 function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
   const [chosen, setChosen] = useState<Shown | null>(null);
+  const [zoom, setZoom] = useState<Zoom>("close"); // a small area on a large tablet leaves nothing to see (#214)
   const [dates, setDates] = useState<DayRange | null>(null);
   const { plays, played } = usePlays();
   const setup = useSetup();
@@ -273,6 +275,7 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
   const jumps = shown === "over_under";
   const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
   const onScreen = !!view && !view.area;
+  const surface = onScreen ? "screen" : "tablet";
   const corner = weakest(quadrants)[0];
   const practise = !jumps && corner && aimSpot("quadrant", corner.label);
   const ways = { value: "over_under" as const, label: "Over / underaim" };
@@ -287,7 +290,7 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
         hint={
           jumps
             ? "The jumps you miss past the note and short of it, a map each. The dot in the middle is where your cursor starts; each cell is a jump that far in that direction."
-            : `Every small cell is a part of the playfield, drawn where it lies on your ${onScreen ? "screen" : "tablet"}.`
+            : `Every small cell is a part of the playfield. "Whole ${surface}" shows where it lies on your ${surface}.`
         }
         actions={
           <>
@@ -298,19 +301,29 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
       />
       <div className="aim__controls">
         <Played value={dates} onChange={setDates} played={played} label="Heat map dates" />
+        {!jumps && (
+          <div className="labelled">
+            <div className="labelled__head">
+              <span className="field__label">Zoom</span>
+            </div>
+            <Segmented<Zoom> label="Zoom" value={zoom} onChange={setZoom}
+              options={[{ value: "close", label: "Playfield" }, { value: "whole", label: `Whole ${surface}` }]} />
+          </div>
+        )}
       </div>
       {jumps ? (
         <OverUnder setup={setup.data} error={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} />
       ) : (
-        <Places kind={shown} view={view} setup={setup.data} setupError={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} corner={corner} />
+        <Places kind={shown} close={zoom === "close"} view={view} setup={setup.data} setupError={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} corner={corner} />
       )}
     </section>
   );
 }
 
 /** The notes or slider ends missed, where they are on the tablet (or the screen). */
-function Places({ kind, view, setup, setupError, retry, dates, plays, corner }: {
+function Places({ kind, close, view, setup, setupError, retry, dates, plays, corner }: {
   kind: HeatKind;
+  close: boolean;
   view: TabletView | null;
   setup?: Schemas["SetupModel"];
   setupError: unknown;
@@ -332,7 +345,7 @@ function Places({ kind, view, setup, setupError, retry, dates, plays, corner }: 
       </Facts>
       {view && setup && d ? (
         <>
-          <TabletHeat view={view} data={d} what={what} />
+          <TabletHeat view={view} data={d} what={what} close={close} />
           <div className="aim__text">
             {d.notes === 0 ? (
               <Verdict tone="muted">{dates ? `No ${what} in the plays of these days.` : `No ${what} yet.`}</Verdict>

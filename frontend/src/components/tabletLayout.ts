@@ -43,15 +43,16 @@ export function drawingOnBox(w: number, h: number): { s: number; x: number; y: n
   return { s, x: (w - DRAWING.w * s) / 2, y: (h - DRAWING.h * s) / 2 };
 }
 
-/** ``view`` on a drawing ``width`` px wide. */
-export function drawingLayout(view: TabletView, width: number): DrawingLayout {
-  const { area } = view;
+/** ``view`` on a drawing ``width`` px wide; ``close``: only its playfield, as large as fits (#214). */
+export function drawingLayout(view: TabletView, width: number, close = false): DrawingLayout {
+  const area = close ? null : view.area;
   const scale = (width || DRAWING.w) / DRAWING.w;
   const text = Math.max(TEXT, MIN_TEXT_PX / scale);
   const surface = area && !view.tablet ? plain(area) : view.surface;
-  const frame = area && !view.tablet ? surface : view.frame;
+  const frame = close ? view.playfield : area && !view.tablet ? surface : view.frame;
   // room for the measuring lines and their text: right of the tablet and under it; a screen has none
-  const room = area ? { left: text > TEXT ? 24 : 70, top: 30, right: 62 + 4.2 * text, bottom: 80 + text } : { left: 50, top: 50, right: 50, bottom: 50 };
+  const edge = close ? 20 : 50;
+  const room = area ? { left: text > TEXT ? 24 : 70, top: 30, right: 62 + 4.2 * text, bottom: 80 + text } : { left: edge, top: edge, right: edge, bottom: edge };
   const [w, h] = [DRAWING.w - room.left - room.right, DRAWING.h - room.top - room.bottom];
   const k = Math.min(w / frame.w, h / frame.h);
   const x0 = room.left + (w - frame.w * k) / 2 - frame.x * k;

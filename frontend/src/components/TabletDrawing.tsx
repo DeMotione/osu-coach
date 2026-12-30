@@ -8,14 +8,16 @@ import { DRAWING, drawingLayout, type DrawingLayout } from "./tabletLayout";
 
 /** ``label``: what the drawing shows, for a screen reader; ``legend``: under it; ``children``: drawn into the playfield
  * (cut off at its edge), once the drawing's size is known; ``over``: over the whole drawing (the replay's pen, a canvas
- * as large as it: the drawing is centred in it, see ``drawingOnBox``); ``className``: the panel's. */
-export function TabletDrawing({ view, label, legend, children, over, className }: {
+ * as large as it: the drawing is centred in it, see ``drawingOnBox``); ``className``: the panel's; ``close``: the playfield
+ * alone, as large as fits, without the tablet and the area around it (#214). */
+export function TabletDrawing({ view, label, legend, children, over, className, close = false }: {
   view: TabletView;
   label: string;
   legend?: ReactNode;
   children?: (layout: DrawingLayout) => ReactNode;
   over?: ReactNode;
   className?: string;
+  close?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -31,7 +33,7 @@ export function TabletDrawing({ view, label, legend, children, over, className }
     return () => ro.disconnect();
   }, []);
 
-  const l = useMemo(() => drawingLayout(view, width), [view, width]);
+  const l = useMemo(() => drawingLayout(view, width, close), [view, width, close]);
   const { surface: s, area: a, playfield: pf, measure: m, text } = l;
   const area = view.area;
   const sized = area && `${mm(area.w)} × ${mm(area.h)}`;
@@ -45,7 +47,7 @@ export function TabletDrawing({ view, label, legend, children, over, className }
     <ChartPanel className={className ? `drawing ${className}` : "drawing"} legend={legend}>
       <div className="tablet-drawing" ref={box} role="img" aria-label={label}>
         <svg viewBox={`0 0 ${DRAWING.w} ${DRAWING.h}`} aria-hidden="true" fontSize={text}>
-          <rect className={area && !view.tablet ? "tablet-drawing__edge tablet-drawing__edge--unknown" : "tablet-drawing__edge"} {...s} rx={10} />
+          {!close && <rect className={area && !view.tablet ? "tablet-drawing__edge tablet-drawing__edge--unknown" : "tablet-drawing__edge"} {...s} rx={10} />}
           {a && m && area && (
             <>
               <rect className="tablet-drawing__area tablet-area__area" {...a} />
