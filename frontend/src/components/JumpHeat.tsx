@@ -1,22 +1,20 @@
-/** Overaim and underaim on the Aim page (#199), a map each: the start of every jump in the middle, each hexagon a
- * movement of that length in that direction, coloured where the player misses that way clearly more than usual. The
- * rings are how far the hand moves (the mouse, or the pen on the tablet) when the setup tells, else px of the screen. */
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+/** Overaim and underaim on the Aim page (#199), a map each: the circle to click in the middle, a dot where each missed
+ * click landed around it, and the side coloured where the player misses that way clearly more than usual (#215). The
+ * line under it says how large the circle is for the hand (the mouse, or the pen) when the setup tells, else in px. */
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { chartTheme, hexTone } from "../charts/palette";
 import { int, pct } from "../lib/format";
-import { hexPath } from "../lib/hex";
-import { jumpCells, jumpGrid, jumpHexSize, mainDirections, REACH } from "../lib/jumpMap";
-import { mm, roundStep, type TabletView } from "../lib/tablet";
+import { landedAt, mainDirections, REACH, sidePath } from "../lib/jumpMap";
+import type { TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
 import { listed } from "../lib/verdict";
 
-const MAX_H = 380; // a map's height at most (px)
-const PAD = 10; // room for the outer ring's number
-const RINGS = 4; // at most
-const GAP = 0.88; // a hexagon drawn this much of its cell, so the grid shows
-const LEGEND = [0, 0.25, 0.5, 0.75, 1];
+const MAX = 380; // a map's size at most (px)
+const PAD = 2; // room for the edge's line
+const DOT = 3; // a click's radius (px)
+const CIRCLE = 73; // osu!px across at CS 4, the usual size
 
 type Way = Schemas["AimedWrong"];
 type Tone = "pink" | "blue";
@@ -36,7 +34,6 @@ function JumpMap({ title, where, way, misses, view, tone }: { title: string; whe
   const [width, setWidth] = useState(0);
   const { dark } = useTheme();
   const theme = useMemo(() => chartTheme(dark), [dark]);
-  const clip = `${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-map`;
 
   useEffect(() => {
     const el = box.current;
@@ -48,22 +45,11 @@ function JumpMap({ title, where, way, misses, view, tone }: { title: string; whe
     return () => ro.disconnect();
   }, []);
 
-  // mm (or px) of the hand per osu!px: an area of another shape than the screen stretches the map, as it does the jumps
-  const ux = view.playfield.w / 512;
-  const uy = view.playfield.h / 384;
-  const k = width > 0 ? Math.max(0, Math.min((width - 2 * PAD) / (2 * REACH * ux), (MAX_H - 2 * PAD) / (2 * REACH * uy))) : 0;
-  const sx = ux * k;
-  const sy = uy * k;
-  const height = Math.round(2 * REACH * sy + 2 * PAD);
-  const cx = width / 2;
-  const cy = height / 2;
-  const hex = jumpHexSize(Math.min(sx, sy));
-  const grid = useMemo(() => jumpGrid(hex).map((h) => hexPath(h.x, h.y, hex * GAP)).join(""), [hex]);
-  const cells = useMemo(() => jumpCells(way, hex), [way, hex]);
-  const edge = REACH * Math.min(ux, uy);
-  const step = roundStep(edge, RINGS);
-  const rings = Array.from({ length: Math.floor(edge / step) }, (_, i) => (i + 1) * step);
-  const most = mainDirections(way);
+  const size = Math.min(width, MAX);
+  const k = Math.max(0, size / 2 - PAD) / REACH; // px per circle radius
+  const most = useMemo(() => mainDirections(way), [way]);
+  const clicks = useMemo(() => (way.landed_x ?? []).map((x, i) => landedAt(x, way.landed_y?.[i] ?? 0)), [way]);
+  const color = hexTone(1, theme, tone);
 
   return (
     <section className="jump-heat__way" aria-label={title}>
@@ -73,62 +59,74 @@ function JumpMap({ title, where, way, misses, view, tone }: { title: string; whe
         {misses > 0 && ` (${pct(way.misses / misses, 0)} of your missed jumps)`}.{" "}
         {most.length ? (
           <>
-            Clearly more often on jumps moving <strong>{listed(most)}</strong>.
+            Clearly more often on jumps moving <strong>{listed(most.map((d) => d.name))}</strong>: the coloured {most.length > 1 ? "sides" : "side"}.
           </>
         ) : (
           "No movement stands out."
         )}
       </p>
-      <div ref={box} className="jump-heat__drawing" role="img" aria-label={`The jumps you ${title.toLowerCase()}, by direction and length`}>
+      <div ref={box} className="jump-heat__drawing" role="img" aria-label={`Where the jumps you ${title.toLowerCase()} land around the circle`}>
         {k > 0 && (
-          <svg className="jump-heat__svg" width={width} height={height} aria-hidden="true">
-            <defs>
-              <clipPath id={clip}>
-                <ellipse cx={cx} cy={cy} rx={REACH * sx} ry={REACH * sy} />
-              </clipPath>
-            </defs>
-            <g clipPath={`url(#${clip})`}>
-              <g transform={`translate(${cx - REACH * sx} ${cy - REACH * sy}) scale(${sx} ${sy})`}>
-                <path d={grid} fill={hexTone(0, theme)} />
-                {cells.map((c) => (
-                  <path key={`${c.q},${c.r}`} className="jump-heat__hot" d={hexPath(c.x, c.y, hex * GAP)} fill={hexTone(c.heat, theme, tone)}>
-                    <title>{`${c.misses} ${c.misses === 1 ? "miss" : "misses"} here, ${c.ratio.toFixed(1)}× your usual rate`}</title>
+          <svg className="jump-heat__svg" width={size} height={size} aria-hidden="true">
+            <g transform={`translate(${size / 2} ${size / 2})`}>
+              <circle className="jump-heat__around" r={REACH * k} />
+              <g transform={`scale(${k})`}>
+                {most.map((d) => (
+                  // a jump missed short of the note lands on the side it came from
+                  <path key={d.name} className="jump-heat__hot" d={sidePath(tone === "pink" ? d.turn : d.turn + 4)} fill={color} fillOpacity={0.15 + 0.3 * d.heat}>
+                    <title>{`Jumps moving ${d.name}: up to ${d.ratio.toFixed(1)}× your usual rate`}</title>
                   </path>
                 ))}
               </g>
+              <circle className="jump-heat__circle" r={k} />
+              {clicks.map((c, i) => (
+                <circle key={i} className="jump-heat__click" cx={c.x * k} cy={c.y * k} r={DOT} fill={color} />
+              ))}
             </g>
-            {rings.map((r) => (
-              <g key={r} className="jump-heat__ring">
-                <circle cx={cx} cy={cy} r={r * k} />
-                <text x={cx} y={cy - r * k} textAnchor="middle" dominantBaseline="middle">
-                  {mm(r)} {view.unit}
-                </text>
-              </g>
-            ))}
-            <circle className="jump-heat__start" cx={cx} cy={cy} r={4} />
           </svg>
         )}
       </div>
+      <CircleSize view={view} />
     </section>
   );
 }
 
-/** What the colours of the two maps mean, in one line under them. */
+/** How large the circle is for the hand: a tablet area of another shape than the screen makes it wider than high, or
+ * higher than wide. */
+function CircleSize({ view: { playfield, unit } }: { view: TabletView }) {
+  const wide = Math.round((CIRCLE * playfield.w) / 512);
+  const high = Math.round((CIRCLE * playfield.h) / 384);
+  return (
+    <p className="small jump-heat__size">
+      A CS 4 circle {unit === "mm" ? "for your hand" : "on your screen"}: <strong>{`${wide} ${unit}`}</strong> wide
+      {wide !== high && (
+        <>
+          , <strong>{`${high} ${unit}`}</strong> high
+        </>
+      )}
+    </p>
+  );
+}
+
+/** What the two maps are drawn with, in one line under them. */
 export function JumpHeatLegend() {
   const { dark } = useTheme();
   const theme = useMemo(() => chartTheme(dark), [dark]);
+  const tones = (["pink", "blue"] as const).map((tone) => hexTone(1, theme, tone));
   return (
     <div className="jump-heat__legend" aria-hidden="true">
-      <span>As usual</span>
-      {(["pink", "blue"] as const).map((tone) => (
-        <svg key={tone} width={LEGEND.length * 14} height="14">
-          {LEGEND.map((h, i) => (
-            <path key={h} d={hexPath(7 + i * 14, 7, 6.5)} fill={hexTone(h, theme, tone)} />
-          ))}
-        </svg>
-      ))}
-      <span>2.5x as often or more</span>
-      <span className="jump-heat__key">Jump starts</span>
+      <span className="jump-heat__key">
+        <svg width="14" height="14"><circle className="jump-heat__circle" cx="7" cy="7" r="5.5" /></svg>
+        The circle
+      </span>
+      <span className="jump-heat__key">
+        <svg width="18" height="14">{tones.map((c, i) => <circle key={c} cx={4 + i * 10} cy="7" r={DOT + 0.5} fill={c} />)}</svg>
+        Missed click
+      </span>
+      <span className="jump-heat__key">
+        <svg width="28" height="14">{tones.map((c, i) => <rect key={c} x={i * 14} width="14" height="14" fill={c} fillOpacity="0.4" />)}</svg>
+        Clearly more often than usual
+      </span>
     </div>
   );
 }

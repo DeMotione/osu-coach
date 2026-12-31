@@ -1407,6 +1407,16 @@ export interface components {
              * @description Each one's movement: its share missed this way / your average.
              */
             ratio: number[];
+            /**
+             * Landed X
+             * @description Where the clicks missed this way landed (a random sample of many): circle radii right of the note.
+             */
+            landed_x?: number[];
+            /**
+             * Landed Y
+             * @description Their circle radii below the note.
+             */
+            landed_y?: number[];
         };
         /** AnalysedReplay */
         AnalysedReplay: {

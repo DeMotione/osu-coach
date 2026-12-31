@@ -289,7 +289,7 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
         title={jumps ? "Where you overaim and underaim" : onScreen ? "Where you miss on the screen" : "Where you miss on your tablet"}
         hint={
           jumps
-            ? "The jumps you miss past the note and short of it, a map each. The dot in the middle is where your cursor starts; each cell is a jump that far in that direction."
+            ? "The ring is the circle you had to click. Each dot is a jump you missed, where your closest click landed: past the circle (overaim) or short of it (underaim)."
             : `Every small cell is a part of the playfield. "Whole ${surface}" shows where it lies on your ${surface}.`
         }
         actions={

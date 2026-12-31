@@ -687,6 +687,8 @@ def over_under(
             y=[round(float(v), 1) for v in d["y"]],
             heat=[round(float(v), 3) for v in d["heat"]],
             ratio=[round(float(v), 2) for v in d["ratio"]],
+            landed_x=[round(float(v), 3) for v in d["landed_x"]],
+            landed_y=[round(float(v), 3) for v in d["landed_y"]],
         )
 
     return S.AimOverUnder(
