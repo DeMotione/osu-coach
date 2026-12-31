@@ -117,6 +117,7 @@ export function ReplayView({ path, online = true, empty, ...around }: Around & {
         background={background}
         audio={audio}
         audioNote={audioNote}
+        audioComing={!audio && music.isFetching}
         {...around}
       />
     );
@@ -284,6 +285,7 @@ function aboutTheMap(about: About | undefined): [string, string, string | undefi
   return rows.filter((r): r is [string, string, string | undefined] => r[1] !== null);
 }
 
+const DOWNLOAD_WAIT_MS = 10_000; // how long a replay just started waits for its music to be downloaded, at most
 const STEER_MS = 200; // the replay closes most of a gap to the music in this time (real ms; smooth, on any screen)
 
 const CLEAN = "No misses, combo breaks or missed slider ends: a clean play.";
@@ -311,6 +313,7 @@ export function Player({
   background = null,
   audio = null,
   audioNote = null,
+  audioComing = false,
   title,
   hint,
   actions,
@@ -328,6 +331,8 @@ export function Player({
   audio?: string | null;
   /** why there is no music (it is downloading, can't be had), or null */
   audioNote?: string | null;
+  /** the music is being downloaded: a replay started meanwhile waits for it (not for good) */
+  audioComing?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -517,6 +522,14 @@ export function Player({
     writeVolume(volume);
   }, [volume, audio, pb]);
 
+  // started while its music is still being downloaded: the replay waits for it, rather than starting in silence
+  const pressed = useRef(0); // when play was pressed (the clock's ms)
+  const [held, setHeld] = useState(false);
+  const holds = useRef(false);
+  useEffect(() => {
+    holds.current = audioComing && !muted;
+  }, [audioComing, muted]);
+
   // playing: the map's time moves with the clock, at the play's speed (DT's 1.5 in) times the one chosen; every frame
   // is drawn here, the page follows a few times a second
   useEffect(() => {
@@ -528,6 +541,13 @@ export function Player({
     const heard = sound.current;
     heard?.start(now.current, rate);
     const step = (wall: number) => {
+      const wait = holds.current && wall - pressed.current < DOWNLOAD_WAIT_MS;
+      setHeld(wait);
+      if (wait) {
+        last = wall;
+        frame = requestAnimationFrame(step);
+        return;
+      }
       const from = now.current;
       const passed = Math.max(0, wall - last);
       // while the music loads or moves the replay waits for it, so the two go on together
@@ -550,18 +570,21 @@ export function Player({
     frame = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(frame);
+      setHeld(false);
       heard?.stop();
     };
   }, [playing, speed, pb, audio]);
 
   // the sound starts in the press itself: browsers allow sound that a press starts
   const toggle = () => {
+    pressed.current = performance.now();
     if (!playing && now.current >= pb.end) seek(pb.start);
     if (playing) setTime(now.current);
     else sound.current?.start(now.current, pb.rate * speed);
     setPlaying(!playing);
   };
   const again = () => {
+    pressed.current = performance.now();
     seek(pb.start);
     sound.current?.start(pb.start, pb.rate * speed);
     setPlaying(true);
@@ -629,9 +652,11 @@ export function Player({
         ? playing
           ? null
           : "The map's music couldn't be played."
-        : audioNote && (playing ? audioNote.startsWith("Downloading") : true)
-          ? audioNote
-          : null;
+        : held
+          ? "Downloading the map's music: the replay starts with it."
+          : audioNote && (playing ? audioNote.startsWith("Downloading") : true)
+            ? audioNote
+            : null;
 
   return (
     <Row joined resize={SPLIT}>
