@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { mouseSpace, mouseView, overEdge, pastEdge, playfieldIn, previewView, ratio, roundStep, size, tabletOf, tabletView, ticks } from "./tablet";
+import { mouseSpace, mouseView, overEdge, pastEdge, playfieldIn, previewView, ratio, size, tabletOf, tabletView, ticks } from "./tablet";
 
 const setup = (over: Partial<Schemas["SetupModel"]>) =>
   ({ device: "tablet", screen_w_px: 1920, screen_h_px: 1080, ...over }) as Schemas["SetupModel"];
@@ -91,9 +91,5 @@ describe("the view of a mouse", () => {
     expect(previewView(setup(tablet))).toMatchObject({ tablet: true, area: null, unit: "mm" });
     const at = (x: number) => previewView(setup({ ...tablet, area_w_mm: 60, area_h_mm: 40, area_x_mm: x, area_y_mm: 47.5 }));
     expect([at(30), at(29), at(122), at(123)].map((v) => v && pastEdge(v))).toEqual([false, true, false, true]);
-  });
-
-  it("measures with round steps", () => {
-    expect([roundStep(61, 5), roundStep(13, 4), roundStep(244, 5), roundStep(787, 4)]).toEqual([20, 5, 50, 200]);
   });
 });

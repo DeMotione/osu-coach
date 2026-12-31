@@ -232,6 +232,11 @@ class AimedWrong(BaseModel):
     y: list[float] = Field(description="Their osu!px below the start.")
     heat: list[float] = Field(description="How hot each one's movement is (0–1): how much worse, and how surely.")
     ratio: list[float] = Field(description="Each one's movement: its share missed this way / your average.")
+    landed_x: list[float] = Field(
+        default_factory=list,
+        description="Where the clicks missed this way landed (a random sample of many): circle radii right of the note.",
+    )
+    landed_y: list[float] = Field(default_factory=list, description="Their circle radii below the note.")
 
 
 class AimOverUnder(BaseModel):

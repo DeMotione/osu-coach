@@ -4171,6 +4171,22 @@
             "type": "array",
             "title": "Ratio",
             "description": "Each one's movement: its share missed this way / your average."
+          },
+          "landed_x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Landed X",
+            "description": "Where the clicks missed this way landed (a random sample of many): circle radii right of the note."
+          },
+          "landed_y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Landed Y",
+            "description": "Their circle radii below the note."
           }
         },
         "type": "object",

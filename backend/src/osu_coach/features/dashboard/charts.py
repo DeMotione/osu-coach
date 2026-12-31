@@ -17,7 +17,7 @@ import pandas as pd
 from osu_coach.common import frames
 from osu_coach.common.weighted import played_notes
 from osu_coach.domain.player import Profile
-from osu_coach.domain.player.measures.aim_spots import hot_spots, jump_spots, past_or_short
+from osu_coach.domain.player.measures.aim_spots import hot_spots, jump_spots, landed, past_or_short
 
 # ------------------------------------------------------------------ helpers
 
@@ -97,6 +97,7 @@ def aim_heat(O: pd.DataFrame, kind: str, level: float | None = None) -> dict:
     }
 
 
+LANDED_DRAWN = 600  # missed clicks drawn on a map at most: a random sample of more
 JUMP_MIN = 1.0  # circle widths from the previous note that make a jump (as the clicks along the jump count them)
 
 
@@ -104,12 +105,14 @@ def over_under(O: pd.DataFrame, level: float | None = None) -> dict:
     """Which movements the player overaims and which they underaim: every jump at where its note was from where the
     cursor started (osu!px, y down), those missed by aim with the closest click past the note (``over``) and short of
     it (``under``), each with the misses of the movements missed that way clearly more than usual
-    (:func:`~osu_coach.domain.player.measures.aim_spots.jump_spots`). A click more to the side than along the jump is
+    (:func:`~osu_coach.domain.player.measures.aim_spots.jump_spots`), and where the missed clicks landed around the
+    note (``landed_x``, ``landed_y``: circle radii, at most :data:`LANDED_DRAWN`, #215). A click more to the side than along the jump is
     neither (``beside``). Counted: the jumps that were clicked, without the later notes of tight streams, at their
     play's weight; no plays far above the ``level``, as in :func:`aim_heat`."""
     P = played_notes(O) if len(O) else O
     if not len(P):
-        nothing = {"average": math.nan, "misses": 0, "x": [], "y": [], "heat": [], "ratio": []}
+        nothing = {"average": math.nan, "misses": 0, "x": [], "y": [], "heat": [], "ratio": [],
+                   "landed_x": [], "landed_y": []}  # fmt: skip
         return {
             "jumps": 0, "misses": 0, "beside": 0, "plays": 0, "hard_plays": 0, "over": nothing, "under": nothing,
         }  # fmt: skip
@@ -131,6 +134,10 @@ def over_under(O: pd.DataFrame, level: float | None = None) -> dict:
         missed = (aimed & way)[keep]
         s = jump_spots(dx[keep], dy[keep], w[keep], missed)
         hot = s.heat > 0
+        lx, ly = landed(*(v[keep][missed] for v in (along, cross, dx, dy)))
+        if len(lx) > LANDED_DRAWN:
+            some = np.sort(np.random.default_rng(0).choice(len(lx), LANDED_DRAWN, replace=False))
+            lx, ly = lx[some], ly[some]
         return {
             "average": s.average,
             "misses": int(missed.sum()),
@@ -138,6 +145,8 @@ def over_under(O: pd.DataFrame, level: float | None = None) -> dict:
             "y": dy[keep][missed][hot],
             "heat": s.heat[hot],
             "ratio": s.ratio[hot],
+            "landed_x": lx,
+            "landed_y": ly,
         }
 
     return {

@@ -139,13 +139,6 @@ export function pastEdge({ tablet, area: a, surface: t }: TabletView): boolean {
   return tablet && !!a && (a.x < -slack || a.y < -slack || a.x + a.w > t.w + slack || a.y + a.h > t.h + slack);
 }
 
-/** A round step (1, 2 or 5 × 10ⁿ) that cuts ``length`` in at most ``most`` parts: rulers and rings. */
-export function roundStep(length: number, most: number): number {
-  const least = length / most;
-  const ten = 10 ** Math.floor(Math.log10(least));
-  return ([1, 2, 5].find((m) => m * ten >= least - 1e-9) ?? 10) * ten;
-}
-
 /** Ticks every ``step`` from 0 to ``max``: 50 mm on a tablet (as the reference draws them), 500 px on a screen. */
 export function ticks(max: number, step: number): number[] {
   const out: number[] = [];

@@ -107,6 +107,15 @@ def jump_spots(dx, dy, w, missed) -> HotSpots:
     return hot_spots(x, y, w, missed, size=(2 * PLAYFIELD_W, 2 * PLAYFIELD_H))
 
 
+def landed(along, cross, dx, dy) -> tuple[np.ndarray, np.ndarray]:
+    """Where clicks landed around their note as on the screen (x right, y down, in the unit of ``along``), from their
+    error along the movement ``dx``, ``dy`` and across it (to its clockwise side)."""
+    along, cross, dx, dy = (np.asarray(v, dtype=float) for v in (along, cross, dx, dy))
+    length = np.maximum(np.hypot(dx, dy), 1e-9)
+    ux, uy = dx / length, dy / length
+    return along * ux - cross * uy, along * uy + cross * ux
+
+
 def past_or_short(along, cross) -> tuple[np.ndarray, np.ndarray]:
     """Which clicks landed past the note (overaim) and which short of it (underaim), from their error along the jump
     and across it: more along it than across, or they landed beside it."""
