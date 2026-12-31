@@ -8,12 +8,15 @@ import {
   FADE_OUT_MS,
   JUDGEMENT_MS,
   TRAIL_MS,
+  ballAngle,
   ballProgress,
   cursorAt,
-  frameAt,
+  cursorTravel,
   noteOpacity,
   pointAt,
+  sliderBall,
   sliderPath,
+  trailDots,
   type Mistake,
   type Playback,
   type PlaybackNote,
@@ -37,7 +40,9 @@ export const MISTAKE_COLOURS: Record<Mistake["kind"], string> = { miss: C.missRe
 const ERROR_BAR_MS = 3000; // the hits the error bar shows: the last three seconds of real time
 const NUMBER_SCALE = 0.8; // a circle's number, of the circle's size (osu!)
 const CURSOR_SCALE = 0.7;
-const TRAIL_SPRITES = 10; // the skin's cursor trail: at most this many images
+const TRAIL_SPACING = 2; // osu!px between the dots of the cursor's trail: a line, however fast it moves
+const TRAIL_SPRITE_SPACING = [1.5, 4]; // a skin's: an eighth of its image, within these
+const TRAIL_OVERLAP = 3; // dots lying over each other: each is fainter, so together they are as strong as they should
 
 interface Hit {
   at: number; // when it was hit (map ms)
@@ -56,6 +61,7 @@ export interface Scene {
   images: Map<number, BodyImage>; // the skinned bodies on screen, by note
   starts: number[]; // the notes' times, ascending (map order)
   reach: number; // the longest a note stays after its time (its length and its fading out)
+  travel: number[]; // how far the cursor had moved at each frame
   keys: KeyPresses[];
   hits: Hit[]; // by the time they were hit
   hitTimes: number[];
@@ -94,6 +100,7 @@ export function makeScene(pb: Playback, theme: ChartTheme, font: string, skin: L
     images: new Map(),
     starts: pb.notes.map((n) => n.time),
     reach: longest + Math.max(FADE_OUT_MS, JUDGEMENT_MS),
+    travel: cursorTravel(pb.frames),
     keys: keyPresses(pb.frames),
     hits,
     hitTimes: hits.map((h) => h.at),
@@ -143,7 +150,7 @@ export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: numbe
   for (let i = hi - 1; i >= lo; i--) {
     const note = pb.notes[i];
     const a = noteOpacity(note, t, pb);
-    if (a <= 0) continue;
+    if (a <= 0 && !(note.kind === "slider" && sliderBall(note, t).ball > 0)) continue; // Hidden: the ball stays
     if (note.kind === "spinner") drawSpinner(v, note, a, theme);
     else if (scene.skin) drawSkinnedNote(v, scene, scene.skin, i, a);
     else drawPlainNote(v, scene, i, a);
@@ -179,9 +186,13 @@ export function drawReplay(ctx: CanvasRenderingContext2D, scene: Scene, t: numbe
   drawKeys(v, scene);
   drawErrorBar(v, scene);
   if (scene.skin?.sprites.cursor) drawSkinnedCursor(v, scene, scene.skin);
-  else drawCursor(v, pb, theme);
+  else drawCursor(v, scene, theme);
   ctx.restore();
 }
+
+/** How opaque a slider's head is, the slider being ``a``: with Hidden it is gone by its time, as a circle is. */
+const headOpacity = (note: PlaybackNote, t: number, pb: Playback, a: number) =>
+  pb.hidden ? noteOpacity({ ...note, kind: "circle" }, t, pb) : t < note.time ? a : a * fadeAfter(t, note.time);
 
 const fadeAfter = (t: number, at: number) => Math.max(0, 1 - (t - at) / FADE_OUT_MS);
 
@@ -277,11 +288,13 @@ interface BodyImage {
   y: number;
 }
 
-/** Slider ``i``'s see-through body. It is drawn whole on an image of its own and laid on at once (its rings mustn't add
- * up); the image is kept while the slider is on screen, as only its opacity changes: a dozen wide strokes for each
- * slider on every frame were most of the drawing. ``layers``: see :func:`strokeBody`. */
+/** Slider ``i``'s body, ``a`` opaque. It is drawn whole on an image of its own and laid on at once (its rings mustn't
+ * add up: the border would shine through a fading slider); the image is kept while the slider is on screen, as only its
+ * opacity changes: a dozen wide strokes for each slider on every frame were most of the drawing. ``layers``: see
+ * :func:`strokeBody`. */
 function drawBodyImage(v: View, scene: Scene, i: number, body: Path2D, a: number, layers: () => [string, number][]) {
   const { ctx } = v;
+  if (a <= 0) return;
   const m = ctx.getTransform();
   const at = [ctx.canvas.width, ctx.canvas.height, m.a, m.e, m.f, v.s, v.padX].join();
   let image = scene.images.get(i);
@@ -296,7 +309,7 @@ function drawBodyImage(v: View, scene: Scene, i: number, body: Path2D, a: number
   }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = a * BODY_OPACITY;
+  ctx.globalAlpha = a;
   ctx.drawImage(image.canvas, image.x, image.y);
   ctx.restore();
 }
@@ -361,25 +374,26 @@ function drawPlainSlider(v: View, scene: Scene, i: number, a: number, colour: st
     return;
   }
   const radius = scene.pb.radius;
-  strokeBody(ctx, v, body, a, [
+  drawBodyImage(v, scene, i, body, a, () => [
     [scene.theme.text, radius * 2],
     [faded(colour, 0.3, scene.theme.surface), radius * 2 * 0.86],
   ]);
   drawRepeats(v, note, path, a, (x, y, angle) => arrow(v, x, y, angle, a, scene.theme.text));
-  if (t < note.time + FADE_OUT_MS) drawPlainCircle(v, note.x, note.y, note.combo, t < note.time ? a : a * fadeAfter(t, note.time), colour, scene);
-  if (t >= note.time && t <= note.end_time) {
+  if (t < note.time + FADE_OUT_MS) drawPlainCircle(v, note.x, note.y, note.combo, headOpacity(note, t, scene.pb, a), colour, scene);
+  const { ball, ring, size } = sliderBall(note, t);
+  if (ball > 0) {
     const p = pointAt(path, ballProgress(note, t));
     ctx.save();
-    ctx.globalAlpha = a;
+    ctx.globalAlpha = ball;
     ctx.beginPath();
     ctx.arc(v.X(p.x), v.Y(p.y), r * 0.78, 0, Math.PI * 2);
     ctx.fillStyle = colour;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(v.X(p.x), v.Y(p.y), r * 2.1, 0, Math.PI * 2);
+    ctx.arc(v.X(p.x), v.Y(p.y), r * 2.1 * size, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(1.5, r * 0.08);
     ctx.strokeStyle = scene.theme.text;
-    ctx.globalAlpha = a * 0.6;
+    ctx.globalAlpha = ring * 0.6;
     ctx.stroke();
     ctx.restore();
   }
@@ -455,34 +469,23 @@ function drawCross(ctx: CanvasRenderingContext2D, x: number, y: number, size: nu
   ctx.restore();
 }
 
-function drawCursor(v: View, pb: Playback, theme: ChartTheme) {
+/** How opaque one dot of the trail is, for the trail there to be ``strength`` strong. */
+const dotOpacity = (strength: number) => 1 - (1 - strength) ** (1 / TRAIL_OVERLAP);
+
+function drawCursor(v: View, scene: Scene, theme: ChartTheme) {
   const { ctx, r, s, t } = v;
-  const f = pb.frames;
+  const f = scene.pb.frames;
   const at = cursorAt(f, t);
   if (!at) return;
-  // the trail: the frames of the last moment, fading
-  const from = Math.max(0, frameAt(f.t, t - TRAIL_MS));
-  const to = frameAt(f.t, t);
+  // the trail: the cursor's way over the last moment, fading
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = C.accent;
-  ctx.lineWidth = Math.max(2, 5 * s);
-  let px = v.X(f.x[from]);
-  let py = v.Y(f.y[from]);
-  for (let i = from + 1; i <= to; i++) {
-    ctx.globalAlpha = 0.15 + 0.5 * ((i - from) / Math.max(1, to - from));
+  ctx.fillStyle = C.accent;
+  for (const d of trailDots(f, scene.travel, t, TRAIL_MS, TRAIL_SPACING)) {
+    ctx.globalAlpha = dotOpacity(0.9 * (1 - d.age));
     ctx.beginPath();
-    ctx.moveTo(px, py);
-    px = v.X(f.x[i]);
-    py = v.Y(f.y[i]);
-    ctx.lineTo(px, py);
-    ctx.stroke();
+    ctx.arc(v.X(d.x), v.Y(d.y), Math.max(1, 2.5 * s), 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.globalAlpha = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(px, py);
-  ctx.lineTo(v.X(at.x), v.Y(at.y));
-  ctx.stroke();
   ctx.restore();
   // the cursor; a ring around it while a key is held
   const pressed = (at.keys & 15) !== 0;
@@ -574,7 +577,7 @@ function drawSkinnedSlider(v: View, scene: Scene, skin: LoadedSkin, i: number, a
   const { t, ctx } = v;
   if (path && body) {
     const radius = scene.pb.radius;
-    drawBodyImage(v, scene, i, body, a, () =>
+    drawBodyImage(v, scene, i, body, a * BODY_OPACITY, () =>
       legacyBody(trackColour(skin, colour), skin.ini.slider_border as Rgb).map(([c, w]): [string, number] => [c, w * radius]),
     );
     const reverse = skin.sprites.reversearrow;
@@ -583,18 +586,18 @@ function drawSkinnedSlider(v: View, scene: Scene, skin: LoadedSkin, i: number, a
     );
   }
   if (t < note.time + FADE_OUT_MS) {
-    const fade = t < note.time ? a : a * fadeAfter(t, note.time);
+    const fade = headOpacity(note, t, scene.pb, a);
     skinCircle(v, skin, note, colour, fade, t < note.time || !note.head_hit ? 1 : 1 + 0.4 * (1 - fadeAfter(t, note.time)), true, t < note.time);
   }
-  if (path && t >= note.time && t <= note.end_time) {
+  const { ball: rolling, ring, size } = sliderBall(note, t);
+  if (path && rolling > 0) {
     const p = pointAt(path, ballProgress(note, t));
-    const ahead = pointAt(path, Math.min(1, ballProgress(note, t) + 0.01));
-    const angle = Math.atan2(ahead.y - p.y, ahead.x - p.x);
+    const angle = ballAngle(note, path, t);
     const ballColour = skin.ini.allow_slider_ball_tint ? colour : (skin.ini.slider_ball as Rgb | null);
     const ball = ballColour ? skin.tinted("sliderb", ballColour) : skin.sprites.sliderb;
-    if (ball) drawSprite(ctx, ball, v.X(p.x), v.Y(p.y), v.r / 64, a, angle);
+    if (ball) drawSprite(ctx, ball, v.X(p.x), v.Y(p.y), v.r / 64, rolling, angle);
     const follow = skin.sprites.sliderfollowcircle;
-    if (follow) drawSprite(ctx, follow, v.X(p.x), v.Y(p.y), v.r / 64, a);
+    if (follow) drawSprite(ctx, follow, v.X(p.x), v.Y(p.y), (v.r / 64) * size, ring);
   }
 }
 
@@ -630,10 +633,9 @@ function drawSkinnedCursor(v: View, scene: Scene, skin: LoadedSkin) {
   const k = s * CURSOR_SCALE;
   const trail = skin.sprites.cursortrail;
   if (trail) {
-    const from = Math.max(0, frameAt(f.t, t - TRAIL_MS * 1.5));
-    const to = frameAt(f.t, t);
-    const step = Math.max(1, Math.ceil((to - from) / TRAIL_SPRITES));
-    for (let i = from; i <= to; i += step) drawSprite(ctx, trail, v.X(f.x[i]), v.Y(f.y[i]), k, 0.25 + 0.6 * ((i - from) / Math.max(1, to - from)));
+    const [least, most] = TRAIL_SPRITE_SPACING;
+    const spacing = Math.min(most, Math.max(least, (trail.w * CURSOR_SCALE) / 8));
+    for (const d of trailDots(f, scene.travel, t, TRAIL_MS * 1.5, spacing)) drawSprite(ctx, trail, v.X(d.x), v.Y(d.y), k, dotOpacity(0.85 * (1 - d.age)));
   }
   const cursor = skin.sprites.cursor as Sprite;
   const grow = skin.ini.cursor_expand && (at.keys & 15) !== 0 ? 1.25 : 1;
