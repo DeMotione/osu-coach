@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 
@@ -13,6 +15,8 @@ class Setup:
     area_h_mm: float | None = None
     area_x_mm: float | None = None  # area centre on the tablet (OpenTabletDriver X / Y)
     area_y_mm: float | None = None
+    area_rotation: float | None = None  # degrees, as the tablet driver has it (None: not turned)
+    tablet_driver: str | None = None  # otd | lazer: whose area counts; None = whichever is in use
     tablet_w_mm: float | None = None  # the tablet's whole active area (the heat map draws the area on it, #199)
     tablet_h_mm: float | None = None
     screen_w_px: int = 1920
@@ -40,7 +44,7 @@ class Setup:
 # plays made with the new value (#131). The audio offset is set in osu!, not here, so its check reads every play.
 CHECKED_BY = {
     "aim": (
-        "device", "area_w_mm", "area_h_mm", "area_x_mm", "area_y_mm", "screen_w_px", "screen_h_px", "mouse_dpi",
+        "device", "area_w_mm", "area_h_mm", "area_x_mm", "area_y_mm", "area_rotation", "screen_w_px", "screen_h_px", "mouse_dpi",
         "ingame_sens",
     ),
     "keys": (
@@ -94,3 +98,46 @@ def changed_groups(old: Setup, new: Setup) -> set[str]:
     """The groups of settings (:data:`CHECKED_BY`) changed on the device between two saves: a value replaced by
     another. A value entered where there was none, or cleared, describes the setup; it doesn't change it."""
     return {g for g, names in CHECKED_BY.items() if any(_replaced(getattr(old, n), getattr(new, n)) for n in names)}
+
+
+# ---------------------------------------------------------------- the setup next to the devices themselves
+SAME_WITHIN = {"sayo": 0.0005, "area": 0.05, "tablet": 0.05, "ingame": 0.005}  # mm, degrees: what rounding leaves
+
+
+def _used(name: str, found: Mapping[str, object]) -> bool:
+    """Whether the device uses the setting: the rapid trigger values with RT Mode on, its bounds without Full Stroke."""
+    if name in ("sayo_rt_upper_mm", "sayo_rt_lower_mm"):
+        return bool(found.get("sayo_rt")) and not found.get("sayo_full_stroke")
+    if name in ("sayo_rt_trigger_mm", "sayo_rt_release_mm", "sayo_full_stroke"):
+        return bool(found.get("sayo_rt"))
+    return True
+
+
+def differing(s: Setup, found: Mapping[str, object]) -> list[str]:
+    """The settings of ``found`` (as a device or its driver has them) that ``s`` has otherwise, among those the device
+    uses. Not entered counts as other, but for a switch (off; RT Mode on) and the rotation (none)."""
+    out = []
+    for name, there in found.items():
+        here = getattr(s, name)
+        if not _used(name, found):
+            continue
+        if name == "sayo_rt":
+            same = (here is not False) == there
+        elif name == "sayo_full_stroke":
+            same = bool(here) == there
+        elif name == "area_rotation":
+            turn = abs(float(here or 0) - float(there)) % 360  # type: ignore[arg-type]
+            same = min(turn, 360 - turn) <= SAME_WITHIN["area"]
+        elif isinstance(there, (int, float)) and here is not None:
+            same = abs(here - there) <= SAME_WITHIN[name.partition("_")[0]] + 1e-9
+        else:
+            same = here == there
+        if not same:
+            out.append(name)
+    return out
+
+
+def on_tablet(dx: float, dy: float, rotation: float | None) -> tuple[float, float]:
+    """A movement on the screen (right, down) in the tablet's own X / Y, for an area turned by ``rotation`` degrees."""
+    a = math.radians(rotation or 0)
+    return dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)

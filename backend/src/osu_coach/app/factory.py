@@ -19,6 +19,7 @@ from osu_coach.common import errors
 from osu_coach.config import Settings, find_web_dir
 from osu_coach.features.check import routes as check
 from osu_coach.features.dashboard import routes as dashboard
+from osu_coach.features.devices import routes as devices
 from osu_coach.features.exports import routes as exports
 from osu_coach.features.library import routes as library
 from osu_coach.features.library import session
@@ -105,6 +106,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
     for module in (
         system,
         settings,
+        devices,
         client_switch,
         library,
         jobs,

@@ -99,6 +99,7 @@ export default function SettingsPage() {
               <EngineCard settings={s} say={say} />
             </Row>
             <InstallsCard settings={s} say={say} />
+            <DevicesCard settings={s} say={say} />
             <Row>
               <DownloadsCard settings={s} say={say} />
               <TournamentCard settings={s} say={say} />
@@ -315,6 +316,31 @@ function InstallsCard({ settings, say }: { settings: Settings; say: Say }) {
       )}
       <p className="muted">
         A change counts from the next scan. <Link to="/replays">Go to Replays</Link>
+      </p>
+      {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
+    </Card>
+  );
+}
+
+/** Whether Gear is compared with the devices themselves each time the app starts. */
+function DevicesCard({ settings, say }: { settings: Settings; say: Say }) {
+  const patch = usePatchSettings();
+  return (
+    <Card title="Your devices" hint="Your SayoDevice, your tablet area and your osu! sensitivity, next to what Gear says.">
+      <Switch
+        checked={settings.auto_devices}
+        onChange={(auto_devices) =>
+          patch.mutate(
+            { auto_devices },
+            { onSuccess: () => say({ state: "good", text: `Saved: your devices are ${auto_devices ? "" : "not "}checked when osu! coach starts.` }) },
+          )
+        }
+        label="Turn on auto device setting detection"
+      />
+      <p className="muted">
+        {settings.auto_devices
+          ? "When osu! coach starts, it compares Gear with your devices and asks you if something differs. It never changes a device."
+          : "Off: your devices are only checked when you press Check my devices on Gear."}
       </p>
       {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
     </Card>

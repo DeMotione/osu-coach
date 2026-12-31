@@ -64,6 +64,7 @@
 @import "./components/LevelByHand.css";
 @import "./pages/OverviewPage.css";
 @import "./components/SetupForm.css";
+@import "./components/DeviceCheck.css";
 @import "./components/ChartNote.css";
 @import "./components/PlayCalendar.css";
 @import "./components/SkillTrends.css";

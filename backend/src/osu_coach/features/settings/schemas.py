@@ -54,6 +54,11 @@ class AppSettings(BaseModel):
         description="Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for "
         "analyses, Detailed Map Analysis and Play Goals.",
     )
+    auto_devices: bool = Field(
+        True,
+        description="Compare the setup with the devices themselves at start-up (GET /api/devices) and ask when they "
+        "differ.",
+    )
     tournament_settings: bool = Field(False, description="Show Map Pool Practice in the Improve navigation.")
 
 
@@ -75,6 +80,7 @@ class SettingsPatch(Request):
     auto_analyse: bool | None = None
     skipped_installs: list[str] | None = Field(None, max_length=50)
     download_maps: bool | None = None
+    auto_devices: bool | None = None
     tournament_settings: bool | None = None
     client: Client | None = None
 

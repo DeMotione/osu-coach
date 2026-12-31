@@ -85,6 +85,7 @@ def app_settings(ws: Workspace) -> AppSettings:
         "auto_analyse": s.auto_analyse,
         "skipped_installs": s.skipped_installs,
         "download_maps": s.download_maps,
+        "auto_devices": s.auto_devices,
         "tournament_settings": s.tournament_settings,
         "client": ws.preferred_client(),
         "client_chosen": s.client in ("stable", "lazer"),

@@ -10,6 +10,7 @@ ENTRY_POINTS = {"__init__.py", "__main__.py", "cli.py", "config.py", "main.py"}
 SLICES = {
     "check",
     "dashboard",
+    "devices",
     "exports",
     "library",
     "map_pool_practice",

@@ -51,7 +51,7 @@ details.disclosure > .disclosure__body {
 
 .gear__answer > .card__head,
 .gear__tips > .card__head {
-  height: 32px;
+  min-height: 32px; /* on a phone the button beside the heading goes under it */
 }
 
 .gear__half > .card__head {

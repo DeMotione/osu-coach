@@ -210,6 +210,70 @@
         }
       }
     },
+    "/api/devices": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Your setup next to the devices themselves",
+        "description": "Reads the SayoDevice plugged in, and the tablet area (OpenTabletDriver's or osu!lazer's) or osu!'s mouse\nsensitivity, whichever the player aims with. Nothing on a device or in a driver is changed.",
+        "operationId": "get_devices_api_devices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCheck"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/keep": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Keep the setup as it is next to these devices",
+        "description": "Their differences aren't asked about again (``ask``) until the device has other values.",
+        "operationId": "keep_gear_api_devices_keep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepGear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/client": {
       "post": {
         "tags": [
@@ -4857,6 +4921,12 @@
             "description": "Download the beatmaps that aren't on this computer (osu.direct lookup, osu.ppy.sh file): for analyses, Detailed Map Analysis and Play Goals.",
             "default": true
           },
+          "auto_devices": {
+            "type": "boolean",
+            "title": "Auto Devices",
+            "description": "Compare the setup with the devices themselves at start-up (GET /api/devices) and ask when they differ.",
+            "default": true
+          },
           "tournament_settings": {
             "type": "boolean",
             "title": "Tournament Settings",
@@ -5997,6 +6067,103 @@
         ],
         "title": "Count",
         "description": "A reason / name with how often it occurs."
+      },
+      "DeviceCheck": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources"
+        ],
+        "title": "DeviceCheck",
+        "description": "Every device found; one that isn't there is left out."
+      },
+      "DeviceSource": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "keys",
+              "tablet",
+              "mouse"
+            ],
+            "title": "Part"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Where the values were read: SayoDevice O3C, OpenTabletDriver, osu!lazer, ..."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "same",
+              "different",
+              "unreadable"
+            ],
+            "title": "State"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "What to know about the values, or why they can't be read."
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/SettingDifference"
+            },
+            "type": "array",
+            "title": "Differences",
+            "default": []
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "The device's settings as fields of the setup: save them with PUT /api/setup.",
+            "default": {}
+          },
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "Different, and the player hasn't chosen to keep Gear next to these values.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "name",
+          "state"
+        ],
+        "title": "DeviceSource",
+        "description": "One device (or the driver that sets it) and how the setup compares with it."
       },
       "DirectionRow": {
         "properties": {
@@ -7298,6 +7465,30 @@
           "path"
         ],
         "title": "InstallPath"
+      },
+      "KeepGear": {
+        "properties": {
+          "parts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "keys",
+                "tablet",
+                "mouse"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Parts",
+            "description": "The devices whose values aren't to be asked about again."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parts"
+        ],
+        "title": "KeepGear"
       },
       "KeyGroup": {
         "properties": {
@@ -11648,6 +11839,39 @@
         "title": "SelectionOut",
         "description": "Which of the found replays an analysis with these choices would read."
       },
+      "SettingDifference": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The setting, named as in Gear."
+          },
+          "gear": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gear",
+            "description": "What Gear has; null: not entered."
+          },
+          "device": {
+            "type": "string",
+            "title": "Device",
+            "description": "What the device has."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "gear",
+          "device"
+        ],
+        "title": "SettingDifference"
+      },
       "SettingsPatch": {
         "properties": {
           "source_mode": {
@@ -11844,6 +12068,17 @@
               }
             ],
             "title": "Download Maps"
+          },
+          "auto_devices": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Devices"
           },
           "tournament_settings": {
             "anyOf": [
@@ -12055,6 +12290,36 @@
             ],
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
+          },
+          "area_rotation": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Rotation",
+            "description": "How far the area is turned on the tablet, degrees, as its driver has it."
+          },
+          "tablet_driver": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "otd",
+                  "lazer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet Driver",
+            "description": "Whose tablet area counts for a lazer player: OpenTabletDriver's or lazer's own. Null: whichever is in use."
           },
           "tablet_w_mm": {
             "anyOf": [
@@ -12399,6 +12664,36 @@
             ],
             "title": "Area Y Mm",
             "description": "Area centre (OpenTabletDriver Y)."
+          },
+          "area_rotation": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Rotation",
+            "description": "How far the area is turned on the tablet, degrees, as its driver has it."
+          },
+          "tablet_driver": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "otd",
+                  "lazer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tablet Driver",
+            "description": "Whose tablet area counts for a lazer player: OpenTabletDriver's or lazer's own. Null: whichever is in use."
           },
           "tablet_w_mm": {
             "anyOf": [

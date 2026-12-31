@@ -207,6 +207,17 @@ class UserSettings:
         """Whether to download a missing beatmap: what a request asked for, else :attr:`download_maps`."""
         return self.download_maps if asked is None else asked
 
+    @property
+    def auto_devices(self) -> bool:
+        """Compare the setup with the devices themselves at start-up (on unless switched off)."""
+        return _bool(self.values.get("auto_devices")) is not False
+
+    @property
+    def devices_kept(self) -> dict[str, dict]:
+        """What each device had when the player chose to keep Gear as it is: not asked again until that changes."""
+        v = self.values.get("devices_kept")
+        return {str(k): x for k, x in v.items() if isinstance(x, dict)} if isinstance(v, dict) else {}
+
     # the setup and the first start
     @property
     def client(self) -> str | None:
