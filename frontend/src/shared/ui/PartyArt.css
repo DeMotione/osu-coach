@@ -1,0 +1,39 @@
+/* shared/ui/PartyArt.css: the styles of PartyArt.tsx (#165) */
+
+.party-art { display: block; width: min(100%, 400px); height: auto; margin: 0 auto; }
+
+.party-art__girl { animation: party-hop 0.5s ease-in-out 4; }
+
+.party-art__bit { animation: party-throw 2.6s linear both; }
+
+@keyframes party-hop {
+  50% { transform: translateY(-7px); }
+}
+
+/* up out of the hand, then slowly down */
+@keyframes party-throw {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1);
+  }
+  4% { opacity: 1; }
+  30% {
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) / 2));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7);
+  }
+  80% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.15), 124px) rotate(var(--turn));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-art__girl { animation: none; }
+
+  .party-art__bit {
+    animation: none;
+    transform: translate(var(--x), var(--y)) rotate(var(--turn));
+  }
+}
