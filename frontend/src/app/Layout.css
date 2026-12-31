@@ -500,6 +500,13 @@
   animation: slide 1.1s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .statusbar__bar.indeterminate > span {
+    width: 100% !important;
+    animation: bar-breathe 2.4s ease-in-out infinite !important;
+  }
+}
+
 /* a scan or an analysis runs: the approach circle closing in on a hit circle, again and again */
 .approach {
   position: relative;

@@ -14,27 +14,13 @@
 
 .cover__left { margin: 0; color: var(--text-2); font-size: var(--t-base); }
 
-/* a piece slides through the bar again and again: it never fills, the percent under it tells how far the work is */
 .cover .progress__bar { height: 10px; border-radius: var(--radius); background: var(--tile-on); }
 
-.cover .progress__fill {
-  width: 35% !important;
+/* only while nothing tells how far the work is; else the bar fills with the percent under it (#227) */
+.cover .progress__bar.indeterminate .progress__fill {
   animation: slide 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  transition: none;
 }
 
 .cover .progress__text { text-align: left; font-size: var(--t-base); }
 
 .cover__action { align-self: center; }
-
-@keyframes cover-breathe {
-  50% { opacity: 0.35; }
-}
-
-/* reduced motion: the piece stands still and fades in and out */
-@media (prefers-reduced-motion: reduce) {
-  .cover .progress__fill {
-    left: 32.5%;
-    animation: cover-breathe 2.4s ease-in-out infinite !important;
-  }
-}
