@@ -95,6 +95,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your setup next to the devices themselves
+         * @description Reads the SayoDevice plugged in, and the tablet area (OpenTabletDriver's or osu!lazer's) or osu!'s mouse
+         *     sensitivity, whichever the player aims with. Nothing on a device or in a driver is changed.
+         */
+        get: operations["get_devices_api_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep the setup as it is next to these devices
+         * @description Their differences aren't asked about again (``ask``) until the device has other values.
+         */
+        post: operations["keep_gear_api_devices_keep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/client": {
         parameters: {
             query?: never;
@@ -1713,6 +1754,12 @@ export interface components {
              */
             download_maps: boolean;
             /**
+             * Auto Devices
+             * @description Compare the setup with the devices themselves at start-up (GET /api/devices) and ask when they differ.
+             * @default true
+             */
+            auto_devices: boolean;
+            /**
              * Tournament Settings
              * @description Show Map Pool Practice in the Improve navigation.
              * @default false
@@ -2102,6 +2149,59 @@ export interface components {
             label: string;
             /** Count */
             count: number;
+        };
+        /**
+         * DeviceCheck
+         * @description Every device found; one that isn't there is left out.
+         */
+        DeviceCheck: {
+            /** Sources */
+            sources: components["schemas"]["DeviceSource"][];
+        };
+        /**
+         * DeviceSource
+         * @description One device (or the driver that sets it) and how the setup compares with it.
+         */
+        DeviceSource: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "keys" | "tablet" | "mouse";
+            /**
+             * Name
+             * @description Where the values were read: SayoDevice O3C, OpenTabletDriver, osu!lazer, ...
+             */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "same" | "different" | "unreadable";
+            /**
+             * Note
+             * @description What to know about the values, or why they can't be read.
+             */
+            note?: string | null;
+            /**
+             * Differences
+             * @default []
+             */
+            differences: components["schemas"]["SettingDifference"][];
+            /**
+             * Values
+             * @description The device's settings as fields of the setup: save them with PUT /api/setup.
+             * @default {}
+             */
+            values: {
+                [key: string]: boolean | number | string;
+            };
+            /**
+             * Ask
+             * @description Different, and the player hasn't chosen to keep Gear next to these values.
+             * @default false
+             */
+            ask: boolean;
         };
         /** DirectionRow */
         DirectionRow: {
@@ -2574,6 +2674,14 @@ export interface components {
              * @description An osu!stable folder (with osu!.exe and Songs) or an osu!lazer data folder (with files/).
              */
             path: string;
+        };
+        /** KeepGear */
+        KeepGear: {
+            /**
+             * Parts
+             * @description The devices whose values aren't to be asked about again.
+             */
+            parts: ("keys" | "tablet" | "mouse")[];
         };
         /**
          * KeyGroup
@@ -4336,6 +4444,24 @@ export interface components {
              */
             download_seconds: number;
         };
+        /** SettingDifference */
+        SettingDifference: {
+            /**
+             * Label
+             * @description The setting, named as in Gear.
+             */
+            label: string;
+            /**
+             * Gear
+             * @description What Gear has; null: not entered.
+             */
+            gear: string | null;
+            /**
+             * Device
+             * @description What the device has.
+             */
+            device: string;
+        };
         /**
          * SettingsPatch
          * @description Fields to change; fields left out stay as they are (``null`` clears a nullable one).
@@ -4370,6 +4496,8 @@ export interface components {
             skipped_installs?: string[] | null;
             /** Download Maps */
             download_maps?: boolean | null;
+            /** Auto Devices */
+            auto_devices?: boolean | null;
             /** Tournament Settings */
             tournament_settings?: boolean | null;
             /** Client */
@@ -4456,6 +4584,16 @@ export interface components {
              * @description Area centre (OpenTabletDriver Y).
              */
             area_y_mm?: number | null;
+            /**
+             * Area Rotation
+             * @description How far the area is turned on the tablet, degrees, as its driver has it.
+             */
+            area_rotation?: number | null;
+            /**
+             * Tablet Driver
+             * @description Whose tablet area counts for a lazer player: OpenTabletDriver's or lazer's own. Null: whichever is in use.
+             */
+            tablet_driver?: ("otd" | "lazer") | null;
             /**
              * Tablet W Mm
              * @description The tablet's whole active area, width.
@@ -4556,6 +4694,16 @@ export interface components {
              * @description Area centre (OpenTabletDriver Y).
              */
             area_y_mm?: number | null;
+            /**
+             * Area Rotation
+             * @description How far the area is turned on the tablet, degrees, as its driver has it.
+             */
+            area_rotation?: number | null;
+            /**
+             * Tablet Driver
+             * @description Whose tablet area counts for a lazer player: OpenTabletDriver's or lazer's own. Null: whichever is in use.
+             */
+            tablet_driver?: ("otd" | "lazer") | null;
             /**
              * Tablet W Mm
              * @description The tablet's whole active area, width.
@@ -5512,6 +5660,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupModel"];
+                };
+            };
+            /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_devices_api_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCheck"];
+                };
+            };
+        };
+    };
+    keep_gear_api_devices_keep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepGear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCheck"];
                 };
             };
             /** @description Invalid request: `validation_error` for malformed parameters or body, otherwise a code naming the problem. */

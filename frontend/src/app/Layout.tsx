@@ -7,6 +7,7 @@ import { OFFLINE, isApiError } from "../api/client";
 import { useJobs } from "../api/jobs";
 import { useAnalysisStatus, useHealth, useMeta, useProfileSummary, useSettings } from "../api/queries";
 import { AnalysisLock } from "../components/AnalysisLock";
+import { DevicesAtStart } from "../components/DeviceCheck";
 import { NewPlayNotice } from "../components/NewPlayNotice";
 import { Onboarding } from "../components/onboarding/Onboarding";
 import { closeWindow, isDesktop, minimizeWindow, toggleMaximizeWindow, useWindowMaximized } from "../lib/desktop";
@@ -356,6 +357,7 @@ function Shell() {
         <StatusBar inert={guide} />
       </div>
       {!guide && <NewPlayNotice />}
+      {!guide && settings.data?.auto_devices === true && <DevicesAtStart />}
       {/* the guide shows its own analysis, and lets the player go on with the next steps meanwhile */}
       {!guide && <AnalysisLock />}
       {guide && <Onboarding first={firstStart} onClose={() => setGuideOpened(false)} />}

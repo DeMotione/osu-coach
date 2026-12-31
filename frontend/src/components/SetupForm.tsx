@@ -140,6 +140,22 @@ function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: S
   );
 }
 
+/** Whose area counts: osu!lazer can read a tablet itself, stable needs a driver. */
+function DriverField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
+  const lazer = s.client === "lazer";
+  return (
+    <div className="setup-form__driver">
+      <Field label="Driver" hint="The tablet driver your area is set in. osu! coach reads it there when it checks your devices. Automatic: OpenTabletDriver while it runs, else osu!lazer's own tablet settings.">
+        <Select value={lazer ? (s.tablet_driver ?? "") : "otd"} disabled={!lazer} onChange={(e) => onChange({ tablet_driver: (e.target.value || null) as Setup["tablet_driver"] })}>
+          {lazer && <option value="">Automatic</option>}
+          <option value="otd">OpenTabletDriver</option>
+          {lazer && <option value="lazer">osu!lazer</option>}
+        </Select>
+      </Field>
+    </div>
+  );
+}
+
 function HandField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
   const label = s.device === "tablet" ? "Pen hand" : "Mouse hand";
   return (
@@ -161,8 +177,10 @@ export function AimDetails({ value: s, onChange }: { value: Setup; onChange: (pa
             <HandField value={s} onChange={onChange} />
             <NumberField label="Area width (mm)" value={s.area_w_mm} onChange={num("area_w_mm")} step={1} min={1} max={500} />
             <NumberField label="Area height (mm)" value={s.area_h_mm} onChange={num("area_h_mm")} step={1} min={1} max={500} />
-            <NumberField label="Area X (mm)" value={s.area_x_mm} onChange={num("area_x_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the left edge of the tablet." />
-            <NumberField label="Area Y (mm)" value={s.area_y_mm} onChange={num("area_y_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the top edge of the tablet." />
+            <NumberField label="Area X (mm)" value={s.area_x_mm} onChange={num("area_x_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the left edge of the tablet, as your tablet driver shows it." />
+            <NumberField label="Area Y (mm)" value={s.area_y_mm} onChange={num("area_y_mm")} step={0.1} min={0} max={500} hint="The middle of your area, from the top edge of the tablet, as your tablet driver shows it." />
+            <NumberField label="Area rotation (°)" value={s.area_rotation} onChange={num("area_rotation")} step={90} min={0} max={360} placeholder="0" hint="How far your area is turned in your tablet driver: 90 or 270 with the tablet on its side." />
+            <DriverField value={s} onChange={onChange} />
           </>
         ) : (
           <>

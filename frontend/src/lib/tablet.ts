@@ -60,6 +60,23 @@ export function playfieldIn(screenW: number, screenH: number, box: Rect): Rect {
   return { x: box.x + ((screenW - w) / 2) * sx, y: box.y + ((screenH - h) / 2 + PLAYFIELD_SHIFT * scale) * sy, w: w * sx, h: h * sy };
 }
 
+/** The tablet as it lies in front of the player: an area turned by a quarter or a half in the driver means the tablet is
+ * turned, so its sides and the middle of the area turn with it, and the area stands upright as it is on the screen. What is
+ * left of the turn (a few degrees) isn't drawn. Null: the tablet's size isn't known. */
+export function heldTablet(s: Setup): { w: number; h: number; x: number; y: number; known: boolean } | null {
+  const w = s.tablet_w_mm;
+  const h = s.tablet_h_mm;
+  if (!w || !h) return null;
+  const known = s.area_x_mm != null && s.area_y_mm != null;
+  const x = known ? (s.area_x_mm as number) : w / 2;
+  const y = known ? (s.area_y_mm as number) : h / 2;
+  const quarters = ((Math.round((s.area_rotation ?? 0) / 90) % 4) + 4) % 4;
+  if (quarters === 1) return { w: h, h: w, x: y, y: w - x, known };
+  if (quarters === 2) return { w, h, x: w - x, y: h - y, known };
+  if (quarters === 3) return { w: h, h: w, x: h - y, y: x, known };
+  return { w, h, x, y, known };
+}
+
 /** The view of ``s``: the tablet and its area when the area is known, the screen otherwise (a mouse, no area yet). */
 export function tabletView(s: Setup): TabletView {
   const screenW = s.screen_w_px || 1920;
@@ -70,17 +87,14 @@ export function tabletView(s: Setup): TabletView {
     const frame = { x: 0, y: 0, w: screenW, h: screenH };
     return { unit: "px", surface: frame, frame, tablet: false, area: null, assumed: false, playfield: playfieldIn(screenW, screenH, frame), screen: { w: screenW, h: screenH } };
   }
-  const tw = s.tablet_w_mm;
-  const th = s.tablet_h_mm;
-  if (!tw || !th) {
+  const held = heldTablet(s);
+  if (!held) {
     // no tablet: the area on a plain surface a little larger than it
     const area = { x: aw * 0.125, y: ah * 0.125, w: aw, h: ah };
     const surface = { x: 0, y: 0, w: aw * 1.25, h: ah * 1.25 };
     return { unit: "mm", surface, frame: surface, tablet: false, area, assumed: false, playfield: playfieldIn(screenW, screenH, area), screen: { w: screenW, h: screenH } };
   }
-  const known = s.area_x_mm != null && s.area_y_mm != null;
-  const cx = known ? (s.area_x_mm as number) : tw / 2;
-  const cy = known ? (s.area_y_mm as number) : th / 2;
+  const { w: tw, h: th, x: cx, y: cy, known } = held;
   const area = { x: cx - aw / 2, y: cy - ah / 2, w: aw, h: ah };
   // an area reaching past the tablet's edge is drawn whole
   const x0 = Math.min(0, area.x);
@@ -128,8 +142,9 @@ export const handView = (s: Setup): TabletView => (s.device === "mouse" ? mouseV
 export function previewView(s: Setup): TabletView | null {
   const view = handView(s);
   if (s.device === "mouse" || view.area) return view;
-  if (!s.tablet_w_mm || !s.tablet_h_mm) return null;
-  const surface = { x: 0, y: 0, w: s.tablet_w_mm, h: s.tablet_h_mm };
+  const held = heldTablet(s);
+  if (!held) return null;
+  const surface = { x: 0, y: 0, w: held.w, h: held.h };
   return { ...view, unit: "mm", surface, frame: surface, tablet: true };
 }
 

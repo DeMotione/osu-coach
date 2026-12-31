@@ -3,7 +3,7 @@
 import type { Schemas } from "../api/client";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
-import { mm, mouseSpace, overEdge, ratio, size, tabletView, type TabletView } from "../lib/tablet";
+import { heldTablet, mm, mouseSpace, overEdge, ratio, size, tabletView, type TabletView } from "../lib/tablet";
 import { TabletDrawing } from "./TabletDrawing";
 
 type Setup = Schemas["SetupModel"];
@@ -35,10 +35,11 @@ export function AimSpace({ setup: s }: { setup: Setup }) {
     );
   }
   const view = tabletView(s);
-  const known = !!s.tablet_w_mm && !!s.tablet_h_mm;
+  const held = heldTablet(s);
+  const known = !!held;
   const over = overEdge(view);
   if (!view.area) {
-    const surface = known ? { x: 0, y: 0, w: s.tablet_w_mm as number, h: s.tablet_h_mm as number } : { x: 0, y: 0, w: 16, h: 10 };
+    const surface = held ? { x: 0, y: 0, w: held.w, h: held.h } : { x: 0, y: 0, w: 16, h: 10 };
     const empty: TabletView = { ...view, unit: "mm", surface, frame: surface, tablet: known };
     return (
       <div className={cx("aim-space", !known && "aim-space--unknown")}>

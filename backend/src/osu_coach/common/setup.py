@@ -19,6 +19,14 @@ class SetupModel(BaseModel):
     area_h_mm: float | None = Field(None, ge=1, le=500)
     area_x_mm: float | None = Field(None, ge=0, le=500, description="Area centre (OpenTabletDriver X).")
     area_y_mm: float | None = Field(None, ge=0, le=500, description="Area centre (OpenTabletDriver Y).")
+    area_rotation: float | None = Field(
+        None, ge=0, le=360, description="How far the area is turned on the tablet, degrees, as its driver has it."
+    )
+    tablet_driver: Literal["otd", "lazer"] | None = Field(
+        None,
+        description="Whose tablet area counts for a lazer player: OpenTabletDriver's or lazer's own. Null: whichever is "
+        "in use.",
+    )
     tablet_w_mm: float | None = Field(None, ge=10, le=600, description="The tablet's whole active area, width.")
     tablet_h_mm: float | None = Field(None, ge=10, le=600, description="The tablet's whole active area, height.")
     screen_w_px: int = Field(1920, ge=640, le=7680)
