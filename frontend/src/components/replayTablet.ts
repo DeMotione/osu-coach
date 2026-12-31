@@ -2,7 +2,7 @@
  * TabletArea.tsx), and the pen moving in the area, drawn every frame on a canvas over that svg, so a miss can be seen
  * as a movement of the hand. */
 import { C, type ChartTheme } from "../charts/palette";
-import { frameAt, type Playback } from "../lib/replay";
+import { cursorPath, frameAt, type Playback } from "../lib/replay";
 import { penAt } from "../lib/replayStats";
 import type { TabletView } from "../lib/tablet";
 import { drawingLayout, drawingOnBox } from "./tabletLayout";
@@ -40,23 +40,27 @@ export function drawPen(
   const X = (x: number) => d.ox + x * d.k;
   const Y = (y: number) => d.oy + y * d.k;
   const { playfield } = view;
-  const from = Math.max(0, frameAt(frames.t, t - (view.mouse ? MOUSE_TRAIL_MS : PEN_TRAIL_MS) * rate));
+  const trail = (view.mouse ? MOUSE_TRAIL_MS : PEN_TRAIL_MS) * rate;
   ctx.save();
   ctx.strokeStyle = theme.text;
   ctx.lineCap = "round";
   ctx.lineWidth = view.mouse ? 2.5 : 4;
   ctx.lineJoin = "round";
   const presses: { x: number; y: number; a: number }[] = [];
-  let p = penAt(frames.x[from], frames.y[from], playfield);
-  for (let i = from + 1; i <= to; i++) {
-    const q = penAt(frames.x[i], frames.y[i], playfield);
-    ctx.globalAlpha = 0.1 + 0.8 * ((i - from) / Math.max(1, to - from));
+  const strength = (age: number) => 0.1 + 0.8 * (1 - age);
+  const path = cursorPath(frames, t, trail);
+  let p = penAt(path[0].x, path[0].y, playfield);
+  for (const at of path.slice(1)) {
+    const q = penAt(at.x, at.y, playfield);
+    ctx.globalAlpha = strength(at.age);
     ctx.beginPath();
     ctx.moveTo(X(p.x), Y(p.y));
     ctx.lineTo(X(q.x), Y(q.y));
     ctx.stroke();
-    if (frames.keys[i] & 15 & ~frames.keys[i - 1]) presses.push({ ...q, a: ctx.globalAlpha });
     p = q;
+  }
+  for (let i = to; i > 0 && frames.t[i] >= t - trail; i--) {
+    if (frames.keys[i] & 15 & ~frames.keys[i - 1]) presses.push({ ...penAt(frames.x[i], frames.y[i], playfield), a: strength((t - frames.t[i]) / trail) });
   }
   const pressed = (frames.keys[to] & 15) !== 0;
   if (view.mouse) {
