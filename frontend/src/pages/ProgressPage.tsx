@@ -12,11 +12,11 @@ import { SkillTrends } from "../components/SkillTrends";
 import { cx } from "../lib/cx";
 import { setFocusSkill, useFocusSkill } from "../lib/focusSkill";
 import { fmt, int, isNum, isoDay, NONE, pct, shortLabel, signed } from "../lib/format";
-import { calendarSentence, playStats } from "../lib/playCalendar";
-import { ends, follows, isCurrent, type Period, periodDays, periodLabel, periodStart, startLabel, timeline } from "../lib/progressTime";
+import { playStats } from "../lib/playCalendar";
+import { ends, follows, isCurrent, type Period, periodDays, periodStart, startLabel, timeline } from "../lib/progressTime";
 import { moversSentence, skillTrends, trendSentence, weakestNow } from "../lib/skillTrends";
 import {
-  Button, ButtonLink, Card, ChartPanel, DateRangePicker, EmptyState, ErrorCard, Field, IconStar, IconTrend, LoadingPage, Numbers, Page, SectionHead,
+  Alert, Button, ButtonLink, Card, ChartPanel, DateRangePicker, EmptyState, ErrorCard, Field, IconStar, IconTrend, LoadingPage, Numbers, Page, SectionHead,
   Segmented, Select, Skeleton, Stat,
 } from "../shared";
 
@@ -165,11 +165,8 @@ function Newest({ rows, period, today }: { rows: PRow[]; period: Period; today: 
     <section className="card progress-page__wide progress-now">
       <div>
         <SectionHead title={NAMES[period][isCurrent(last.key, period, today) ? "now" : "newest"]}
-          hint={`The newest ${period} in your dates. Each number shows how much it changed since the ${period} before.`} />
-        <p className="progress-now__when">
-          {periodDays(last.key, today)}{before ? `, compared with ${before}.` : "."}
-          {last.few_plays && ` Only a few plays that ${period}, so the numbers are rough.`}
-        </p>
+          hint={`${periodDays(last.key, today)}.${before ? ` The small numbers show the change since ${before}.` : ""}`} />
+        {last.few_plays && <p className="progress-now__few">Only a few plays that {period}, so the numbers are rough.</p>}
       </div>
       <div className="progress-now__numbers">
         <Stat label="Comfort level" value={sr(last.comfort_stars)} note={change("comfort_stars", 2)}
@@ -202,17 +199,19 @@ function Skills({ data, today }: { data: Progress; today: Date }) {
   return (
     <section className="card progress-page__wide">
       <SectionHead title={title}
-        hint={`${measure} All rows use the same scale. Dashed lines skip ${period}s without plays. It opens with your focus from Overview. Click another skill to look at that one.`} />
+        hint={`${measure} All rows use the same scale. Dashed lines skip ${period}s without plays.`} />
       {meta.isPending ? (
         <Skeleton height={400} />
       ) : chosen ? (
         <>
           <SkillTrends trends={trends} period={period} inStars={inStars} chosen={chosen.key} onChoose={setFocusSkill} label={title} today={today} />
-          <p className="progress-page__note">
-            <span role="status">{trendSentence(chosen, rows, period, inStars, today)}</span>{" "}
-            {moversSentence(trends, inStars) ?? `Skill levels need 5 or more plays in a ${period}. Play more, or group by a shorter time.`}{" "}
-            {trends.length > 1 && "Click a skill to look at it."}
-          </p>
+          <Alert>
+            <p>
+              <strong>{chosen.label}</strong>{trendSentence(chosen, rows, period, inStars, today).slice(chosen.label.length)}{" "}
+              {moversSentence(trends, inStars) ?? `Skill levels need 5 or more plays in a ${period}. Play more, or group by a shorter time.`}{" "}
+              {trends.length > 1 && "Click a skill to look at it."}
+            </p>
+          </Alert>
         </>
       ) : (
         <EmptyState title={inStars ? "No star levels yet" : "No skill scores yet"}>
@@ -253,9 +252,6 @@ function StarRating({ rows, period, today }: { rows: PRow[]; period: Period; tod
         <h3>Star rating of each {period}</h3>
         {shown ? <Chart build={build} height={184} label={chartLabel(rows, period)} /> : <EmptyState title="No clean passes yet" />}
       </ChartPanel>
-      <p className="progress-page__text">
-        <ComfortSentence rows={rows} period={period} today={today} />
-      </p>
     </section>
   );
 }
@@ -264,22 +260,6 @@ function StarRating({ rows, period, today }: { rows: PRow[]; period: Period; tod
 function chartLabel(rows: PRow[], period: Period): string {
   const went = (key: "comfort_stars" | "max_stars_passed") => rows.flatMap((r) => (r[key] === null ? [] : [r[key].toFixed(2)])).join(", ") || "not known";
   return `Star rating by ${period}. Comfort level: ${went("comfort_stars")}. Hardest clean pass: ${went("max_stars_passed")}.`;
-}
-
-/** How the comfort level moved over the periods shown, from the first with enough plays. */
-function ComfortSentence({ rows, period, today }: { rows: PRow[]; period: Period; today: Date }) {
-  const latest = rows.findLast((r) => r.comfort_stars !== null);
-  if (!latest) return "No comfort level yet: it needs a few clean, finished plays.";
-  const solid = rows.filter((r) => !r.few_plays && r.comfort_stars !== null);
-  const e = ends(timeline(solid, period, (r) => r.comfort_stars));
-  const now = solid[solid.length - 1] ?? latest;
-  // the latest period, when it rests on a play or two, is said apart: the change is up to the latest solid one
-  const rough = latest !== now && ` ${NAMES[period][isCurrent(latest.key, period, today) ? "now" : "newest"]}: ${latest.comfort_stars!.toFixed(2)} SR from ${latest.plays} ${latest.plays === 1 ? "play" : "plays"}, so it is rough.`;
-  const gaps = timeline(rows, period, (r) => r.comfort_stars).some((p) => p[1] === null) && ` Dashed lines skip ${period}s without plays.`;
-  if (!e) return <><span>Your comfort level is {now.comfort_stars!.toFixed(2)} SR.</span> Play more {period}s to see where it goes.{gaps}{rough}</>;
-  const d = e.last - e.first;
-  const moved = Math.abs(d) < 0.1 ? "held steady" : `${d > 0 ? "rose" : "fell"} by ${Math.abs(d).toFixed(2)} stars`;
-  return <><span>Your comfort level {moved}</span> since {periodLabel(solid[0].key, today)}.{gaps}{rough}</>;
 }
 
 function WhenYouPlayed({ plays, today }: { plays: Map<string, number> | null; today: Date }) {
@@ -297,7 +277,6 @@ function WhenYouPlayed({ plays, today }: { plays: Map<string, number> | null; to
         <h3>Your last year, day by day</h3>
         {plays ? <PlayCalendar plays={plays} today={today} /> : <Skeleton height={160} />}
       </ChartPanel>
-      <p className="progress-page__text">{st && calendarSentence(st, today)}</p>
     </section>
   );
 }

@@ -71,7 +71,7 @@
   min-height: 0;
 }
 
-.progress-now__when {
+.progress-now__few {
   color: var(--text-2);
   line-height: 24px;
 }
@@ -102,25 +102,6 @@
 
 .progress-now__numbers .stat__note {
   line-height: 24px;
-}
-
-.progress-page__note,
-.progress-page__text {
-  color: var(--text-2);
-}
-
-.progress-page__note {
-  font-size: var(--t-base);
-  line-height: 20px;
-}
-
-.progress-page__text {
-  line-height: 24px;
-}
-
-.progress-page__note > span,
-.progress-page__text > span {
-  color: var(--text);
 }
 
 /* the line each number belongs to: comfort level, hardest clean pass */
@@ -166,7 +147,7 @@
 }
 
 .progress-plays .field {
-  width: 250px;
+  width: 320px;
 }
 
 .progress-plays .field .select {
@@ -308,10 +289,10 @@
     grid-column: 1 / -1;
   }
 
-  /* heading, numbers, chart and text of the two on the same lines */
+  /* heading, numbers and chart of the two on the same lines */
   .progress-page__half {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);
   }

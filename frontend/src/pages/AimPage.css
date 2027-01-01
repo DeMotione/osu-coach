@@ -50,6 +50,12 @@
   gap: var(--section-gap) var(--column-gap);
 }
 
+/* the headings stay in line when one has its button under it (#212) */
+.aim-jump .card__head {
+  align-content: start;
+  align-items: start;
+}
+
 .aim-jump__chart {
   display: flex;
   height: 360px;
@@ -231,9 +237,14 @@
 
   .aim-jump {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 2;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);
+  }
+
+  /* too few jumps to compare is said under a chart */
+  .aim__jumps:has(.verdict) .aim-jump {
+    grid-row: span 3;
   }
 }
 

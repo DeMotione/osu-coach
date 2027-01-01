@@ -12,7 +12,7 @@ import { Fact, Facts, TabletFacts } from "../components/Facts";
 import { JumpHeat, JumpHeatLegend } from "../components/JumpHeat";
 import { TabletHeat } from "../components/TabletHeat";
 import {
-  ANGLE_SHORT, averageAlong, clicksSay, distanceWord, jumpAngle, jumpDistance, jumpName, type JumpKind, overshoot, screenPart, timesAs, weakJumps,
+  ANGLE_SHORT, jumpAngle, jumpDistance, jumpName, type JumpKind, screenPart, timesAs,
 } from "../lib/aimWords";
 import { clickFilter, clicksCaption, starBounds } from "../lib/clicks";
 import { dayOf, utcRange, type DayRange } from "../lib/dateRange";
@@ -20,7 +20,7 @@ import { fmt, int, pct, signed } from "../lib/format";
 import { CLEAR_HEAT, lean } from "../lib/jumpMap";
 import { aimSpot } from "../lib/practise";
 import { handView, setupNote, tabletView, type TabletView } from "../lib/tablet";
-import { judge, type Judged, listed, MIN_NOTES, share, weakest } from "../lib/verdict";
+import { judge, type Judged, listed, share, weakest } from "../lib/verdict";
 import {
   BigAnswer, Button, ChartPanel, DateRangePicker, EmptyState, IconStar, IconWarn, Legend, type LegendItem, Page, PractiseLink, QueryView, RangeSlider,
   SectionHead, Segmented, SideNumber, Skeleton, Verdict,
@@ -48,12 +48,11 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
     [aim],
   );
   const quadrants = useMemo(() => judge(aim.quadrants.map((q) => ({ label: q.quadrant, rate: q.miss_rate, n: q.objects }))), [aim]);
-  const along = averageAlong(aim.distances, MIN_NOTES);
   return (
     <div className="aim">
-      <Answer groups={groups} kpis={aim.kpis} along={along} />
+      <Answer groups={groups} kpis={aim.kpis} />
       <div className="aim__jumps">
-        <DistanceCard groups={groups.distance} along={along} />
+        <DistanceCard groups={groups.distance} />
         <DirectionsCard groups={groups.direction} />
         <AnglesCard groups={groups.angle} />
       </div>
@@ -66,14 +65,12 @@ function AimBody({ aim }: { aim: Schemas["AimPage"] }) {
 const enough = (groups: Judged[]) => groups.some((g) => g.standing !== "few");
 
 /** The kind of jump that costs the most misses, whichever way the jumps are told apart, and the numbers behind it. */
-function Answer({ groups, kpis: k, along }: { groups: Groups; kpis: Schemas["AimPage"]["kpis"]; along: number | null }) {
+function Answer({ groups, kpis: k }: { groups: Groups; kpis: Schemas["AimPage"]["kpis"] }) {
   const kinds = Object.keys(groups) as JumpKind[];
   const cost = (g: Judged) => ((g.rate ?? 0) - (g.usual ?? 0)) * g.n;
   const worst = kinds
     .flatMap((kind) => weakest(groups[kind]).slice(0, 1).map((g) => ({ ...g, name: jumpName(kind, g.label) })))
     .sort((a, b) => cost(b) - cost(a))[0];
-  // the kind that costs the most misses needn't be the one missed most often
-  const highest = kinds.flatMap((kind) => weakest(groups[kind])).every((g) => (g.ratio ?? 0) <= (worst?.ratio ?? 0));
   return (
     <section className="card aim__wide">
       <SectionHead title="Your aim" hint="From all your analysed replays." />
@@ -81,51 +78,39 @@ function Answer({ groups, kpis: k, along }: { groups: Groups; kpis: Schemas["Aim
         tone={worst && "bad"}
         value={worst ? share(worst.rate) : pct(k.jump_miss_rate)}
         words={worst ? `of ${worst.name} missed` : "of jumps missed"}
-        note={
-          worst ? `${highest ? "Your weakest jumps" : "They cost you the most misses"}, ${timesAs(worst.ratio)} your average of ${share(worst.usual)}.`
-          : kinds.some((kind) => enough(groups[kind])) ? "No kind of jump stands out."
-          : "Not enough jumps yet to tell which kind you miss most."
-        }
+        note={!worst && !kinds.some((kind) => enough(groups[kind])) && "Not enough jumps yet to tell which kind you miss most."}
       >
-        {worst && <SideNumber value={pct(k.jump_miss_rate)} label="Jump miss rate" note="Of all jumps" />}
-        <SideNumber value={pct(k.near_miss_share, 0)} label="Near misses" hint="Misses that landed just outside the circle." note="Of your aim misses" />
+        {worst && <SideNumber value={pct(k.jump_miss_rate)} label="Jump miss rate" />}
+        <SideNumber value={pct(k.near_miss_share, 0)} label="Near misses" hint="Aim misses that landed just outside the circle." />
         <SideNumber
           value={signed(k.jump_along_pct, 1, "%")}
           label="Distance error"
-          hint="How far your clicks land from the note along the jump. Minus is a bit short, plus is past it."
-          note={k.jump_along_pct === null ? "Not enough jumps yet" : (distanceWord(along, k.jump_along_pct) ?? "Of the jump's length")}
+          hint="How far your clicks land from the note along the jump. In % of the jump's length: minus is a bit short, plus is past it."
+          note={k.jump_along_pct === null && "Not enough jumps yet"}
         />
       </BigAnswer>
     </section>
   );
 }
 
-/** One way to tell jumps apart: its chart and the sentence that says the answer. */
-function JumpCard({ kind, title, hint, groups, none, few, more, children }: {
+/** One way to tell jumps apart: its chart, where the red bars say which are a weak spot. */
+function JumpCard({ kind, title, hint, groups, few, children }: {
   kind: JumpKind;
   title: string;
   hint: string;
   groups: Judged[];
-  /** the sentence when nothing stands out: its first words, and the rest */
-  none: [string, string];
+  /** the sentence when there is nothing to compare yet */
   few: string;
-  /** what else there is to say */
-  more?: string | null;
   children: ReactNode;
 }) {
   const bad = weakest(groups);
-  const weak = bad.length > 0 ? weakJumps(kind, bad) : null;
   const practise = bad.length > 0 ? aimSpot(kind, bad[0].label) : null;
   const unsure = groups.some((g) => g.standing === "few" && g.rate !== null);
   return (
     <section className="card aim-jump">
-      <SectionHead title={title} hint={hint} actions={practise && <PractiseLink practise={practise} />} />
+      <SectionHead title={title} hint={unsure && enough(groups) ? `${hint}\nA number with a ? has too few jumps to tell.` : hint} actions={practise && <PractiseLink practise={practise} />} />
       <ChartPanel className="aim-jump__chart" legend={<Legend items={standings(groups)} />}>{children}</ChartPanel>
-      <Verdict tone={weak ? "bad" : enough(groups) ? "good" : "muted"}>
-        {weak ? <><strong>{weak.what}</strong>: {weak.more}</> : enough(groups) ? <><strong>{none[0]}</strong> {none[1]}</> : few}
-        {more && enough(groups) && ` ${more}`}
-        {unsure && enough(groups) && " A number with a ? has too few jumps to tell."}
-      </Verdict>
+      {!enough(groups) && <Verdict tone="muted">{few}</Verdict>}
     </section>
   );
 }
@@ -145,7 +130,7 @@ function standings(groups: Judged[]): LegendItem[] {
 const inWords = (what: string, groups: Judged[]) =>
   `Missed by ${what}. ${groups.filter((g) => g.rate !== null).map((g) => `${g.label} ${share(g.rate)}`).join(", ")}. Average ${share(averageOf(groups))}`;
 
-function DistanceCard({ groups, along }: { groups: Judged[]; along: number | null }) {
+function DistanceCard({ groups }: { groups: Judged[] }) {
   const build = useCallback((t: ChartTheme) => judgedBars({ groups, unit: "jumps", axisName: "Distance", describe: jumpDistance }, t), [groups]);
   return (
     <JumpCard
@@ -153,9 +138,7 @@ function DistanceCard({ groups, along }: { groups: Judged[]; along: number | nul
       title="By jump distance"
       hint="How often you miss a jump, by how far the note is from the one before. The distance is counted in circle widths."
       groups={groups}
-      none={["No jump length stands out.", "You miss about the same however far you jump."]}
       few="Not enough jumps yet to compare the distances."
-      more={overshoot(along)}
     >
       <Chart build={build} height={0} label={inWords("jump distance", groups)} />
     </JumpCard>
@@ -169,7 +152,6 @@ function DirectionsCard({ groups }: { groups: Judged[] }) {
       title="By jump direction"
       hint="How often you miss, by the direction you move in. Longer means more misses. The dashed ring is your average."
       groups={groups}
-      none={["No direction stands out.", "You miss about the same whichever way you move."]}
       few="Not enough jumps yet to compare the directions."
     >
       <DirectionWheel groups={groups} label={inWords("jump direction", groups)} />
@@ -190,7 +172,6 @@ function AnglesCard({ groups }: { groups: Judged[] }) {
       title="By angle between jumps"
       hint="How often you miss, by how sharp the turn is from one jump to the next."
       groups={groups}
-      none={["No kind of turn stands out.", "Sharp and wide jumps cost you about the same."]}
       few="Not enough jumps yet to compare the angles."
     >
       <Chart build={build} height={0} label={inWords("angle between jumps", short)} />
@@ -276,6 +257,12 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
   const view = useMemo(() => (setup.data ? tabletView(setup.data) : null), [setup.data]);
   const onScreen = !!view && !view.area;
   const surface = onScreen ? "screen" : "tablet";
+  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
+  const heat = useAimHeat(jumps ? "misses" : shown, filter, !jumps);
+  // what the colour means, while there is any
+  const pink = heat.data && hasSpots(heat.data)
+    ? `\nPink is where you miss ${shown === "misses" ? "your aim" : "slider ends"} clearly more often than your usual ${pct(heat.data.average)}. The pinker, the more.`
+    : "";
   const corner = weakest(quadrants)[0];
   const practise = !jumps && corner && aimSpot("quadrant", corner.label);
   const ways = { value: "over_under" as const, label: "Over / underaim" };
@@ -290,7 +277,7 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
         hint={
           jumps
             ? "The ring is the circle you had to click. Each dot is a jump you missed, where your closest click landed: past the circle (overaim) or short of it (underaim)."
-            : `Every small cell is a part of the playfield. "Whole ${surface}" shows where it lies on your ${surface}.`
+            : `Every small cell is a part of the playfield. "Whole ${surface}" shows where it lies on your ${surface}.${pink}`
         }
         actions={
           <>
@@ -314,26 +301,29 @@ function TabletHeatCard({ quadrants }: { quadrants: Judged[] }) {
       {jumps ? (
         <OverUnder setup={setup.data} error={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} />
       ) : (
-        <Places kind={shown} close={zoom === "close"} view={view} setup={setup.data} setupError={setup.error} retry={setup.refetch} dates={dates} plays={plays.length} corner={corner} />
+        <Places q={heat} kind={shown} close={zoom === "close"} view={view} setup={setup.data} setupError={setup.error} retry={setup.refetch} dated={!!dates} plays={plays.length} corner={corner} />
       )}
     </section>
   );
 }
 
+/** Whether a part of the playfield is missed clearly more often than usual: pink on the map. */
+const hasSpots = (d: Schemas["AimHeat"]) => d.notes > 0 && d.heat.some((h) => h >= CLEAR_HEAT);
+
 /** The notes or slider ends missed, where they are on the tablet (or the screen). */
-function Places({ kind, close, view, setup, setupError, retry, dates, plays, corner }: {
+function Places({ q, kind, close, view, setup, setupError, retry, dated, plays, corner }: {
+  q: ReturnType<typeof useAimHeat>;
   kind: HeatKind;
   close: boolean;
   view: TabletView | null;
   setup?: Schemas["SetupModel"];
   setupError: unknown;
   retry: () => unknown;
-  dates: DayRange | null;
+  /** days are chosen */
+  dated: boolean;
   plays: number;
   corner?: Judged;
 }) {
-  const filter = useMemo(() => (dates ? utcRange(dates) : {}), [dates]);
-  const q = useAimHeat(kind, filter);
   const misses = kind === "misses";
   const what = misses ? "notes" : "slider ends";
   const d = q.data;
@@ -348,12 +338,8 @@ function Places({ kind, close, view, setup, setupError, retry, dates, plays, cor
           <TabletHeat view={view} data={d} what={what} close={close} />
           <div className="aim__text">
             {d.notes === 0 ? (
-              <Verdict tone="muted">{dates ? `No ${what} in the plays of these days.` : `No ${what} yet.`}</Verdict>
-            ) : d.heat.some((h) => h >= CLEAR_HEAT) ? (
-              <Verdict tone="bad">
-                <strong>The pink spots are where you miss {misses ? "your aim" : what} clearly more often than your usual {pct(d.average)}.</strong> The pinker, the more.
-              </Verdict>
-            ) : (
+              <Verdict tone="muted">{dated ? `No ${what} in the plays of these days.` : `No ${what} yet.`}</Verdict>
+            ) : !hasSpots(d) && (
               <Verdict tone="good">
                 <strong>No spot stands out.</strong> You miss {misses ? "" : `${what} `}about as often all over the playfield, {pct(d.average)}.
               </Verdict>
@@ -451,7 +437,6 @@ function ClicksCard() {
   const q = useClicks(view, filter);
   const [low, high] = stars ?? bounds ?? [0, 0];
   const caption = q.data?.enough ? clicksCaption(q.data) : "";
-  const said = q.data?.enough ? clicksSay(q.data) : null;
   return (
     <section className="card clicks-card aim__half">
       <SectionHead
@@ -487,13 +472,6 @@ function ClicksCard() {
       ) : (
         <NoDrawing error={q.error} retry={q.refetch} />
       )}
-      <div className="aim__text">
-        {said && (
-          <Verdict tone="info">
-            <strong>{said.where}</strong> {said.misses}
-          </Verdict>
-        )}
-      </div>
     </section>
   );
 }

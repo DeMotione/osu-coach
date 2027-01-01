@@ -200,8 +200,8 @@ function YourLevel({ ov }: { ov: Overview }) {
         title="Your level"
         hint={
           inStars
-            ? "Star Levels measures each skill against the maps themselves, so your level is not set by hand. To set it, switch to Comfort Score in Settings."
-            : "The star rating your numbers are measured around. If it's off (e.g. you only played easy maps lately), set it by hand."
+            ? "It comes from your replays of the last 30 days, at least your newest 15. To set it by hand, switch to Comfort Score in Settings."
+            : "The star rating your numbers are measured around. It comes from your replays of the last 30 days, at least your newest 15, unless you set it by hand."
         }
       />
       <Numbers spread>
@@ -240,7 +240,7 @@ function WhyYouMiss({ ov }: { ov: Overview }) {
     <section className="card overview__misses">
       <SectionHead
         title="Why you miss"
-        hint="What went wrong at each miss, as a share of all your misses."
+        hint={`What went wrong at each miss, as a share of all your misses.${split ? "\n1.0x expected: you miss as often as expected at your level. Higher means more misses." : ""}`}
         actions={main?.skill && <ButtonLink to={practiseUrl({ skill: main.skill })}>{main.practise}</ButtonLink>}
       />
       {!top || !main ? (

@@ -257,11 +257,13 @@ export interface DayFilter {
   until?: string;
 }
 
-/** Where on the playfield the notes (or slider ends) were missed, as a share of what was there (#199). */
-export const useAimHeat = (kind: Schemas["AimHeat"]["kind"], filter: DayFilter = {}) =>
+/** Where on the playfield the notes (or slider ends) were missed, as a share of what was there (#199). ``enabled``: false while another map is
+ * shown. */
+export const useAimHeat = (kind: Schemas["AimHeat"]["kind"], filter: DayFilter = {}, enabled = true) =>
   useQuery({
     ...page(`aim-heat:${kind}`, () => unwrap(api.GET("/api/profile/aim-heat", { params: { query: { kind, ...filter } } }))),
     queryKey: [...keys.profile, `aim-heat:${kind}`, filter],
+    enabled,
     placeholderData: keepPreviousData,
   });
 
