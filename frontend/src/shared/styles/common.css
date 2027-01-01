@@ -14,6 +14,17 @@ input[type="range"] {
   }
 }
 
+/* the same without motion: the whole bar fades in and out (a piece standing still reads as progress, #227) */
+@keyframes bar-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
 @keyframes shimmer {
   from {
     background-position: 200% 0;
