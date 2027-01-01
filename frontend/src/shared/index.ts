@@ -14,6 +14,7 @@ export * from "./ui/Dialog";
 export * from "./ui/fields";
 export * from "./ui/Hint";
 export * from "./ui/layout";
+export * from "./ui/PartyArt";
 export * from "./ui/RangeSlider";
 export * from "./ui/Slider";
 export * from "./ui/states";

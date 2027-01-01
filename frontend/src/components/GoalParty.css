@@ -1,0 +1,82 @@
+/* components/GoalParty.css: the styles of GoalParty.tsx (#165) */
+
+.dialog.goal-party {
+  width: min(100% - 32px, 540px);
+}
+
+.goal-party .dialog__foot {
+  flex-wrap: wrap;
+}
+
+/* the way there and the party are as tall as each other: the dialog doesn't jump between them */
+.goal-party__stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-4);
+  min-height: 350px;
+}
+
+.goal-party__skill {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+}
+
+.goal-party__numbers {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--s-3);
+}
+
+.goal-party__numbers .stat__value {
+  font-size: var(--t-xl);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal-party__numbers .star {
+  width: 15px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+.goal-party__climb {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.goal-party__target {
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.goal-party__line {
+  fill: none;
+  stroke: var(--dot, var(--accent));
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goal-party__day,
+.goal-party__head {
+  fill: var(--dot, var(--accent));
+}
+
+.goal-party__head {
+  stroke: var(--ground);
+  stroke-width: 3;
+  transition: r var(--dur) var(--ease-spring);
+}
+
+.goal-party__feat {
+  margin: 0;
+  font-size: var(--t-lg);
+  text-align: center;
+  text-wrap: balance;
+}

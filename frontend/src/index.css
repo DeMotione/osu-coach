@@ -28,6 +28,7 @@
 @import "./shared/ui/Dialog.css";
 @import "./shared/ui/Cover.css";
 @import "./shared/ui/AnalysingArt.css";
+@import "./shared/ui/PartyArt.css";
 @import "./pages/ProgressPage.css";
 @import "./components/NewPlayNotice.css";
 @import "./components/StageNav.css";
@@ -55,6 +56,7 @@
 @import "./components/MapPoolTrain.css";
 @import "./components/MapPoolRoute.css";
 @import "./components/AddGoalDialog.css";
+@import "./components/GoalParty.css";
 @import "./pages/TipsPage.css";
 @import "./pages/SkillsPage.css";
 @import "./pages/PracticePage.css";

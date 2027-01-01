@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { atTop, cannotReturn, dayWords, goalFor, goalNumber, goalProblem, goalWords, listWords, nextGoals, nextTarget, paceWords, startSkill } from "./goals";
+import { atTop, cannotReturn, dayWords, goalFeat, goalFor, goalNumber, goalProblem, goalStory, goalWords, listWords, nextGoals, nextTarget, paceWords, startSkill } from "./goals";
 
 type Goal = Schemas["GoalOut"];
 type Skill = Schemas["SkillValue"];
@@ -107,5 +107,29 @@ describe("bringing a removed goal back", () => {
     expect(cannotReturn(goal("aim", "paused", { current: null }))).toMatch(/paused/);
     expect(cannotReturn(goal("aim", "no data", { current: null }))).toMatch(/no level/);
     expect(cannotReturn(goal("aim", "done", { current: 80 }))).toMatch(/past its target/);
+  });
+});
+
+describe("the story of a reached goal (#231)", () => {
+  const reached = (extra = {}) => goal("aim", "done", { label: "Jumps", unit: "stars", start: 6.5, target: 7.1, created: "2026-11-20", deadline: "2026-12-20", done: "2026-11-26", ...extra });
+  const points = [["2026-11-18", 6.9], ["2026-11-20", 6.6], ["2026-11-22", 6.7], ["2026-11-24", null], ["2026-11-25", 6.9], ["2026-11-26", 7.2], ["2026-12-01", 5.5]]
+    .map(([day, score]) => ({ day: day as string, score: score as number | null }));
+
+  it("goes from the start over the days played to the target, and leaves out what came before and after", () => {
+    expect(goalStory(reached(), points)).toEqual([
+      { day: "2026-11-20", value: 6.5 }, { day: "2026-11-22", value: 6.7 }, { day: "2026-11-25", value: 6.9 }, { day: "2026-11-26", value: 7.1 },
+    ]);
+  });
+
+  it("is only the start and the target without days between them, and only the target without a start", () => {
+    expect(goalStory(reached({ done: "2026-11-20" }), points).map((s) => s.value)).toEqual([6.5, 7.1]);
+    expect(goalStory(reached({ start: null })).map((s) => s.value)).toEqual([7.1]);
+  });
+
+  it("is told in one sentence", () => {
+    expect(goalFeat(reached())).toBe("Jumps went from 6.5 to 7.1 stars in 6 days, 24 days early.");
+    expect(goalFeat(reached({ done: "2026-11-20" }))).toBe("Jumps went from 6.5 to 7.1 stars on the day you set the goal.");
+    expect(goalFeat(reached({ start: 7.1, done: "2026-12-21" }))).toBe("Jumps reached 7.1 stars in 31 days.");
+    expect(goalFeat(reached({ unit: "score", start: 52, target: 60, done: "2026-11-21" }))).toBe("Jumps went from 52 to 60 points in 1 day, 29 days early.");
   });
 });
