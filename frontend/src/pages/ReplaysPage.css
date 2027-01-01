@@ -114,11 +114,10 @@
 
 .replays__which .segmented__option:is(:hover, .checked) { color: var(--text); }
 
-.replays__use { min-height: 42px; color: var(--text-2); font-size: var(--t-base); line-height: 21px; }
-
 .replays__go .btn--primary { padding: 0 var(--s-5); }
 
-.replays__estimate { flex: 1 1 220px; color: var(--text-2); font-size: var(--t-base); line-height: 20px; overflow-wrap: anywhere; }
+/* a line of its own, above the button */
+.replays__estimate { flex: 1 1 100%; color: var(--text-2); font-size: var(--t-base); line-height: 20px; overflow-wrap: anywhere; }
 
 .replays__estimate strong { color: var(--text); font-weight: 400; }
 
@@ -209,8 +208,6 @@
     .replay-step__head > .trail--down { bottom: -16px; }
 
     .replays .dropzone--plain { height: 72px; }
-
-    .replays__use { min-height: 21px; }
   }
 }
 

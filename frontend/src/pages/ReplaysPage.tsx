@@ -102,8 +102,7 @@ const FOLDER_HELP: Record<Settings["client"], string> = {
   lazer: "osu!lazer's own replays are read from its data folder (usually %APPDATA%\\osu) without any folder here; replays you export from the results screen land in <lazer data>/exports.",
 };
 
-const FIND_HINT =
-  "Your replays come from your osu! installs, and from the folders and files you add here. Your newest 1,000 replays are read. Added files are kept: a replay added twice counts once. Add the .osu maps too if they aren't on this computer; missing maps are downloaded.";
+const FIND_HINT = "Your newest 1,000 replays are read, from your osu! installs and what you add here.";
 
 /** The time now, looked at again every half minute: "scanned just now" doesn't stay true. */
 function useNow(): number {
@@ -282,13 +281,9 @@ function AddFolder({ help, onAdd }: { help: string; onAdd: (folder: string) => v
 /** The selection's answers when none of the scanned replays can be analysed: their message says why. */
 const NO_REPLAYS = ["no_replays", "no_recent_replays", "other_version"];
 
+/** What "Replays to use" means, a line each (#211). */
 const ANALYSE_HINT =
-  "Player, Played and Replays to read pick the replays before anything is analysed, newest first: fewer are quicker, and closer to how you play now. Last session is your newest replay and the ones before it with less than an hour between plays. Analyse new plays automatically: while osu! coach is open, a replay osu! saves after a play is analysed with these choices, and the pages update by themselves.";
-
-const USE_TEXT: Record<Settings["replay_set"], string> = {
-  all: "Every play counts, including fails and retries.",
-  best: "Only passed plays, and only your best one for each beatmap and speed mod. Highest score wins, accuracy breaks ties.",
-};
+  "All: every play counts, including fails and retries.\nBest: only your best pass of each map and speed mod.";
 
 function AnalyseStep({ settings }: { settings: Settings }) {
   const meta = useMeta();
@@ -399,7 +394,6 @@ function AnalyseStep({ settings }: { settings: Settings }) {
               />
             </div>
           </div>
-          <p className="replays__use">{USE_TEXT[settings.replay_set]}</p>
           <Switch checked={settings.auto_analyse} onChange={(v) => patch.mutate({ auto_analyse: v })} label="Analyse new plays automatically" />
           {patch.isError && <Alert tone="bad">{patch.error.message}</Alert>}
           {selection.error && !busy && <Alert tone="bad">{selection.error.message}</Alert>}
@@ -407,10 +401,10 @@ function AnalyseStep({ settings }: { settings: Settings }) {
         </>
       )}
       <div className="replays__go">
+        {sel && sel.replays > 0 && <Estimate sel={sel} online={online} who={chosen === "*" ? "all players" : chosen || "(no name)"} />}
         <Button variant="primary" disabled={busy || !sel || sel.replays === 0} onClick={() => void analyse()}>
           Analyse replays
         </Button>
-        {sel && sel.replays > 0 && <Estimate sel={sel} online={online} who={chosen === "*" ? "all players" : chosen || "(no name)"} />}
       </div>
       <JobStatus
         job={analysis.job}

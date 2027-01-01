@@ -169,10 +169,12 @@ test.describe("after the setup", () => {
     await page.getByRole("row", { name: /Miraie/ }).click();
     await page.getByRole("button", { name: "Detailed map analysis" }).click();
     await expect(page).toHaveURL(/\/check\?path=/);
-    await expect(page.getByRole("heading", { name: "Misses and combo breaks" })).toBeVisible({ timeout: 120_000 });
-    await expect(page.getByText(/30 misses/)).toBeVisible();
+    const timing = page.locator(".card", { has: page.getByRole("heading", { name: "Timing through the map" }) });
+    await expect(timing).toBeVisible({ timeout: 120_000 });
+    await expect(timing.locator(".stat", { hasText: "Misses / breaks" })).toContainText("30");
+    // the misses are on the timeline and the chart, not in a list of their own (#211)
+    await expect(page.getByRole("heading", { name: "Misses and combo breaks" })).toHaveCount(0);
     await expect(page.getByLabel("Only plays of this map")).toBeChecked();
-    await expect(page.getByRole("heading", { name: "Timing through the map" })).toBeVisible();
     expect(await layoutProblems(page)).toEqual([]);
   });
 

@@ -68,7 +68,7 @@
   line-height: 20px;
   box-shadow: var(--elev-3);
   pointer-events: none;
-  white-space: normal;
+  white-space: pre-line; /* a hint's "\n" starts a new line */
 }
 
 /* more than a sentence: what a chart's row says */

@@ -38,6 +38,21 @@ export function clicksCaption(c: Schemas["Clicks"]): string {
   );
 }
 
+/** The same in short, for one play (Detailed Map Analysis, #211). */
+export function clicksHint(c: Schemas["Clicks"]): string {
+  const s = c.enough ? c.summary : null;
+  if (c.view === "movement") {
+    const along = s?.mean_r[0] ?? 0;
+    const average = s ? `\nAverage: ${Math.abs(along).toFixed(2)} radii ${along < 0 ? "short" : "too far"}.` : "";
+    return `Your jumps, turned so they all go right. Right of the centre: too far. Left: fell short.${average}`;
+  }
+  const [x, y] = [s?.mean_px[0] ?? 0, s?.mean_px[1] ?? 0];
+  const average = s
+    ? `\nAverage: ${Math.abs(x).toFixed(1)} px ${x < 0 ? "left" : "right"}, ${Math.abs(y).toFixed(1)} px ${y < 0 ? "above" : "below"}.`
+    : "";
+  return `Each dot is a click, seen from the centre of its note. Red: aim misses.${average}`;
+}
+
 type Play = Pick<Schemas["AnalysedReplay"], "stars" | "played_at">;
 
 /** The star ratings of the plays, out to a tenth: the ends of the star slider (null without any). */

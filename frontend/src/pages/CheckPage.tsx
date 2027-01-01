@@ -11,9 +11,8 @@ import { ClicksView } from "../components/Clicks";
 import { OpenInLazer } from "../components/OpenInLazer";
 import { ReplayPicker } from "../components/ReplayPicker";
 import { ReplayView } from "../components/ReplayPlayer";
-import { clicksCaption } from "../lib/clicks";
+import { clicksHint } from "../lib/clicks";
 import { clock, fmt, int, localTime, pct, signed } from "../lib/format";
-import { Md } from "../lib/markdown";
 import { useReplays } from "../lib/replaySearch";
 import { Alert, Button, ButtonAnchor, ButtonLink, Card, ChartPanel, DataTable, Dialog, Dropzone, EmptyState, ErrorCard, IconArrowLeft, IconExternal, IconMagnify, IconPlay, Page, Row, Skeleton, Spinner, Stat, Switch, Tiles } from "../shared";
 
@@ -187,49 +186,13 @@ export default function CheckPage() {
 }
 
 function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }) {
-  const s = r.summary;
   return (
     <>
-      <Card
-        title="Misses and combo breaks"
-        hint="One row per miss or combo break, in map order. Time = where it is in the map (type it into the osu! editor to jump there); Reason = why it was missed."
-      >
-        <ul className="list list--bullets">
-          {s.verdict.map((v) => (
-            <li key={v}>
-              <Md>{v}</Md>
-            </li>
-          ))}
-        </ul>
-        {!s.sim_exact && (
-          <p className="small muted">
-            The re-simulation differs a little from the result stored in the replay ({pct(s.sim_agreement ?? 0)} agreement), so times may be
-            slightly off.
-          </p>
-        )}
-        {r.events.length ? (
-          <DataTable
-            label="Misses and combo breaks"
-            rows={r.events}
-            rowKey={(e, i) => `${e.time}-${i}`}
-            maxHeight={380}
-            columns={[
-              { key: "t", header: "Time", cell: (e) => <code>{e.timestamp}</code>, value: (e) => e.time, title: "Map time as the osu! editor shows it (mm:ss:mmm)." },
-              { key: "what", header: "What", cell: (e) => e.what },
-              { key: "why", header: "Reason", cell: (e) => e.reason_label },
-              { key: "detail", header: "Detail", cell: (e) => e.detail, wrap: true },
-              { key: "pattern", header: "Pattern", cell: (e) => e.pattern || "–" },
-            ]}
-          />
-        ) : (
-          <Alert tone="good">No misses and no combo breaks in this play.</Alert>
-        )}
-      </Card>
       {r.sections.length > 0 && (
         <Card
-          title="Where they cluster — parts to practise"
+          title="Where your misses cluster — parts to practise"
           hint="Each part starts a measure before the first miss and ends just after the last one, on the notes of the map, so you can cut it out exactly."
-          foot="How to practise a part: open the map in the editor and use File → Create a new difficulty (stable copies the current notes into it — delete everything outside the two times; lazer: copy the notes between the times first, then paste them into the new difficulty). Play the part with the same mods and speed until it is clean, then play the whole map again and open the new replay here: the table of your plays shows whether it helped."
+          foot="How to practise: copy the part into a new difficulty in the editor and play it with the same mods until it is clean. Then play the whole map again."
         >
           <ul className="list">
             {r.sections.map((x) => (
@@ -246,16 +209,16 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
           </ul>
         </Card>
       )}
-      {r.timing && <TimingCard tm={r.timing} />}
+      {r.timing && <TimingCard tm={r.timing} exact={r.summary.sim_exact} />}
       <MapPlaysCard plays={r.map_plays} onOpen={onOpen} />
       {r.clicks_screen && r.clicks_movement && (
         <Row>
           <Card className="clicks-card" title="Where your clicks land — on screen"
-            hint={withCaption("Every hit and aim miss of this play, in circle radii from the note's centre.", r.clicks_screen)}>
+            hint={clicksHint(r.clicks_screen)}>
             <ClicksView clicks={r.clicks_screen} />
           </Card>
           <Card className="clicks-card" title="Where your clicks land — along the jump"
-            hint={withCaption("The jumps of this play, turned so every jump goes right: over- and undershoot.", r.clicks_movement)}>
+            hint={clicksHint(r.clicks_movement)}>
             <ClicksView clicks={r.clicks_movement} />
           </Card>
         </Row>
@@ -264,7 +227,11 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
   );
 }
 
-function TimingCard({ tm }: { tm: Schemas["PlayTiming"] }) {
+const TIMING_HINT =
+  "Each dot is a hit: above 0 late, below early. Pink line: your average. Dotted lines: the 300 window.\nRed ×: miss. Triangle: combo break.\nDrag the handles below to zoom in.";
+
+/** ``exact``: the analysis gets back the very result stored in the replay, so its times are right too. */
+function TimingCard({ tm, exact }: { tm: Schemas["PlayTiming"]; exact: boolean }) {
   const end = Math.ceil(tm.length_ms / 1000) * 1000;
   const [range, setRange] = useState<[number, number]>([0, end]);
   const build = useCallback((t: ChartTheme) => playTimingChart(tm, t), [tm]);
@@ -282,7 +249,7 @@ function TimingCard({ tm }: { tm: Schemas["PlayTiming"] }) {
   return (
     <Card
       title="Timing through the map"
-      hint="Map time along the bottom. Each dot is one hit; the pink line is your running average (above 0 = late). Dotted lines: the 300 window. Red ×: misses, triangles: combo breaks without a miss. Drag the handles below the chart (or scroll on it) to zoom into a section."
+      hint={exact ? TIMING_HINT : `${TIMING_HINT}\nThis play's times may be slightly off.`}
     >
       <Tiles n={4}>
         <Stat label={zoomed ? "Hits in range" : "Hits"} value={int(st.n)} note={zoomed ? `${clockMs(range[0])} – ${clockMs(range[1])}` : "whole map"} />
@@ -349,9 +316,4 @@ function MapPlaysCard({ plays, onOpen }: { plays: Schemas["MapPlays"]; onOpen: (
       )}
     </Card>
   );
-}
-
-/** A clicks card's hint: what it shows, then how to read it with this play's numbers. */
-function withCaption(hint: string, clicks: Schemas["Clicks"]): string {
-  return clicks.enough ? `${hint}\n\n${clicksCaption(clicks)}` : hint;
 }
