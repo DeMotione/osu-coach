@@ -48,7 +48,7 @@ test.describe("In line (#210)", () => {
           expect(rows).toHaveLength(8);
           expect(rows.slice(4)).toEqual(rows.slice(0, 4));
         }
-        const switches = await edges(page, "main .switch");
+        const switches = await edges(page, ".settings-pair .switch");
         expect(switches).toHaveLength(2);
         expect(switches[1].top).toBe(switches[0].top);
       });

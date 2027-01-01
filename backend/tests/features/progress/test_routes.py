@@ -202,6 +202,9 @@ def test_a_reached_goal_is_marked_done(analysed):
     g = analysed.get("/api/goals").json()
     assert g["open"] == [] and g["done"][0]["id"] == "g1" and g["done"][0]["state"] == "done"
     assert load_settings(ws.cache_dir)["goals"][0]["done"] == TODAY.isoformat()
+    # and it can go, like an open one (#231)
+    assert analysed.delete("/api/goals/g1").json()["done"] == []
+    assert load_settings(ws.cache_dir)["goals"] == []
 
 
 def test_old_lower_level_accuracy_goal_is_paused_and_new_goal_uses_new_scale(analysed):

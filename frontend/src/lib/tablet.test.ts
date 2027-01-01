@@ -93,3 +93,21 @@ describe("the view of a mouse", () => {
     expect([at(30), at(29), at(122), at(123)].map((v) => v && pastEdge(v))).toEqual([false, true, false, true]);
   });
 });
+
+describe("an area turned in the tablet driver", () => {
+  const AREA = { area_w_mm: 56, area_h_mm: 42, tablet_w_mm: 152, tablet_h_mm: 95 };
+  const middle = (over: object) => {
+    const v = tabletView(setup({ ...AREA, ...over }));
+    const a = v.area!;
+    return { tablet: [v.surface.w, v.surface.h], area: [a.w, a.h], at: [a.x + a.w / 2, a.y + a.h / 2].map((n) => +n.toFixed(2)) };
+  };
+
+  it("is drawn upright on the tablet as it lies in front of the player", () => {
+    expect(middle({ area_x_mm: 34, area_y_mm: 25 })).toEqual({ tablet: [152, 95], area: [56, 42], at: [34, 25] });
+    // the same place near the top edge, set in OpenTabletDriver and in lazer with the tablet turned either way
+    expect(middle({ area_x_mm: 131.5, area_y_mm: 27, area_rotation: 90 })).toEqual({ tablet: [95, 152], area: [56, 42], at: [27, 20.5] });
+    expect(middle({ area_x_mm: 23.31, area_y_mm: 64.99, area_rotation: 270 })).toEqual({ tablet: [95, 152], area: [56, 42], at: [30.01, 23.31] });
+    expect(middle({ area_x_mm: 34, area_y_mm: 25, area_rotation: 180 })).toEqual({ tablet: [152, 95], area: [56, 42], at: [118, 70] });
+    expect(middle({ area_x_mm: 34, area_y_mm: 25, area_rotation: 3 }).at).toEqual([34, 25]); // a few degrees: not drawn
+  });
+});

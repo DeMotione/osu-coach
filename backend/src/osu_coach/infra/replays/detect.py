@@ -13,7 +13,7 @@ import getpass
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -205,8 +205,13 @@ def is_osu_running() -> bool:
 def is_osu_open() -> bool:
     """Whether either osu! (stable, also under Wine, or lazer) runs, cheap enough to ask every few seconds: no
     program is started for it, as :func:`is_osu_running` does. False where it can't be told (macOS)."""
+    return is_open(lambda name: name in ("osu!", "osu!.exe"))
+
+
+def is_open(called: Callable[[str], bool]) -> bool:
+    """Whether a program runs whose file name (in lower case; Linux keeps its first 15 characters) is ``called`` so."""
     try:
-        return any(name.lower() in ("osu!", "osu!.exe") for name in _program_names())
+        return any(called(name.lower()) for name in _program_names())
     except Exception:  # noqa: BLE001
         return False
 

@@ -1,0 +1,14 @@
+/* components/DeviceCheck.css: the styles of DeviceCheck.tsx (#165) */
+
+.dialog.device-check { width: min(100% - 32px, 620px); }
+
+.device-check .dialog__body { display: grid; gap: var(--s-5); }
+
+.device-check__source { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+
+.device-check__name { margin: 0; font-family: var(--font-display); font-size: var(--t-lg); font-weight: 600; }
+
+.device-check__source .apply-status { margin: 0; }
+
+/* on a phone the two buttons go under each other */
+.device-check .dialog__foot { flex-wrap: wrap; }

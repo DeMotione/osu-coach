@@ -1,4 +1,4 @@
-import { type CSSProperties, type MouseEvent, useCallback, useMemo, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "../api/client";
@@ -7,13 +7,14 @@ import { Chart } from "../charts/Chart";
 import { chartTheme, type ChartTheme } from "../charts/palette";
 import { goalColor, goalsChart } from "../charts/progress";
 import { AddGoalDialog } from "../components/AddGoalDialog";
+import { GoalParty } from "../components/GoalParty";
 import { GoalValue } from "../components/GoalValue";
 import { cx } from "../lib/cx";
 import { atTop, cannotReturn, dayCount, dayWords, goalNumber, goalWords, listWords, nextGoals } from "../lib/goals";
 import { PRACTISABLE, type PractiseSkill } from "../lib/practise";
 import { useTheme } from "../lib/theme";
 import {
-  Alert, BigAnswer, Button, ButtonLink, ChartPanel, EmptyState, ErrorCard, IconFolder, IconPlus, IconTrash, LoadingPage, Page, PractiseLink, SectionHead, Stat,
+  Alert, BigAnswer, Button, ButtonLink, ChartPanel, EmptyState, ErrorCard, IconFolder, IconPlus, IconTrash, IconTrophy, LoadingPage, Page, PractiseLink, SectionHead, Stat,
   StepCircle, useBubble,
 } from "../shared";
 
@@ -45,9 +46,11 @@ function GoalsBody({ goals }: { goals: Goals }) {
   const asked = search.get("add"); // "Make this a goal" on another page: /goals?add=accuracy
   const [adding, setAdding] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const [party, setParty] = useState<Goal | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { dark } = useTheme();
   const add = useAddGoal();
   const remove = useRemoveGoal();
 
@@ -124,13 +127,21 @@ function GoalsBody({ goals }: { goals: Goals }) {
             </EmptyState>
           )}
         </section>
-        {some && <YourGoals goals={goals} chosen={chosen} onChoose={setPicked} onRemove={removeGoal} busy={busy} />}
+        {some && <YourGoals goals={goals} chosen={chosen} onChoose={setPicked} onRemove={removeGoal} onCelebrate={setParty} busy={busy} />}
         {goals.history.length > 0 && <DayByDay goals={goals} chosen={chosen} />}
         {goals.has_profile && <Plan goals={goals} onMade={() => setNotice(null)} />}
       </div>
       {open && (
         <AddGoalDialog goals={goals} asked={asked} busy={saving} error={saveError} onPick={() => setSaveError(null)} onClose={close}
           onSave={(goal, old) => void save(goal, old)} />
+      )}
+      {party && (
+        <GoalParty goal={party} points={goals.history.find((h) => h.goal_id === party.id)?.points} color={goalColor(party.skill, chartTheme(dark))} busy={busy}
+          onClose={() => setParty(null)}
+          onRemove={() => {
+            setParty(null);
+            removeGoal(party);
+          }} />
       )}
     </>
   );
@@ -182,9 +193,9 @@ function NoGoals({ goals }: { goals: Goals }) {
   );
 }
 
-/** "Removed your goal for Jumps." and Undo: the goal is added again, or why it can't be. */
+/** "Removed your goal for Jumps." and Undo: the goal is added again, or why it can't be. A reached one is over: well done. */
 function Removed({ goal, error, busy, onUndo }: { goal: Goal; error?: string; busy: boolean; onUndo: () => void }) {
-  const gone = cannotReturn(goal);
+  const gone = goal.state === "done" ? "You reached it, well done!" : cannotReturn(goal);
   return (
     <div className="goals__removed">
       <p className={error ? "goals__bad" : undefined}>{error ?? `Removed your goal for ${goal.label}.${gone ? ` ${gone}` : ""}`}</p>
@@ -194,11 +205,13 @@ function Removed({ goal, error, busy, onUndo }: { goal: Goal; error?: string; bu
 }
 
 /** Every goal and how it is going: the open ones, then the ones reached. */
-function YourGoals({ goals, chosen, onChoose, onRemove, busy }: {
+function YourGoals({ goals, chosen, onChoose, onRemove, onCelebrate, busy }: {
   goals: Goals;
   chosen: string | null;
   onChoose: (id: string | null) => void;
   onRemove: (goal: Goal) => void;
+  /** a reached goal's party, where it can be removed */
+  onCelebrate: (goal: Goal) => void;
   busy: boolean;
 }) {
   const charted = new Set(goals.history.map((h) => h.goal_id));
@@ -221,13 +234,13 @@ function YourGoals({ goals, chosen, onChoose, onRemove, busy }: {
               <th scope="col">Progress</th>
               <th scope="col" className="num">By</th>
               <th scope="col" className="num">Status</th>
-              <th scope="col"><span className="visually-hidden">Practise or remove</span></th>
+              <th scope="col"><span className="visually-hidden">Practise, celebrate or remove</span></th>
             </tr>
           </thead>
           <tbody>
             {[...goals.open, ...goals.done].map((g) => (
               <GoalRow key={g.id} goal={g} charted={charted.has(g.id)} chosen={g.id === chosen} busy={busy}
-                onChoose={() => onChoose(g.id === chosen ? null : g.id)} onRemove={() => onRemove(g)} />
+                onChoose={() => onChoose(g.id === chosen ? null : g.id)} onRemove={() => onRemove(g)} onCelebrate={() => onCelebrate(g)} />
             ))}
           </tbody>
         </table>
@@ -262,7 +275,7 @@ function pausedWhy(goal: Goal): string {
   }
 }
 
-function GoalRow({ goal, charted, chosen, busy, onChoose, onRemove }: {
+function GoalRow({ goal, charted, chosen, busy, onChoose, onRemove, onCelebrate }: {
   goal: Goal;
   /** it has a line in the chart: a click shows only that */
   charted: boolean;
@@ -270,6 +283,7 @@ function GoalRow({ goal, charted, chosen, busy, onChoose, onRemove }: {
   busy: boolean;
   onChoose: () => void;
   onRemove: () => void;
+  onCelebrate: () => void;
 }) {
   const { dark } = useTheme();
   const { unit, state } = goal;
@@ -322,7 +336,11 @@ function GoalRow({ goal, charted, chosen, busy, onChoose, onRemove }: {
               <span>Practise this<span className="visually-hidden">, {goal.label}</span></span>
             </PractiseLink>
           )}
-          {!done && <RemoveButton label={goal.label} disabled={busy} onClick={onRemove} />}
+          {done ? (
+            <RowButton name={`Celebrate your goal for ${goal.label}`} says="You did it! See how, then remove it" cheer disabled={busy} onClick={onCelebrate}><IconTrophy /></RowButton>
+          ) : (
+            <RowButton name={`Remove the goal for ${goal.label}`} says="Remove this goal" disabled={busy} onClick={onRemove}><IconTrash /></RowButton>
+          )}
         </div>
       </td>
     </tr>
@@ -331,15 +349,23 @@ function GoalRow({ goal, charted, chosen, busy, onChoose, onRemove }: {
 
 const daysLeft = (days: number) => (days === 0 ? "Today" : days > 0 ? `${dayCount(days)} left` : `${dayCount(-days)} overdue`);
 
-function RemoveButton({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) {
+/** The button at a goal's end, only an icon: ``says`` what it does in a bubble. ``cheer``: it celebrates. */
+function RowButton({ name, says, cheer = false, disabled, onClick, children }: {
+  name: string;
+  says: string;
+  cheer?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   const { target, bubble, show, hide } = useBubble<HTMLButtonElement>();
   return (
     <>
-      <Button ref={target} variant="ghost" icon className="goals__bin" aria-label={`Remove the goal for ${label}`} disabled={disabled} onClick={onClick}
+      <Button ref={target} variant="ghost" icon className={cx("goals__bin", cheer && "goals__bin--cheer")} aria-label={name} disabled={disabled} onClick={onClick}
         onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
-        <IconTrash />
+        {children}
       </Button>
-      <span ref={bubble} className="hint__bubble" popover="manual" aria-hidden="true">Remove this goal</span>
+      <span ref={bubble} className="hint__bubble" popover="manual" aria-hidden="true">{says}</span>
     </>
   );
 }

@@ -29,7 +29,7 @@ from osu_coach.common import frames
 from osu_coach.common.weighted import played_notes
 from osu_coach.domain.player import Profile
 from osu_coach.domain.player.profile import Tapping
-from osu_coach.domain.player.setup import Setup
+from osu_coach.domain.player.setup import Setup, on_tablet
 from osu_coach.features.tips.rules.common import PLAYFIELD_SCREEN_FRACTION
 
 FELT_SHIFT = 0.2  # circle radii a change moves where you land on long jumps: from here you feel it
@@ -236,9 +236,10 @@ def _position(p: Profile, s: Setup) -> Advice:
     mm = mm_per_osu_px(s)
     where = "Your tablet driver (OpenTabletDriver: Output → X / Y, the centre of the area)."
     if mm and s.area_x_mm is not None and s.area_y_mm is not None:
+        dx, dy = on_tablet(ox * mm[0], oy * mm[1], s.area_rotation)  # X / Y are the tablet's own, however it is turned
         changes = [
-            Change("Area X", f"{s.area_x_mm:g} mm", f"{s.area_x_mm + ox * mm[0]:.1f} mm"),
-            Change("Area Y", f"{s.area_y_mm:g} mm", f"{s.area_y_mm + oy * mm[1]:.1f} mm"),
+            Change("Area X", f"{s.area_x_mm:g} mm", f"{s.area_x_mm + dx:.1f} mm"),
+            Change("Area Y", f"{s.area_y_mm:g} mm", f"{s.area_y_mm + dy:.1f} mm"),
         ]
     elif mm:
         dx, dy = ox * mm[0], oy * mm[1]

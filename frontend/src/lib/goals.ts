@@ -92,3 +92,25 @@ export function nextGoals(open: Goal[]): { days: number; goals: Goal[] } | null 
   const days = ahead.length ? Math.min(...ahead) : Math.max(...followed.map((g) => g.days_left));
   return { days, goals: followed.filter((g) => g.days_left === days) };
 }
+
+/** A reached goal day by day: its start on the day it was set, the days played until it was reached, and its target on
+ * the day it was. Only the target when nothing before it is known. */
+export function goalStory(goal: Goal, points: Schemas["HistoryPoint"][] = []): { day: string; value: number }[] {
+  const end = goal.done ?? goal.deadline;
+  const between = points.flatMap((p) => (p.score !== null && p.day > goal.created && p.day < end ? [{ day: p.day, value: p.score }] : []));
+  const start = goal.start === null ? [] : [{ day: goal.created, value: goal.start }];
+  return [...start, ...between, { day: end, value: goal.target }];
+}
+
+/** How a goal was reached: "Jumps went from 6.5 to 7.1 stars in 12 days, 3 days early." */
+export function goalFeat(goal: Goal): string {
+  const time = (day: string) => periodStart(day)?.getTime() ?? 0;
+  const end = goal.done ?? goal.deadline;
+  const took = Math.round((time(end) - time(goal.created)) / DAY_MS);
+  const early = Math.round((time(goal.deadline) - time(end)) / DAY_MS);
+  const target = goalWords(goal.target, goal.unit);
+  const rose = goal.start !== null && goalNumber(goal.start, goal.unit) !== goalNumber(goal.target, goal.unit);
+  const what = rose ? `went from ${goalNumber(goal.start, goal.unit)} to ${target}` : `reached ${target}`;
+  const when = took > 0 ? `in ${dayCount(took)}` : "on the day you set the goal";
+  return `${goal.label} ${what} ${when}${took > 0 && early > 0 ? `, ${dayCount(early)} early` : ""}.`;
+}

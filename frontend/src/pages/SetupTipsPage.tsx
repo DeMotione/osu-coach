@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { Schemas } from "../api/client";
 import { useSaveSetup, useSetup, useSetupTips } from "../api/queries";
 import { AimSpace } from "../components/AimSpace";
+import { CheckDevices } from "../components/DeviceCheck";
 import { KeyDepth } from "../components/KeyDepth";
 import { AimDetails, ClientField, KeyDetails, KeyNote, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
 import { keyDepth, keyProblems } from "../lib/keyDepth";
@@ -108,7 +109,11 @@ function GearPage({ saved, tips }: { saved: Setup; tips: Tips }) {
   return (
     <div className="gear">
       <section className="card gear__answer">
-        <SectionHead title="Is your setup right?" hint="What your replays say about your tablet or mouse, your keys and your offset." />
+        <SectionHead
+          title="Is your setup right?"
+          hint="What your replays say about your tablet or mouse, your keys and your offset."
+          actions={<CheckDevices onUse={(part, values) => change(part === "keys" ? "keys" : "aim", values)} />}
+        />
         <div className="gear__verdict">
           {tips.data ? <Answer advice={tips.data.advice} /> : tips.isPending ? <Skeleton height={102} /> : <BigAnswer value="Not known yet" note="Your setup is checked against your replays." />}
           <SetupNumbers setup={s} />

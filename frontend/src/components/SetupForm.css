@@ -174,3 +174,17 @@
     column-gap: var(--s-5);
   }
 }
+
+.setup-form__driver { min-width: 0; }
+
+/* four columns: a driver's name needs two of them, so the rotation before it gets the other two */
+@container page (min-width: 1240px) {
+  .setup-form__driver,
+  .setup-form__field:has(+ .setup-form__driver) { grid-column: span 2; }
+}
+
+/* a phone: the same, a row each */
+@container (max-width: 440px) {
+  .setup-form__driver,
+  .setup-form__field:has(+ .setup-form__driver) { grid-column: span 2; }
+}

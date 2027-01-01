@@ -289,14 +289,14 @@ div.goals__pick {
   min-width: 0;
 }
 
-/* no bin on a goal reached: its link stands under the others' */
-.goals__do > div > .btn:last-child:not(.goals__bin) {
-  margin-right: 44px;
-}
-
 .goals__bin svg {
   width: 20px;
   height: 20px;
+}
+
+/* a goal reached: its trophy, where the others have their bin (#231) */
+.goals .goals__bin--cheer {
+  color: var(--accent-text);
 }
 
 /* reached, or not followed any more */
