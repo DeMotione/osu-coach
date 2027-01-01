@@ -188,11 +188,12 @@ export default function CheckPage() {
 function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }) {
   return (
     <>
+      <MapPlaysCard plays={r.map_plays} onOpen={onOpen} />
+      {r.timing && <TimingCard tm={r.timing} exact={r.summary.sim_exact} />}
       {r.sections.length > 0 && (
         <Card
-          title="Where your misses cluster — parts to practise"
-          hint="Each part starts a measure before the first miss and ends just after the last one, on the notes of the map, so you can cut it out exactly."
-          foot="How to practise: copy the part into a new difficulty in the editor and play it with the same mods until it is clean. Then play the whole map again."
+          title="Parts to practise"
+          hint="Where your misses and slider breaks cluster. Copy a part into a new difficulty and play it until it's clean."
         >
           <ul className="list">
             {r.sections.map((x) => (
@@ -201,16 +202,14 @@ function ReportBody({ r, onOpen }: { r: Report; onOpen: (path: string) => void }
                   <code>{x.start}</code> – <code>{x.end}</code> · {x.seconds.toFixed(1)} s, {x.notes} notes
                 </span>
                 <span className="muted">
-                  {x.count}: {x.reasons.map((q) => `${q.count} ${q.label}`).join(", ")}
-                  {x.pattern ? ` · ${x.pattern}` : ""} (misses {x.first_event}–{x.last_event})
+                  {x.count} mistakes: {x.reasons.map((q) => `${q.count} ${q.label}`).join(", ")}
+                  {x.pattern ? ` · ${x.pattern}` : ""}
                 </span>
               </li>
             ))}
           </ul>
         </Card>
       )}
-      {r.timing && <TimingCard tm={r.timing} exact={r.summary.sim_exact} />}
-      <MapPlaysCard plays={r.map_plays} onOpen={onOpen} />
       {r.clicks_screen && r.clicks_movement && (
         <Row>
           <Card className="clicks-card" title="Where your clicks land — on screen"
@@ -268,16 +267,18 @@ const clockMs = (ms: number) => clock(ms / 1000);
 
 function MapPlaysCard({ plays, onOpen }: { plays: Schemas["MapPlays"]; onOpen: (path: string) => void }) {
   const [sel, setSel] = useState<Schemas["MapPlay"] | null>(null);
+  const all = plays.same_settings_plays + 1; // with this one; best_misses is the best of the others
   const line = plays.first
-    ? "First play of this map in your saved history."
-    : plays.same_settings_plays
-      ? `Same settings (${plays.settings}): ${plays.same_settings_plays} other play(s); best ${plays.best_misses} misses (${pct(plays.best_accuracy, 2)}) — this is ${plays.is_best ? "your best play with these settings" : "not your best with these settings"}.` +
-        (plays.ur_median !== null ? ` UR ${fmt(plays.rows.find((r) => r.this)?.ur ?? null, 0)} vs ${fmt(plays.ur_median, 0)} usually.` : "")
-      : `First play with these settings (${plays.settings}).`;
+    ? "Your first play of this map."
+    : all === 1
+      ? "Your first play with these settings."
+      : plays.is_best
+        ? `Your best of ${all} plays with these settings.`
+        : `Best of ${all} with these settings: ${plays.best_misses} ${plays.best_misses === 1 ? "miss" : "misses"}, ${pct(plays.best_accuracy, 2)}`;
   return (
     <Card
       title="All your plays of this map"
-      hint="Every play of this map in your history and on this computer, newest first. Only plays with the same speed and settings (DT/HT/custom rate, AR/OD/CS/HP, HD/FL) are compared."
+      hint="Newest first. Only plays with the same mods and settings are compared."
       actions={
         <Button
           variant="primary" size="sm"
@@ -288,7 +289,6 @@ function MapPlaysCard({ plays, onOpen }: { plays: Schemas["MapPlays"]; onOpen: (
           <IconPlay /> Open this play
         </Button>
       }
-      foot={plays.other_settings ? `${plays.other_settings} play(s) with other settings are listed but not compared.` : undefined}
     >
       <p>{line}</p>
       {plays.rows.length > 1 && (

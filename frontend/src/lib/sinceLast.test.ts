@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { countsNothingFrom, mapWeight } from "./levelWeight";
-import { shareWords } from "./missCauses";
+import { mapWeight } from "./levelWeight";
 import { sinceLast, sinceLastText } from "./sinceLast";
 
 const week = (key: string, plays: number, stars: number | null) =>
@@ -34,10 +33,5 @@ describe("how much a map counts", () => {
   it("fully near the level, then less: the backend's weights", () => {
     expect([0.5, 1, 1.5, 2].map((off) => +mapWeight(off, 0.5, 0.5).toFixed(2))).toEqual([1, 0.61, 0.14, 0.01]);
     expect(mapWeight(-1, 0.5, 0.5)).toBe(mapWeight(1, 0.5, 0.5));
-    expect(countsNothingFrom(6.78, 0.5, 0.5)).toBe(9);
-  });
-
-  it("a share of the misses in words", () => {
-    expect([0.97, 0.7, 0.52, 0.49, 0.31].map(shareWords)).toEqual(["Almost all", "Most", "About half", "Almost half", "About 31%"]);
   });
 });

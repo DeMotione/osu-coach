@@ -111,7 +111,7 @@
   color: var(--text);
 }
 
-.alert svg {
+.alert > svg {
   flex: none;
   width: 18px;
   height: 18px;
@@ -123,7 +123,7 @@
   border-color: color-mix(in srgb, var(--info) 30%, transparent);
 }
 
-.alert--info svg {
+.alert--info > svg {
   color: var(--info);
 }
 
@@ -132,7 +132,7 @@
   border-color: color-mix(in srgb, var(--good) 30%, transparent);
 }
 
-.alert--good svg {
+.alert--good > svg {
   color: var(--good-ink);
 }
 
@@ -141,7 +141,7 @@
   border-color: color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
-.alert--warn svg {
+.alert--warn > svg {
   color: var(--warn);
 }
 
@@ -150,7 +150,7 @@
   border-color: color-mix(in srgb, var(--bad) 35%, transparent);
 }
 
-.alert--bad svg {
+.alert--bad > svg {
   color: var(--bad);
 }
 

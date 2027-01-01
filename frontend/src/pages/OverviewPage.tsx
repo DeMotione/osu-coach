@@ -11,8 +11,7 @@ import { StarPicker } from "../components/StarPicker";
 import { cx } from "../lib/cx";
 import { setFocusSkill, useFocusSkill } from "../lib/focusSkill";
 import { fmt, isoDay, pct } from "../lib/format";
-import { countsNothingFrom, mapWeight } from "../lib/levelWeight";
-import { missCause, shareWords } from "../lib/missCauses";
+import { missCause } from "../lib/missCauses";
 import { PRACTISABLE, type PractiseSkill, practiseUrl } from "../lib/practise";
 import { ENOUGH_PLAYS, sinceLast, sinceLastText } from "../lib/sinceLast";
 import { focusReason, focusRow, SCORE_SCALE, scoreRows, sentence, type SkillRow, starRows, starScale } from "../lib/skillRows";
@@ -84,13 +83,13 @@ function OverviewBody({ ov }: { ov: Overview }) {
               axis={inStars ? "Map SR each skill holds up on" : "Score, 0 to 100"}
               label={inStars ? `Your skills. Your level is ${fmt(ov.level.stars, 2)} SR` : `Your skills on ${against} SR maps`}
             />
-            <p className="overview__note">
-              <span>Click a skill to make it your focus.</span>{" "}
-              {!inStars ? <>Green is above what {maps} ask for, blue is below. The 50 is an estimate.</> : scale.level !== null && "Green is above your level, blue is below."}
-              {ov.sliders_scored && inStars &&
-                " The Sliders score counts how hard the sliders are that you follow to the end: speed, length, shape, speed changes and how soon the next note comes."}
-            </p>
-            <Limits rows={rows} digits={scale.digits} inStars={inStars} />
+            <Alert>
+              <p>
+                <strong>Click a skill to make it your focus.</strong>{" "}
+                {!inStars ? <>Green is above what {maps} ask for, blue is below. The 50 is an estimate.</> : scale.level !== null && "Green is above your level, blue is below."}
+              </p>
+              <Limits rows={rows} digits={scale.digits} inStars={inStars} />
+            </Alert>
           </>
         )}
       </section>
@@ -119,7 +118,7 @@ function Limits({ rows, digits, inStars }: { rows: SkillRow[]; digits: number; i
     <ul className="overview__limits">
       {open.map((r) => (
         <li key={r.key}>
-          <span>{r.label}:</span>{" "}
+          <strong>{r.label}:</strong>{" "}
           {r.value === null ? "not measured yet." : `${r.value.toFixed(digits)}${inStars ? " SR" : ""}+, limit not found yet.`}{" "}
           {sentence(r.needs ?? "Play harder maps with plenty of it to find it")}
         </li>
@@ -195,9 +194,6 @@ function YourLevel({ ov }: { ov: Overview }) {
   const k = ov.kpis;
   const inStars = ov.engine === "irt";
   const level = lv.stars;
-  const sr = (off: number) => ((level ?? 0) + off).toFixed(1);
-  const nothing = level === null ? 0 : countsNothingFrom(level, lv.band, lv.sigma);
-  const share = (off: number) => pct(mapWeight(off, lv.band, lv.sigma), 0);
   return (
     <section className="card overview__level">
       <SectionHead
@@ -224,17 +220,7 @@ function YourLevel({ ov }: { ov: Overview }) {
             <h3>How much each map counts towards your skills</h3>
             <LevelHill level={level} info={lv} />
           </ChartPanel>
-          <div className="overview__text">
-            <p>
-              Maps close to your level say the most about you. <span>From {sr(-lv.band)} to {sr(lv.band)} SR a map counts fully.</span> The further it is from
-              that, harder or easier, the less it counts: {share(1)} at {sr(1)} SR, {share(1.5)} at {sr(1.5)} SR, and almost nothing from {nothing} SR.
-            </p>
-            <p>
-              An easy warm-up or a {nothing} SR map for fun doesn't change your numbers. Added up, your {lv.replays} replays count as{" "}
-              {fmt(lv.weighted_replays, 1)} full ones.{!lv.override && ` Your level comes from your ${lv.recent_n} newest replays, last 30 days.`}
-            </p>
-            {!inStars && <LevelByHand level={lv} />}
-          </div>
+          {!inStars && <LevelByHand level={lv} />}
         </>
       )}
     </section>
@@ -283,13 +269,6 @@ function WhyYouMiss({ ov }: { ov: Overview }) {
               })}
             </ul>
           </ChartPanel>
-          <div className="overview__text">
-            <p>
-              <span>{shareWords(top.share)} of your misses are {main.are}</span>
-              {main.more}.
-            </p>
-            {split && <p>1.0x expected means you miss as often as the difficulty predicts for your level. Above that you miss more, below it less.</p>}
-          </div>
         </>
       )}
     </section>

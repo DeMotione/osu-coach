@@ -48,22 +48,9 @@
   font-size: var(--t-base);
 }
 
-.overview__note,
-.overview__limits {
-  color: var(--text-2);
-  font-size: var(--t-base);
-  line-height: 20px;
-}
-
 .overview__limits {
   padding: 0;
   list-style: none;
-}
-
-.overview__note > span,
-.overview__limits span,
-.overview__text p > span {
-  color: var(--text);
 }
 
 .overview__side {
@@ -175,10 +162,6 @@
   line-height: 24px;
 }
 
-.overview__text > * + * {
-  margin-top: var(--s-3);
-}
-
 .overview__check {
   color: var(--muted);
   font-size: var(--t-base);
@@ -254,13 +237,18 @@
     grid-column: 1 / -1;
   }
 
-  /* heading, numbers, chart and text of the two on the same lines */
+  /* heading, numbers and chart of the two on the same lines */
   .overview__level,
   .overview__misses {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: var(--s-3);
+  }
+
+  /* Comfort Score: the level set by hand under its chart */
+  .overview:has(.level-by-hand) :is(.overview__level, .overview__misses) {
+    grid-row: span 4;
   }
 
   .overview__panel,
