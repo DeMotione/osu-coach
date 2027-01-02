@@ -30,7 +30,7 @@ vi.mock("../api/queries", () => {
     useAimHeat: () => ({
       data: {
         kind: "misses", average: 0.024, notes: 5000, misses: 120, plays: 12, level: 5.2, above_level: 1.5,
-        left_out: { stream_notes: 0, tapping_misses: 0, hard_plays: 0 }, x: [100], y: [80], heat: [0.9], ratio: [2.4],
+        left_out: { stream_notes: 0, tapping_misses: 0, hard_plays: 38 }, x: [100], y: [80], heat: [0.9], ratio: [2.4],
       } satisfies Schemas["AimHeat"],
     }),
     useSetup: () => ({ data: { device: "tablet", screen_w_px: 1920, screen_h_px: 1080, area_w_mm: 58, area_h_mm: 45, area_x_mm: 76, area_y_mm: 47.5, tablet_w_mm: 152, tablet_h_mm: 95 } }),
@@ -64,6 +64,13 @@ describe("Aim (#211)", () => {
     const hint = within(screen.getByRole("heading", { name: /^Where you miss on your tablet/ })).getByRole("note");
     expect(hint.getAttribute("aria-label")).toMatch(/Pink is where you miss your aim clearly more often than your usual 2\.4%/);
     expect(screen.queryAllByText(/pink/i).filter((e) => !e.closest(".hint"))).toEqual([]);
+  });
+
+  it("counts the map's misses, and what it leaves out, behind the \"?\" only", () => {
+    show();
+    const hint = within(screen.getByRole("heading", { name: /^Where you miss on your tablet/ })).getByRole("note");
+    expect(hint.getAttribute("aria-label")).toMatch(/120 aim misses of 5,000 notes counted\. Left out: 38 plays more than 1\.5★ above your level/);
+    expect(screen.queryAllByText(/counted|Left out/).filter((e) => !e.closest(".hint"))).toEqual([]);
   });
 
   it("still tells me when there are too few jumps to compare", () => {

@@ -46,10 +46,3 @@ export function landedAt(x: number, y: number): { x: number; y: number } {
   const far = Math.hypot(x, y) / (REACH - 0.08);
   return far > 1 ? { x: x / far, y: y / far } : { x, y };
 }
-
-/** Whether the misses land past the notes ("over") or short of them ("under") more often than chance would, or
- * about as often ("even"). */
-export function lean(over: number, under: number): "over" | "under" | "even" {
-  if (Math.abs(over - under) <= 2 * Math.sqrt(over + under)) return "even";
-  return over > under ? "over" : "under";
-}

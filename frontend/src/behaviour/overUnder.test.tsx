@@ -61,11 +61,11 @@ describe("Overaim and underaim", () => {
     q.setup = MOUSE;
     show();
     expect(screen.getByRole("heading", { name: /^Where you overaim and underaim/ })).toBeInTheDocument();
-    expect(way("Overaim")).toHaveTextContent("50 misses landed past the note (25% of your missed jumps)");
-    expect(way("Overaim")).toHaveTextContent("on jumps moving left");
-    expect(way("Underaim")).toHaveTextContent("100 misses landed short of the note (50% of your missed jumps)");
-    expect(way("Underaim")).toHaveTextContent("on jumps moving up");
-    expect(screen.getByText("You underaim more than you overaim")).toBeInTheDocument();
+    expect(way("Overaim")).toHaveTextContent("25% of your missed jumps.");
+    expect(way("Overaim")).toHaveTextContent("More often when moving left.");
+    expect(way("Underaim")).toHaveTextContent("50% of your missed jumps.");
+    expect(way("Underaim")).toHaveTextContent("More often when moving up.");
+    expect(screen.queryByText(/You underaim more|landed past|jumps counted/, { ignore: ".hint__bubble" })).toBeNull(); // the maps say it (#211)
     // each map only its own misses
     expect(way("Overaim").querySelectorAll(".jump-heat__hot")).toHaveLength(1);
     expect(way("Underaim").querySelectorAll(".jump-heat__hot")).toHaveLength(1);

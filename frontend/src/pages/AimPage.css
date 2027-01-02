@@ -160,10 +160,6 @@
   margin-top: var(--s-3);
 }
 
-.aim__text > .aim__small + .aim__small {
-  margin-top: var(--s-1);
-}
-
 .aim__small {
   font-size: var(--t-base);
   line-height: 21px;

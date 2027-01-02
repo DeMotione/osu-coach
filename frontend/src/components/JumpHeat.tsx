@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { chartTheme, hexTone } from "../charts/palette";
-import { int, pct } from "../lib/format";
+import { pct } from "../lib/format";
 import { landedAt, mainDirections, REACH, sidePath } from "../lib/jumpMap";
 import type { TabletView } from "../lib/tablet";
 import { useTheme } from "../lib/theme";
@@ -23,13 +23,13 @@ type Tone = "pink" | "blue";
 export function JumpHeat({ view, data }: { view: TabletView; data: Schemas["AimOverUnder"] }) {
   return (
     <div className="jump-heat">
-      <JumpMap title="Overaim" where="past the note" way={data.over} misses={data.misses} view={view} tone="pink" />
-      <JumpMap title="Underaim" where="short of the note" way={data.under} misses={data.misses} view={view} tone="blue" />
+      <JumpMap title="Overaim" way={data.over} misses={data.misses} view={view} tone="pink" />
+      <JumpMap title="Underaim" way={data.under} misses={data.misses} view={view} tone="blue" />
     </div>
   );
 }
 
-function JumpMap({ title, where, way, misses, view, tone }: { title: string; where: string; way: Way; misses: number; view: TabletView; tone: Tone }) {
+function JumpMap({ title, way, misses, view, tone }: { title: string; way: Way; misses: number; view: TabletView; tone: Tone }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const { dark } = useTheme();
@@ -55,14 +55,16 @@ function JumpMap({ title, where, way, misses, view, tone }: { title: string; whe
     <section className="jump-heat__way" aria-label={title}>
       <h3 className="section__title">{title}</h3>
       <p className="small">
-        <strong>{int(way.misses)}</strong> misses landed {where}
-        {misses > 0 && ` (${pct(way.misses / misses, 0)} of your missed jumps)`}.{" "}
-        {most.length ? (
+        {misses > 0 && (
           <>
-            Clearly more often on jumps moving <strong>{listed(most.map((d) => d.name))}</strong>: the coloured {most.length > 1 ? "sides" : "side"}.
+            <strong>{pct(way.misses / misses, 0)}</strong> of your missed jumps.
           </>
-        ) : (
-          "No movement stands out."
+        )}
+        {most.length > 0 && (
+          <>
+            {" "}
+            More often when moving <strong>{listed(most.map((d) => d.name))}</strong>.
+          </>
         )}
       </p>
       <div ref={box} className="jump-heat__drawing" role="img" aria-label={`Where the jumps you ${title.toLowerCase()} land around the circle`}>

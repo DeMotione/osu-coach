@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { landedAt, lean, mainDirections, REACH, sidePath } from "./jumpMap";
+import { landedAt, mainDirections, REACH, sidePath } from "./jumpMap";
 
 const way = (points: [number, number, number][]) => ({
   x: points.map((p) => p[0]), y: points.map((p) => p[1]), heat: points.map((p) => p[2]), ratio: points.map(() => 2),
@@ -27,9 +27,5 @@ describe("the maps of overaim and underaim", () => {
     expect(far.x).toBeLessThan(-2);
     expect(far.x).toBeGreaterThan(-REACH);
     expect(landedAt(0, 0)).toEqual({ x: 0, y: 0 });
-  });
-
-  it("tells a lean from chance", () => {
-    expect([lean(3262, 4335), lean(60, 20), lean(12, 9), lean(0, 0)]).toEqual(["under", "over", "even", "even"]);
   });
 });

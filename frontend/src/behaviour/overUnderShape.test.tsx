@@ -60,7 +60,7 @@ describe("The maps of overaim and underaim", () => {
 
   it("colour the side of the circle the clicks I miss more than usual land on, however long the jump (#215)", () => {
     show();
-    expect(screen.getByRole("region", { name: "Underaim" })).toHaveTextContent("on jumps moving left: the coloured side");
+    expect(screen.getByRole("region", { name: "Underaim" })).toHaveTextContent("More often when moving left.");
     expect(side("Overaim")).toBeLessThan(0);
     expect(side("Underaim")).toBeGreaterThan(0);
   });

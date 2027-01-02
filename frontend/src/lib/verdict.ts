@@ -65,6 +65,19 @@ export function weakest(judged: Judged[]): Judged[] {
     .sort((a, b) => (b.rate! - (b.usual ?? 0)) * b.n - (a.rate! - (a.usual ?? 0)) * a.n);
 }
 
+/** The groups as a chart colours them when its highest and lowest always stand out: the most missed is worse and the
+ * least missed better, however near your average they are. Too few notes still tell nothing, and groups that all read the
+ * same have no highest. Only for colours: what is a weak spot stays with {@link judge}. */
+export function markEnds(judged: Judged[]): Judged[] {
+  const rates = judged.flatMap((g) => (g.standing === "few" || g.rate === null ? [] : [g.rate]));
+  const [low, high] = [Math.min(...rates), Math.max(...rates)];
+  if (rates.length < 2 || share(low) === share(high)) return judged;
+  return judged.map((g) => {
+    if (g.standing === "few") return g;
+    return g.rate === high ? { ...g, standing: "worse" } : g.rate === low ? { ...g, standing: "better" } : g;
+  });
+}
+
 /** "4.1%" for a 0–1 share; one decimal under 10%, none above. */
 export function share(rate: number | null | undefined): string {
   if (rate === null || rate === undefined || !Number.isFinite(rate)) return "–";
