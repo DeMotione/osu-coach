@@ -58,12 +58,11 @@ export default function ReplaysPage() {
   );
 }
 
-/** One of the two steps: its number in a hit circle, what it is and the question it asks, and under it its choices.
+/** One of the two steps: its number in a hit circle, what it is, and under it its choices.
  * The trail leads on to the next step: down beside this one, or across when the two stand side by side. */
-function ReplayStep({ n, title, question, hint, waiting = false, last = false, children }: {
+function ReplayStep({ n, title, hint, waiting = false, last = false, children }: {
   n: number;
   title: string;
-  question: string;
   hint: ReactNode;
   /** it can't be done yet: the step before it comes first */
   waiting?: boolean;
@@ -80,7 +79,6 @@ function ReplayStep({ n, title, question, hint, waiting = false, last = false, c
             {title}
             <Hint text={hint} />
           </h2>
-          <p>{question}</p>
         </div>
         {!last && (
           <>
@@ -165,7 +163,7 @@ function FindStep({ settings }: { settings: Settings }) {
   const told = job && (job.status !== "succeeded" || job.id === started) ? job : undefined;
 
   return (
-    <ReplayStep n={1} title="Find replays" question="Where should I look?" hint={FIND_HINT}>
+    <ReplayStep n={1} title="Find replays" hint={FIND_HINT}>
       {scanned && library.data ? (
         <BigAnswer
           value={int(library.data.replays)}
@@ -307,7 +305,7 @@ function AnalyseStep({ settings }: { settings: Settings }) {
   const sel = selection.isError ? undefined : selection.data;
   // why none of the found replays can be analysed, in the server's words: e.g. they are the other osu! version's (#189)
   const none = selection.error instanceof ApiError && NO_REPLAYS.includes(selection.error.code) ? selection.error.message : null;
-  const head = { n: 2, title: "Analyse", question: "Which plays should count?", hint: ANALYSE_HINT, last: true };
+  const head = { n: 2, title: "Analyse", hint: ANALYSE_HINT, last: true };
 
   if (!scanned)
     return (

@@ -107,6 +107,15 @@
   .background__layer { scale: 2; }
 }
 
+/* behind something the player draws on: nothing moves */
+.background--still .background__layer,
+.background--still .background__light,
+.background--still .background__spark {
+  animation: none;
+  transition: none;
+}
+.background--still .background__light { transform: translate(60vw, 30vh); }
+
 @media (prefers-reduced-motion: reduce) {
   .background__layer,
   .background__light,

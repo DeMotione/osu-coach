@@ -60,6 +60,9 @@ export function playfieldIn(screenW: number, screenH: number, box: Rect): Rect {
   return { x: box.x + ((screenW - w) / 2) * sx, y: box.y + ((screenH - h) / 2 + PLAYFIELD_SHIFT * scale) * sy, w: w * sx, h: h * sy };
 }
 
+/** How many quarters the area (and so the tablet under it) is turned, clockwise: 0 to 3. */
+export const quarterTurns = (s: Setup): number => ((Math.round((s.area_rotation ?? 0) / 90) % 4) + 4) % 4;
+
 /** The tablet as it lies in front of the player: an area turned by a quarter or a half in the driver means the tablet is
  * turned, so its sides and the middle of the area turn with it, and the area stands upright as it is on the screen. What is
  * left of the turn (a few degrees) isn't drawn. Null: the tablet's size isn't known. */
@@ -70,7 +73,7 @@ export function heldTablet(s: Setup): { w: number; h: number; x: number; y: numb
   const known = s.area_x_mm != null && s.area_y_mm != null;
   const x = known ? (s.area_x_mm as number) : w / 2;
   const y = known ? (s.area_y_mm as number) : h / 2;
-  const quarters = ((Math.round((s.area_rotation ?? 0) / 90) % 4) + 4) % 4;
+  const quarters = quarterTurns(s);
   if (quarters === 1) return { w: h, h: w, x: y, y: w - x, known };
   if (quarters === 2) return { w, h, x: w - x, y: h - y, known };
   if (quarters === 3) return { w: h, h: w, x: h - y, y: x, known };

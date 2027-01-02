@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "../api/client";
-import { bpmRanges, groupWords, keysVerdict, lateInMap, streamSpeedFacts, timingAt, timingVerdict } from "./tappingWords";
+import { groupWords, keysVerdict, lateInMap, streamSpeedFacts, timingAt, timingVerdict } from "./tappingWords";
 
 const group = (shares: [string, number][]): Schemas["KeyGroup"] => ({
   presses: shares.length ? 1000 : 0,
@@ -80,10 +80,6 @@ describe("streamSpeedFacts", () => {
 });
 
 describe("names", () => {
-  it("joins neighbouring speeds", () => {
-    expect(bpmRanges([140, 150, 160, 170, 230, 260])).toEqual(["140 to 179", "230", "260"]);
-  });
-
   it("writes the groups out in words", () => {
     expect(["16–31 notes", "64+ notes", "240–269 BPM"].map(groupWords)).toEqual(["16 to 31 notes", "64 notes and more", "240 to 269 BPM"]);
   });

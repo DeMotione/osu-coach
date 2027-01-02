@@ -52,7 +52,6 @@ it("counts the settings that fit and says what is left to do", () => {
 it("draws the area as it is typed, and says when it goes over the edge of the tablet", () => {
   page();
   expect(screen.getByRole("img", { name: "Preview of your tablet area" })).toBeInTheDocument();
-  expect(screen.getByText(/covers 17% of the tablet/)).toBeInTheDocument();
   const width = screen.getByRole("spinbutton", { name: "Area width (mm)" });
   fireEvent.change(width, { target: { value: "200" } });
   expect(document.querySelector(".aim-space--over")).toBeInTheDocument();

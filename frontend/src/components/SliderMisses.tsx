@@ -5,11 +5,10 @@ import { Chart } from "../charts/Chart";
 import { judgedBars, judgedLabel, rateMax } from "../charts/judged";
 import type { ChartTheme } from "../charts/palette";
 import { cx } from "../lib/cx";
-import { fmt, int } from "../lib/format";
+import { int } from "../lib/format";
 import { sliderStretch } from "../lib/practise";
 import {
-  byLength, bySpeed, judgeSteps, lengthLabel, lengthWords, missed, speedLabel, speedWords, standing, type Step, total, type WeakSliders,
-  weakSliders,
+  byLength, bySpeed, judgeSteps, lengthLabel, missed, speedLabel, speedWords, standing, type Step, total, weakSliders,
 } from "../lib/sliderMisses";
 import { share } from "../lib/verdict";
 import { ChartPanel, EmptyState, PractiseLink, SectionHead, Toggle } from "../shared";
@@ -31,7 +30,7 @@ export function SliderMissesCard({ misses }: { misses: Schemas["SliderMisses"] |
     <section className="card slider-misses">
       <SectionHead title="Slider misses by length and speed" hint={HINT} actions={practise && <PractiseLink practise={practise} />} />
       {misses ? (
-        <Body m={misses} speed={speed} onSpeed={setSpeed} weak={weak} />
+        <Body m={misses} speed={speed} onSpeed={setSpeed} />
       ) : (
         <EmptyState title="Not enough sliders yet">Needs 100+ sliders.</EmptyState>
       )}
@@ -44,11 +43,10 @@ function averageOf(m: Schemas["SliderMisses"]) {
   return { all, average: all.n ? missed(all) / all.n : null };
 }
 
-function Body({ m, speed, onSpeed, weak }: {
+function Body({ m, speed, onSpeed }: {
   m: Schemas["SliderMisses"];
   speed: number | null;
   onSpeed: (speed: number | null) => void;
-  weak: WeakSliders[];
 }) {
   const { all, average } = useMemo(() => averageOf(m), [m]);
   const speeds = useMemo(() => judgeSteps(bySpeed(m), average, speedLabel(m.speed_top)), [m, average]);
@@ -96,9 +94,6 @@ function Body({ m, speed, onSpeed, weak }: {
         <h3>{heading}</h3>
         <Chart build={build} height={384} label={judgedLabel(`Missed sliders by length, ${heading.toLowerCase()}`, lengths)} />
       </ChartPanel>
-      <p className="sliders-text" role="status">
-        {speed === null ? <AllText weak={weak} m={m} /> : <SpeedText step={total(m, speed)} average={average} words={speedWords(speed, speed, m.speed_top)} />}
-      </p>
     </>
   );
 }
@@ -125,41 +120,5 @@ function SpeedTile({ label, step, name, tone, pressed, onClick }: {
       <b>{label}</b>
       <span>{step.n ? int(missed(step)) : "–"}</span>
     </Toggle>
-  );
-}
-
-const counted = (s: Step) => `${int(missed(s))} of ${int(s.n)}`;
-
-/** Where in the slider they go wrong. */
-function how(s: Step): string {
-  if (Math.abs(s.broke - s.head) < 0.2 * missed(s)) return "Half are missed at the head and half are broken later, so hit the start and stay on the ball to the end.";
-  return s.broke > s.head
-    ? "Most are broken after you hit the head, so stay on the ball and hold the key to the end."
-    : "Most are missed at the head, so hit the start of the slider.";
-}
-
-/** Every speed: the speeds and the lengths that are clearly worse, the costlier of the two first. */
-function AllText({ weak, m }: { weak: WeakSliders[]; m: Schemas["SliderMisses"] }) {
-  const [first, second] = weak;
-  const which = (w: WeakSliders) => (w.by === "speed" ? `at speed ${speedWords(w.from, w.to, m.speed_top)}` : lengthWords(w.from, w.to, m.length_top));
-  if (!first) return <><span>No slider length and no ball speed stands out.</span> You miss about equally often everywhere.</>;
-  return (
-    <>
-      <span>Sliders {which(first)} are your weak spot</span>: you missed {counted(first)}.
-      {second && ` Also sliders ${which(second)}: ${counted(second)}.`} {how(first)}
-    </>
-  );
-}
-
-/** The speed picked against your average over all sliders. */
-function SpeedText({ step, average, words }: { step: Step; average: number | null; words: string }) {
-  const s = standing(step, average);
-  const rate = step.n ? missed(step) / step.n : null;
-  return (
-    <>
-      <span>At ball speed {words} you missed {counted(step)} ({share(rate)})</span>
-      {s === "few" ? ". Too few sliders to tell." : `, ${fmt(average && rate !== null ? rate / average : null, 1, "x")} your average.`}
-      {s === "worse" && ` ${how(step)}`}
-    </>
   );
 }

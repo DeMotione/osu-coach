@@ -6,7 +6,7 @@ type Setup = Schemas["SetupModel"];
 const STROKE = 4; // mm: most magnetic switches
 
 /** Depths in mm from the top. ``clicks``, ``letsGo``: the fixed points; ``zone``: where rapid trigger works; ``note``:
- * the drawing in a sentence, or what is missing for it. */
+ * what is missing for the drawing, or "". */
 export interface KeyDepth {
   stroke: number;
   clicks: number | null;
@@ -18,8 +18,6 @@ export interface KeyDepth {
 const depth = (v: number | null | undefined) => (v && v > 0 ? v : null);
 /** "0.35 mm" */
 export const depthMm = (v: number) => `${Math.round(v * 100) / 100} mm`;
-
-const rapid = (down: number, up: number) => `In the pink part the key clicks after ${depthMm(down)} down and lets go after ${depthMm(up)} up.`;
 
 /** Rapid trigger counts as on for a SayoDevice until it is switched off. */
 export const rtOn = (s: Setup) => s.sayo_rt ?? true;
@@ -73,7 +71,7 @@ export function keyDepth(s: Setup): KeyDepth | null {
       clicks,
       letsGo: null,
       zone: move !== null && clicks < STROKE ? { from: clicks, to: STROKE } : null,
-      note: move !== null ? rapid(move, move) : `The key clicks at ${depthMm(clicks)}. Fill in the sensitivity to see rapid trigger.`,
+      note: move !== null ? "" : "Fill in the sensitivity to see rapid trigger.",
     };
   }
   if (s.keyboard !== "sayo") return null;
@@ -84,18 +82,16 @@ export function keyDepth(s: Setup): KeyDepth | null {
   const to = s.sayo_full_stroke ? stroke : s.sayo_rt_lower_mm;
   if (from == null || to == null) return { ...key, zone: null, note: "Fill in RT Upper Bound and RT Lower Bound to see where rapid trigger works." };
   if (Math.min(to, stroke) <= from) return { ...key, zone: null, note: "Rapid trigger has no room: RT Lower Bound must be deeper than RT Upper Bound, within the stroke." };
-  const down = depth(s.sayo_rt_trigger_mm);
-  const up = depth(s.sayo_rt_release_mm);
   return {
     ...key,
     zone: { from, to: Math.min(to, stroke) },
-    note: down !== null && up !== null ? rapid(down, up) : "Rapid trigger works in the pink part. Fill in RT Trigger and RT Release to see how.",
+    note: "",
   };
 }
 
 function fixed({ clicks, letsGo }: Pick<KeyDepth, "clicks" | "letsGo">): string {
-  if (clicks !== null && letsGo !== null) return `The key clicks at ${depthMm(clicks)} and lets go at ${depthMm(letsGo)}.`;
-  if (clicks !== null) return `The key clicks at ${depthMm(clicks)}. Fill in Release to see where it lets go.`;
-  if (letsGo !== null) return `The key lets go at ${depthMm(letsGo)}. Fill in Trigger to see where it clicks.`;
+  if (clicks !== null && letsGo !== null) return "";
+  if (clicks !== null) return "Fill in Release to see where it lets go.";
+  if (letsGo !== null) return "Fill in Trigger to see where it clicks.";
   return "Fill in Trigger and Release to see your key here.";
 }

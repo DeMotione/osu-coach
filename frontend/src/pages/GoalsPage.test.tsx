@@ -54,11 +54,10 @@ beforeEach(() => {
   serve();
 });
 
-it("answers first how many days are left, and for which goals", () => {
+it("answers first how many days are left", () => {
   serve({ open: [goal(), goal({ id: "g2", skill: "accuracy", label: "Accuracy", target: 6.8 }), goal({ id: "g3", skill: "speed", label: "Tapping speed", days_left: 40 })] });
   const { container } = show();
   expect(container.querySelector(".answer__line")).toHaveTextContent("28 days until your next goal");
-  expect(container.querySelector(".answer__note")).toHaveTextContent(/^Jumps to 8\.1 stars and Accuracy to 6\.8 stars, by /);
 });
 
 it("shows the state the server gives each goal, and why a paused one isn't followed", () => {

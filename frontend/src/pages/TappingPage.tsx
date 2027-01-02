@@ -17,9 +17,8 @@ import {
 } from "../charts/tapping";
 import { fmt, pct, signed, span } from "../lib/format";
 import { streamLengths, streamSpeeds } from "../lib/practise";
-import { bpmRanges, type Client, groupWords, keySharesFor, keysVerdict, lateInMap, streamSpeedFacts, timingAt, timingVerdict } from "../lib/tappingWords";
+import { type Client, groupWords, keySharesFor, keysVerdict, lateInMap, streamSpeedFacts, timingAt, timingVerdict } from "../lib/tappingWords";
 import { useTheme } from "../lib/theme";
-import { listed } from "../lib/verdict";
 import {
   BigAnswer,
   ChartPanel,
@@ -265,23 +264,6 @@ function StreamSpeedCard({ sp }: { sp: Schemas["StreamSpeed"] | null }) {
               label={`Unstable rate by stream speed. Best control: ${best.bpm} BPM with ${fmt(best.ur, 0)}.${weak.length ? ` Weak spots: ${weak.map((r) => `${r.bpm} BPM ${fmt(r.ur, 0)}`).join(", ")}` : ""}`}
             />
           </ChartPanel>
-          <div className="tapping__text">
-            <p>
-              {weak.length > 0 ? (
-                <>
-                  <span>Your streams wobble at {listed(bpmRanges(bpms))} BPM.</span> Your timing spreads clearly more there than at your other speeds.
-                  Practise streams at exactly those speeds.{" "}
-                </>
-              ) : (
-                <>
-                  <span>Your streams are steady,</span> with no speed that sticks out.{" "}
-                </>
-              )}
-              {!line && sp.comfort_bpm !== null && `They are clean up to about ${fmt(sp.comfort_bpm, 0)} BPM. `}
-              {!weak.length && sp.limit_bpm !== null && `Tapping breaks down from about ${fmt(sp.limit_bpm, 0)} BPM. `}
-              <span>Your best control is at {best.bpm} BPM,</span> with an unstable rate of {fmt(best.ur, 0)}.
-            </p>
-          </div>
         </>
       )}
     </section>
@@ -328,7 +310,7 @@ function StaminaCard({ fb, late }: { fb: Schemas["FallBehind"]; late: string | n
         <Chart build={build} height={250} label={bySpeed ? "Error by note number, one line per stream speed" : "Average error by note number, one line per stream length"} />
       </ChartPanel>
       <div className="tapping__text">
-        {bySpeed ? <SpeedAnswer fb={fb} /> : <LengthAnswer fb={fb} late={late} />}
+        {!bySpeed && late && <p>{late}</p>}
         <TempoKept />
       </div>
     </section>
@@ -360,33 +342,6 @@ function StaminaLegend({ lines, fb, start }: { lines: StaminaLine[]; fb: Schemas
         </li>
       )}
     </ul>
-  );
-}
-
-function LengthAnswer({ fb, late }: { fb: Schemas["FallBehind"]; late: string | null }) {
-  const at = fb.bpm ? ` at about ${fmt(fb.bpm, 0)} BPM` : "";
-  if (fb.start_note)
-    return (
-      <Answer lead={`Your stamina gives in after about ${fb.start_note} notes`}>
-        {fb.start_seconds !== null && `(about ${fb.start_seconds.toFixed(1)} s)`}{at}. Your taps drift from {fmt(fb.base_ms, 0)} ms off to about{" "}
-        {fmt((fb.base_ms ?? 0) + (fb.growth_ms ?? 0), 0)} ms by note {fb.last_note}. {late}
-      </Answer>
-    );
-  return (
-    <Answer lead={`Your precision holds ${fb.comfort_notes ? `up to ${fb.comfort_notes} notes` : "through long streams"}`}>
-      {at}. {late}
-    </Answer>
-  );
-}
-
-function SpeedAnswer({ fb }: { fb: Schemas["FallBehind"] }) {
-  const worst = fb.by_speed_groups.find((g) => g.group === fb.worst_speed);
-  if (!fb.worst_speed) return <Answer lead="Your stamina holds at every speed.">No speed gives in clearly more than the others.</Answer>;
-  return (
-    <Answer lead={`Your stamina gives in most at ${groupWords(fb.worst_speed)}.`}>
-      {worst && `By note ${worst.notes} your error grows from ${worst.first.toFixed(0)}% to ${worst.last.toFixed(0)}% of the time between notes. `}
-      Practise long streams at that speed.
-    </Answer>
   );
 }
 

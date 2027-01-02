@@ -21,8 +21,6 @@
 
 .replay-step__head > .step__circle { flex: none; }
 
-.replay-step__title p { color: var(--text-2); }
-
 .replay-step__title .card__title { white-space: nowrap; }
 
 /* the trail crosses the gap to the second step: its last bar is out of the card, and the others spread up to it.

@@ -152,20 +152,18 @@ const message = (e: unknown) => {
   return /[.!?]$/.test(text) ? text : `${text}.`;
 };
 
-/** How long until the next goal ends, which goals those are, and how many there are. */
+/** How long until the next goal ends, and how many there are; the table under it says which. */
 function Answer({ goals }: { goals: Goals }) {
   const next = nextGoals(goals.open);
-  const which = next && listWords(next.goals.map((g) => `${g.label} to ${goalWords(g.target, g.unit)}`));
-  const by = next && dayWords(next.goals[0].deadline);
   const [value, words, note] = !next
     ? goals.open.length
       ? ["Paused", "is all your open goals are", "Add a new goal to follow a skill again."]
       : ["Done", "with every goal you set", "You reached all your goals. Add a new one, or make a plan from your weakest skills below."]
     : next.days < 0
-      ? [dayCount(-next.days), "past the date of your last goal", `${which}, was for ${by}.`]
+      ? [dayCount(-next.days), "past the date of your last goal"]
       : next.days === 0
-        ? ["Today", "your next goal ends", `${which}, by ${by}.`]
-        : [dayCount(next.days), "until your next goal", `${which}, by ${by}.`];
+        ? ["Today", "your next goal ends"]
+        : [dayCount(next.days), "until your next goal"];
   return (
     <BigAnswer value={value} words={words} note={note} tone={next && next.days < 0 ? "bad" : undefined}>
       <Stat label="Open goals" value={goals.open.length} />
@@ -217,13 +215,10 @@ function YourGoals({ goals, chosen, onChoose, onRemove, onCelebrate, busy }: {
   const charted = new Set(goals.history.map((h) => h.goal_id));
   return (
     <section className="card">
-      <div>
-        <SectionHead
-          title="Your goals"
-          hint="Progress counts from the day you added the goal. Now is your level from all your replays. On track means you are at least as far as the time that has passed. Goals belong to the way of measuring they were set with. The others come back when you switch it back in Settings."
-        />
-        <p className="goals__text">{charted.size > 0 && "Click a goal to see only its line in the chart. "}Practise this opens Practice with that skill.</p>
-      </div>
+      <SectionHead
+        title="Your goals"
+        hint={`${charted.size > 0 ? "Click a goal to see only its line in the chart.\n" : ""}Progress counts from the day you added the goal. Now is your level from all your replays. On track means you are at least as far as the time that has passed. Goals belong to the way of measuring they were set with. The others come back when you switch it back in Settings.`}
+      />
       <div className="goals__table-wrap">
         <table className="table goals__table">
           <thead>
@@ -382,7 +377,7 @@ function DayByDay({ goals, chosen }: { goals: Goals; chosen: string | null }) {
     .map((g) => `${g.label}, now ${goalNumber(g.current, g.unit, 2)}, goal ${goalWords(g.target, g.unit)} by ${dayWords(g.deadline)}`);
   return (
     <section className="card goals__days">
-      <SectionHead title="Goal skills day by day" hint="Every dot is one day you played. The diamond is your goal, on the day you want to reach it." />
+      <SectionHead title="Goal skills day by day" hint="Every dot is one day you played, counted together with the 6 days before it. The diamond is your goal, on the day you want to reach it." />
       <ChartPanel
         className="goals__panel"
         legend={
@@ -396,9 +391,6 @@ function DayByDay({ goals, chosen }: { goals: Goals; chosen: string | null }) {
       >
         <Chart build={build} height={480} label={`Goal skills day by day. ${inWords.join(". ")}.`} />
       </ChartPanel>
-      <p className="goals__text">
-        A dot counts that day and the 6 days before it, so it can be far above or below your level. Your goal counts the level from all your replays, so it moves slower than these lines.
-      </p>
     </section>
   );
 }

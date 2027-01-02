@@ -40,7 +40,7 @@ describe("how deep you press", () => {
   it("draws a SayoDevice's fixed points and where its rapid trigger works", () => {
     expect(keyDepth(sayo)).toEqual({
       stroke: 3.95, clicks: 0.5, letsGo: 0.3, zone: { from: 0.7, to: 3.85 },
-      note: "In the pink part the key clicks after 0.2 mm down and lets go after 0.25 mm up.",
+      note: "",
     });
   });
 
@@ -48,7 +48,7 @@ describe("how deep you press", () => {
     expect(keyDepth({ ...sayo, sayo_full_stroke: true })?.zone).toEqual({ from: 0, to: 3.95 });
     const off = keyDepth({ ...sayo, sayo_rt: false, sayo_full_stroke: true });
     expect(off?.zone).toBeNull();
-    expect(off?.note).toBe("The key clicks at 0.5 mm and lets go at 0.3 mm.");
+    expect(off?.note).toBe("");
   });
 
   it("says what is missing instead of drawing a guess", () => {

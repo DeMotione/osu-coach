@@ -2,8 +2,7 @@
  * space their mouse needs to cross the screen. It follows the fields under it as they are typed. */
 import type { Schemas } from "../api/client";
 import { cx } from "../lib/cx";
-import { pct } from "../lib/format";
-import { heldTablet, mm, mouseSpace, overEdge, ratio, size, tabletView, type TabletView } from "../lib/tablet";
+import { heldTablet, mm, mouseSpace, overEdge, tabletView, type TabletView } from "../lib/tablet";
 import { TabletDrawing } from "./TabletDrawing";
 
 type Setup = Schemas["SetupModel"];
@@ -56,14 +55,11 @@ export function AimSpace({ setup: s }: { setup: Setup }) {
   );
 }
 
+/** What is wrong with the area, or missing to draw it where it lies; nothing when all is known. */
 function areaSays(view: TabletView, over: boolean): string {
-  const { area: a, surface } = view;
-  if (!a) return "";
   if (over) return "Part of your area is off the tablet: the pen can't reach it there. Check the width, height, X and Y.";
-  const shape = `Its shape is ${ratio(a.w, a.h)}.`;
-  if (!view.tablet) return `Pick your tablet to see where your area lies on it. ${shape}`;
-  const covers = `Your area covers ${pct((a.w * a.h) / (surface.w * surface.h), 0)} of the tablet (${size(surface.w, surface.h)} mm).`;
-  return view.assumed ? `${covers} ${shape} Fill in X and Y to see where it lies.` : `${covers} ${shape}`;
+  if (!view.tablet) return "Pick your tablet to see where your area lies on it.";
+  return view.assumed ? "Fill in X and Y to see where it lies." : "";
 }
 
 /** A space of ``w`` × ``h`` mm on the drawing, with the room around it that an area on an unknown tablet has. */

@@ -10,7 +10,7 @@ import { SliderMissesCard } from "../components/SliderMisses";
 import { fmt, int, pct } from "../lib/format";
 import { approachRates, sliderStretch } from "../lib/practise";
 import { lengthWords, missed, speedWords, total, type WeakSliders, weakSliders } from "../lib/sliderMisses";
-import { judge, type Judged, listed, share, weakest } from "../lib/verdict";
+import { judge, share, weakest } from "../lib/verdict";
 import {
   BigAnswer, Button, ChartPanel, DataTable, EmptyState, Hint, IconChevronRight, Numbers, Page, PractiseLink, QueryView, SectionHead, SideNumber, Stat,
 } from "../shared";
@@ -68,13 +68,9 @@ function Answer({ d }: { d: Page_ }) {
       <BigAnswer
         value={worst ? share(worst.rate) : share(average ?? k.head_miss_rate)}
         tone={worst && "bad"}
-        words={worst ? `of ${kind(worst)} sliders missed` : average === null ? "of slider heads missed" : "of your sliders missed"}
+        words={worst && m ? `of ${kind(worst, m)} missed` : average === null ? "of slider heads missed" : "of your sliders missed"}
         note={
-          worst && m
-            ? `${worst.by === "speed" ? `Ball speed ${speedWords(worst.from, worst.to, m.speed_top)}` : `${lengthWords(worst.from, worst.to, m.length_top)}`}, ${fmt(worst.ratio, 1, "x")} your average of ${share(average)}.`
-            : m
-              ? "No slider length and no ball speed stands out."
-              : "It takes 100 sliders to find the ones you miss most."
+          !m && "It takes 100 sliders to find the ones you miss most."
         }
       >
         <SideNumber value={pct(k.head_miss_rate)} label="Slider heads" note="Missed" />
@@ -86,8 +82,13 @@ function Answer({ d }: { d: Page_ }) {
   );
 }
 
-/** "fast", "long", …: the kind of slider Practice makes a playlist of, "these" for a stretch in the middle. */
-const kind = (w: WeakSliders) => sliderStretch(w.by, w.from, w.to).focus?.split(":")[1] ?? "these";
+/** "fast sliders", "long sliders", …: the kind Practice makes a playlist of; a stretch in the middle by its numbers:
+ * "sliders at speed 7 to 8". */
+function kind(w: WeakSliders, m: Schemas["SliderMisses"]): string {
+  const named = sliderStretch(w.by, w.from, w.to).focus?.split(":")[1];
+  if (named) return `${named} sliders`;
+  return w.by === "speed" ? `sliders at speed ${speedWords(w.from, w.to, m.speed_top)}` : `sliders ${lengthWords(w.from, w.to, m.length_top)}`;
+}
 
 function Breaks({ breaks }: { breaks: Schemas["BreakShare"][] }) {
   const reasons = [...breaks].sort((a, b) => b.share - a.share);
@@ -124,8 +125,6 @@ function Breaks({ breaks }: { breaks: Schemas["BreakShare"][] }) {
   );
 }
 
-const byAr = (a: string) => Number(a.replace(/^AR /, ""));
-
 function ByApproachRate({ d }: { d: Page_ }) {
   const r = d.reading;
   const groups = useMemo(() => judge(d.ar_misses.map((x) => ({ label: `AR ${Number(x.ar)}`, rate: x.miss_rate, n: x.objects }))), [d.ar_misses]);
@@ -158,26 +157,11 @@ function ByApproachRate({ d }: { d: Page_ }) {
           </ChartPanel>
           <div className="by-ar__more">
             <MissLegend groups={groups} unit="notes" />
-            <ArText bad={bad} />
             {d.hits_by_ar.length > 0 && <HitsPerAr hits={d.hits_by_ar} />}
           </div>
         </>
       )}
     </section>
-  );
-}
-
-/** What the bars say: the approach rates missed clearly more, taken together. */
-function ArText({ bad }: { bad: Judged[] }) {
-  if (!bad.length) return <p className="sliders-text"><span>No approach rate stands out.</span> You read low and high AR about equally well.</p>;
-  const ars = bad.map((g) => byAr(g.label)).sort((a, b) => a - b);
-  const notes = bad.reduce((n, g) => n + g.n, 0);
-  const ratio = bad.reduce((n, g) => n + (g.ratio ?? 0) * g.n, 0) / notes;
-  return (
-    <p className="sliders-text">
-      <span>At AR {listed(ars.map(String))} you miss {fmt(ratio, 1, "x")} your average.</span>{" "}
-      Practise reading at {ars.length > 1 ? "those approach rates" : "that approach rate"}.
-    </p>
   );
 }
 

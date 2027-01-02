@@ -1,0 +1,136 @@
+/* components/AreaFinder.css: the styles of AreaFinder.tsx (#165) */
+
+/* beside the choice of tablet or mouse */
+.btn.area-finder__open { margin-right: var(--s-2); }
+
+.dialog.area-finder { width: min(100% - 32px, 680px); }
+
+.dialog.area-finder--result { width: min(100% - 32px, 1120px); }
+
+.area-finder__steps {
+  display: grid;
+  gap: var(--s-2-5);
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+/* on a phone the buttons go under each other */
+.area-finder .dialog__foot { flex-wrap: wrap; }
+
+/* ---- the result: the numbers over the map, what it is made of beside them */
+.area-finder__result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--s-5) var(--s-6);
+}
+
+.area-finder__main,
+.area-finder__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.area-finder__options { gap: 20px; }
+
+.area-finder__main .numbers { gap: var(--s-4) var(--s-6); }
+
+.area-finder__note { margin: 0; color: var(--text-2); }
+
+.area-finder__map.chart-panel { padding: var(--s-3); }
+
+.area-finder__canvas {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: max(240px, calc(100vh - 430px)); /* the whole map in the window, on a low screen too */
+  margin: 0 auto;
+  border: 2px solid var(--line-strong); /* the tablet's edge */
+  border-radius: var(--radius);
+}
+
+@media (max-width: 860px) {
+  .area-finder__result { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- the drawing, in full screen: on the app's background, its words as the app's bars have them */
+.area-pad {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text);
+  outline: none;
+}
+
+.area-pad[hidden] { display: none; }
+
+.area-pad__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* a ring in the accent, as osu!'s cursor; the system moves it, so it never lags behind the pen */
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='9.5' fill='%23ff66aa' stroke='white' stroke-width='3'/%3E%3Ccircle cx='14' cy='14' r='2.5' fill='white'/%3E%3C/svg%3E") 14 14, crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+/* what to do, until the pen does it */
+.area-pad__title {
+  position: absolute;
+  inset: 50% var(--s-5) auto;
+  display: grid;
+  gap: var(--s-3);
+  translate: 0 -50%;
+  color: var(--text-2);
+  font-size: var(--t-lg);
+  text-align: center;
+  pointer-events: none;
+  transition: opacity var(--dur-slow);
+}
+
+.area-pad__title--gone { opacity: 0; }
+
+.area-pad__title p { margin: 0; }
+
+.area-pad__title .area-pad__heading {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* floats at the bottom like the status bar; the pen draws through it */
+.area-pad__bar {
+  position: absolute;
+  bottom: var(--s-4);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2) var(--s-6);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--s-4));
+  padding: var(--s-2-5) 20px;
+  border-radius: var(--radius);
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--bar-solid) 88%, transparent);
+  box-shadow: var(--shadow-status);
+  pointer-events: none;
+}
+
+.area-pad__bar .legend { margin: 0; }
+
+.area-pad__keys {
+  display: flex;
+  gap: var(--s-4);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-base);
+}
+
+.area-pad__keys span { display: inline-flex; align-items: center; gap: var(--s-2); }

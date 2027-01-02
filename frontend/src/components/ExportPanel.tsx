@@ -8,11 +8,6 @@ import { Alert, Button, Field, IconChevronRight, IconDownload, Input, JobStatus,
 type MapRow = Schemas["MapRow"];
 type Client = "lazer" | "stable";
 
-const HOW: Record<Client, string> = {
-  lazer: "osu! coach downloads the maps you do not have and hands them to lazer. Lazer opens if it is closed, and nothing stays in your Downloads.",
-  stable: "osu! coach downloads the maps you do not have and adds them to osu!stable.",
-};
-
 /** Get the maps on screen into osu!: straight into lazer, or into osu!stable's folder and collections. Without maps:
  * where they will be sent from. */
 export function ExportPanel({ maps, name, preferred, title, sub }: {
@@ -42,7 +37,6 @@ export function ExportPanel({ maps, name, preferred, title, sub }: {
         actions={<Tabs tabs={[{ value: "lazer", label: "osu!lazer" }, { value: "stable", label: "osu!stable" }]} value={tab} onChange={setTab} />}
       />
       <div className="card__body">
-        <p className="export__how">{HOW[tab]}</p>
         {!maps.length ? (
           <p className="export__how">Find your maps first, then send them from here.</p>
         ) : tab === "lazer" ? (

@@ -42,7 +42,6 @@ describe("SliderMissesCard", () => {
     expect(tile(/^No sliders at speed 9$/)).toBeDisabled();
     expect(Object.keys(bars())).toEqual(["0-1", "1-2", "2-3", "3-4", "4-5", "5-6", "6-7", "7-8", "8+"]);
     expect(bars()["1-2"]).toBe("1.2% 39 of 3,300");
-    expect(screen.getByRole("status")).toHaveTextContent("Sliders at speed 13 are your weak spot: you missed 21 of 330. Also sliders 6 to 7 circle widths long: 7 of 30.");
   });
 
   it("shows only the sliders of the speed clicked, says which in the chart's heading, and all again with All", () => {
@@ -52,7 +51,6 @@ describe("SliderMissesCard", () => {
     fireEvent.click(tile(/^Speed 13:/));
     expect(bars()["1-2"]).toBe("4.7% 14 of 300");
     expect(screen.getByRole("heading", { name: "Ball speed 13" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("At ball speed 13 you missed 21 of 330 (6.4%)");
     expect(top()).toBe(scale); // one scale, so the speeds compare
     fireEvent.click(tile(/^Speed 7:/)); // instead of 13, not with it
     expect(bars()["1-2"]).toBe("0.8% 25 of 3,000");
@@ -77,11 +75,7 @@ describe("SliderMissesCard", () => {
     expect(link()).toContain("slider_speed:fast");
   });
 
-  it("says when a speed has too few sliders, and when there are too few at all", () => {
-    const { unmount } = show(misses);
-    fireEvent.click(tile(/^Speed 0:/));
-    expect(screen.getByRole("status")).toHaveTextContent("At ball speed 0 you missed 0 of 4 (0.0%). Too few sliders to tell.");
-    unmount();
+  it("says when there are too few sliders at all", () => {
     show(null);
     expect(screen.getByText("Needs 100+ sliders.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Practise this" })).toBeNull();

@@ -105,7 +105,7 @@ const LEAST: Partial<Record<keyof Setup, number>> = {
 };
 
 /** Which tablet: one we know the size of, or another typed in (the drawings show the area on it, #199). */
-function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
+export function TabletField({ value: s, onChange }: { value: Setup; onChange: (patch: SetupPatch) => void }) {
   const known = tabletOf(s.tablet_w_mm, s.tablet_h_mm);
   const [other, setOther] = useState(false);
   // "Other size" picked stays picked while its sizes are typed, even when they match a tablet on the list

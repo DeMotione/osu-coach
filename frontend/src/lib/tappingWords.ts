@@ -106,17 +106,6 @@ export function lateInMap(s: Schemas["StreamsOverTime"] | null): string | null {
   return null;
 }
 
-/** Stream speeds (the chart's 10-BPM steps) in words, neighbours joined: [140, 150, 230] → "140 to 159", "230". */
-export function bpmRanges(bpms: number[]): string[] {
-  const runs: [number, number][] = [];
-  for (const b of [...new Set(bpms)].sort((x, y) => x - y)) {
-    const last = runs.at(-1);
-    if (last && last[1] + 10 === b) last[1] = b;
-    else runs.push([b, b]);
-  }
-  return runs.map(([from, to]) => (from === to ? `${from}` : `${from} to ${to + 9}`));
-}
-
 /** The API's names of stream lengths and speeds, in words: "16–31 notes" → "16 to 31 notes", "64+ notes" → "64 notes
  * and more". */
 export const groupWords = (group: string) => group.replace("–", " to ").replace(/^(\d+)\+ (\w+)$/, "$1 $2 and more");

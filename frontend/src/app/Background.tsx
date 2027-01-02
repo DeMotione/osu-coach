@@ -7,11 +7,13 @@ import { useEffect, useRef } from "react";
  *
  * The mouse only sets two numbers, --mx and --my (-0.5 to 0.5: left/top to right/bottom of the window); background.css
  * turns them into each layer's distance. No React state: moving the mouse renders nothing.
+ *
+ * ``still``: the picture alone, behind something the player draws on (Find area).
  */
-export function Background() {
+export function Background({ still = false }: { still?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let x = 0;
     let y = 0;
@@ -31,9 +33,9 @@ export function Background() {
       window.removeEventListener("pointermove", move);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [still]);
   return (
-    <div ref={ref} className="background" aria-hidden="true">
+    <div ref={ref} className={still ? "background background--still" : "background"} aria-hidden="true">
       <div className="background__layer background__layer--far">
         <svg width="2800" height="1600" viewBox="0 0 2800 1600">
           <defs>

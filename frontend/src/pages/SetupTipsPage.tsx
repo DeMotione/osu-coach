@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { Schemas } from "../api/client";
 import { useSaveSetup, useSetup, useSetupTips } from "../api/queries";
 import { AimSpace } from "../components/AimSpace";
+import { FindArea } from "../components/AreaFinder";
 import { CheckDevices } from "../components/DeviceCheck";
 import { KeyDepth } from "../components/KeyDepth";
 import { AimDetails, ClientField, KeyDetails, KeyNote, setupToSave, type Setup, type SetupPatch } from "../components/SetupForm";
@@ -133,7 +134,12 @@ function GearPage({ saved, tips }: { saved: Setup; tips: Tips }) {
         <SectionHead
           title="Aim"
           hint="What you aim with. Your tips and the Aim page use these values."
-          actions={<Segmented label="Aim with" size="sm" value={s.device} onChange={(v) => aim({ device: v })} options={[{ value: "tablet", label: "Tablet" }, { value: "mouse", label: "Mouse" }]} />}
+          actions={
+            <>
+              {s.device === "tablet" && <FindArea setup={s} onChange={aim} />}
+              <Segmented label="Aim with" size="sm" value={s.device} onChange={(v) => aim({ device: v })} options={[{ value: "tablet", label: "Tablet" }, { value: "mouse", label: "Mouse" }]} />
+            </>
+          }
         />
         <AimSpace setup={s} />
         <div className="gear__fields">

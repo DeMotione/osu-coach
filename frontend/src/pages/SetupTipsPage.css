@@ -71,6 +71,10 @@ details.disclosure > .disclosure__body {
   color: var(--text-2);
 }
 
+.gear__note:empty {
+  display: none;
+}
+
 .gear__fields {
   display: flex;
   flex-direction: column;
@@ -452,8 +456,17 @@ details.disclosure > .disclosure__body {
     row-gap: var(--s-3);
   }
 
-  .gear__half .gear__note {
-    min-height: 44px;
+  .gear__half > .gear__fields {
+    grid-row: 4;
+  }
+
+  /* no line for the sentence when neither has one */
+  .gear:not(:has(.gear__half .gear__note:not(:empty))) > .gear__half {
+    grid-row: span 3;
+  }
+
+  .gear:not(:has(.gear__half .gear__note:not(:empty))) .gear__fields {
+    grid-row: 3;
   }
 }
 
